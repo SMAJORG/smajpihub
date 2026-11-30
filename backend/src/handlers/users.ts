@@ -512,14 +512,16 @@ export default function mountUserEndpoints(router: Router) {
   });
 
   router.get("/search", async (req: Request, res: Response) => {
-    const query = String(req.query.q || "").trim().slice(0, 80);
+    const rawQuery = String(req.query.q || "").trim().slice(0, 80);
+    const query = rawQuery.replace(/^@+/, "").trim();
     if (!query) return res.status(200).json({ users: [] });
+    const limit = Math.max(1, Math.min(50, Number.parseInt(String(req.query.limit || "12"), 10) || 12));
     const regex = { $regex: escapeRegex(query), $options: "i" };
     const [users, viewer] = await Promise.all([
       req.app.locals.userCollection
       .find({ blocked: { $ne: true }, publicProfile: { $ne: false }, "settings.publicProfile": { $ne: false }, $or: [{ displayName: regex }, { username: regex }, { piUsername: regex }, { country: regex }] })
       .project({ uid: 1, username: 1, piUsername: 1, displayName: 1, country: 1, avatar: 1, role: 1, roles: 1, sellerActive: 1, openToWork: 1, activeAvatarFrame: 1, allowContact: 1, settings: 1, verificationLevel: 1, verificationStatus: 1 })
-      .limit(24)
+      .limit(Math.min(100, limit * 2))
       .toArray(),
       resolveCurrentUser(req),
     ]);
@@ -527,7 +529,7 @@ export default function mountUserEndpoints(router: Router) {
     const followedIds = new Set(viewer && visibleUsers.length
       ? (await req.app.locals.communityFollowCollection.find({ followerId: viewer.uid, followingId: { $in: visibleUsers.map((user: any) => user.uid) } }).toArray()).map((item: any) => item.followingId)
       : []);
-    const resultUsers = visibleUsers.slice(0, 12);
+    const resultUsers = visibleUsers.slice(0, limit);
     const eligibleFramesByUser = await getEligibleAvatarFramesForUsers(req.app.locals, resultUsers);
     const results = resultUsers.map((user: any) => {
       const eligibleFrames = eligibleFramesByUser.get(String(user.uid)) || [];
@@ -535,7 +537,7 @@ export default function mountUserEndpoints(router: Router) {
         uid: user.uid,
         username: user.username,
         piUsername: user.piUsername,
-        displayName: user.displayName || user.username || "Pi user",
+        displayName: user.displayName || user.username || user.piUsername || "Pi user",
         country: user.country || "",
         avatar: user.avatar || "",
         role: user.role || "buyer",

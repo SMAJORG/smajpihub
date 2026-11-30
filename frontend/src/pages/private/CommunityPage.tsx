@@ -6,9 +6,16 @@ import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import { useAuthContext } from "../../contexts/AuthContext";
 import CommunityFeedPostCard from "../../components/CommunityFeedPostCard";
 import CommunityVideoViewer, { type CommunityVideoItem } from "../../components/CommunityVideoViewer";
+import TrustBadge from "../../components/TrustBadge";
 import UserAvatarFrame from "../../components/UserAvatarFrame";
 import { axiosClient } from "../../lib/axiosClient";
-import { getCommunityFeed, type CommunityPost } from "../../lib/communityApi";
+import {
+  getCommunityFeed,
+  searchCommunityPeople,
+  toggleCommunityFollow,
+  type CommunityPersonSearchResult,
+  type CommunityPost,
+} from "../../lib/communityApi";
 import {
   emptyCommunityFeed,
   getCachedCommunityFeed,
@@ -34,6 +41,11 @@ const CommunityPage = () => {
   const incomingPublishedPost = (location.state as { communityPublishedPost?: CommunityPost } | null)?.communityPublishedPost;
   const [scope, setScope] = useState<FeedScope>("all");
   const [searchText, setSearchText] = useState("");
+  const [peopleResults, setPeopleResults] = useState<CommunityPersonSearchResult[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleError, setPeopleError] = useState("");
+  const [peopleSearchedQuery, setPeopleSearchedQuery] = useState("");
+  const [followBusyUid, setFollowBusyUid] = useState<string | null>(null);
   const [feeds, setFeeds] = useState<FeedSnapshots>(() => ({
     all: readCommunityFeedCache(user?.uid, "all")?.snapshot || (incomingPublishedPost
       ? { posts: [incomingPublishedPost], hasMore: false, page: 1, loaded: true }
@@ -245,14 +257,64 @@ const CommunityPage = () => {
     };
   }, [user?.uid]);
 
+  const trimmedSearch = searchText.trim();
+  const normalizedSearchQuery = trimmedSearch.replace(/^@+/, "").trim();
+
+  useEffect(() => {
+    if (!normalizedSearchQuery) {
+      setPeopleResults([]);
+      setPeopleLoading(false);
+      setPeopleError("");
+      setPeopleSearchedQuery("");
+      return;
+    }
+    const controller = new AbortController();
+    setPeopleLoading(true);
+    setPeopleError("");
+    const timer = window.setTimeout(() => {
+      void searchCommunityPeople(normalizedSearchQuery, controller.signal)
+        .then(users => {
+          if (controller.signal.aborted) return;
+          setPeopleResults(users);
+          setPeopleSearchedQuery(normalizedSearchQuery);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setPeopleResults([]);
+          setPeopleSearchedQuery(normalizedSearchQuery);
+          setPeopleError("People search could not be loaded. Please try again.");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setPeopleLoading(false);
+        });
+    }, 200);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [normalizedSearchQuery]);
+
+  const togglePersonFollow = async (person: CommunityPersonSearchResult) => {
+    if (followBusyUid || person.uid === user?.uid) return;
+    setFollowBusyUid(person.uid);
+    try {
+      const following = await toggleCommunityFollow(person.uid);
+      setPeopleResults(current => current.map(item => (item.uid === person.uid ? { ...item, following } : item)));
+    } catch {
+      showFeedback("Follow status could not be changed. Please try again.", "error");
+    } finally {
+      setFollowBusyUid(null);
+    }
+  };
+
   const filteredPosts = useMemo(() => posts.filter(post => {
-    const search = searchText.trim().toLocaleLowerCase();
+    const search = normalizedSearchQuery.toLocaleLowerCase();
     if (!search) return true;
     const target = post.originalPost || post;
     return `${target.content} ${target.author.displayName} ${target.author.username} ${target.author.piUsername}`
       .toLocaleLowerCase()
       .includes(search);
-  }), [posts, searchText]);
+  }), [posts, normalizedSearchQuery]);
   const videoItems = useMemo<CommunityVideoItem[]>(() => filteredPosts.flatMap(post => {
     const target = post.originalPost ? { ...post, ...post.originalPost } as CommunityPost : post;
     return target.media.filter(media => media.type === "video").map(media => ({
@@ -306,8 +368,8 @@ const CommunityPage = () => {
             <SearchOutlinedIcon aria-hidden="true" />
             <input
               type="search"
-              aria-label="Search posts and authors in the community feed"
-              placeholder="Search community"
+              aria-label="Search people and posts in community"
+              placeholder="Search people and posts"
               value={searchText}
               onChange={event => setSearchText(event.target.value)}
             />
@@ -336,8 +398,82 @@ const CommunityPage = () => {
         </nav>
       </div>
       <section className="community-feed" aria-label="Community posts" aria-busy={loading}>
+        {normalizedSearchQuery ? (
+          <section className="community-people-results" aria-label="People matching your search">
+            <div className="community-people-head">
+              <h2>People</h2>
+              {peopleLoading
+                ? <span>Searching…</span>
+                : <span>{peopleResults.length} {peopleResults.length === 1 ? "person" : "people"}</span>}
+            </div>
+            {peopleError ? <p className="community-people-status" role="alert">{peopleError}</p> : null}
+            {!peopleError && peopleResults.length ? (
+              <div className="community-people-list">
+                {peopleResults.map(person => {
+                  const handle = person.piUsername || person.username || person.uid;
+                  const isSelf = person.uid === user?.uid;
+                  return (
+                    <article className="community-people-card" key={person.uid}>
+                      <Link className="community-people-identity" to={`/people/${encodeURIComponent(person.uid)}`}>
+                        <UserAvatarFrame
+                          name={person.displayName}
+                          image={person.avatar}
+                          frame={isSelf ? user?.activeAvatarFrame : person.activeAvatarFrame}
+                          size={44}
+                        />
+                        <div className="community-people-meta">
+                          <strong>
+                            <span>{person.displayName}</span>
+                            <TrustBadge userId={person.uid} />
+                          </strong>
+                          <small>@{handle}{person.country ? ` · ${person.country}` : ""}</small>
+                        </div>
+                      </Link>
+                      {!isSelf ? (
+                        <div className="community-people-actions">
+                          <button
+                            type="button"
+                            className={`community-people-follow${person.following ? " following" : ""}`}
+                            disabled={followBusyUid === person.uid}
+                            onClick={() => void togglePersonFollow(person)}
+                          >
+                            {person.following ? "Following" : "Follow"}
+                          </button>
+                          {person.allowContact !== false ? (
+                            <Link
+                              className="community-people-message"
+                              to={`/messages?${new URLSearchParams({
+                                recipient: person.uid,
+                                name: person.displayName,
+                                avatar: person.avatar || "",
+                              })}`}
+                            >
+                              Message
+                            </Link>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : !peopleLoading && !peopleError && peopleSearchedQuery === normalizedSearchQuery ? (
+              <p className="community-people-status">No registered people matched “{trimmedSearch}”.</p>
+            ) : null}
+          </section>
+        ) : null}
         {!activeFeed.loaded && !filteredPosts.length && !error ? <p className="community-feed-loading" role="status">Loading community posts…</p> : null}
-        {!error && !filteredPosts.length && activeFeed.loaded ? <div className="private-state compact"><h2>{searchText.trim() ? "No matching community posts" : scope === "following" ? "No posts from people you follow" : "No community posts yet"}</h2><p>{searchText.trim() ? "Try another search or clear the search field." : scope === "following" ? "Follow people from Search or their public profiles to see their posts here." : "Be the first to share something with the community."}</p>{scope === "following" && !searchText.trim() ? <Link to="/search">Search people</Link> : null}</div> : null}
+        {!error && !filteredPosts.length && activeFeed.loaded ? (
+          normalizedSearchQuery && (peopleLoading || peopleResults.length > 0) ? (
+            peopleResults.length > 0 ? <p className="community-search-empty-posts">No community posts matched “{trimmedSearch}”.</p> : null
+          ) : (
+            <div className="private-state compact">
+              <h2>{trimmedSearch ? "No matching people or posts" : scope === "following" ? "No posts from people you follow" : "No community posts yet"}</h2>
+              <p>{trimmedSearch ? "Try another name, @username, or keyword." : scope === "following" ? "Follow people from Search or their public profiles to see their posts here." : "Be the first to share something with the community."}</p>
+              {scope === "following" && !trimmedSearch ? <Link to="/search">Search people</Link> : null}
+            </div>
+          )
+        ) : null}
         {filteredPosts.map(post => <CommunityFeedPostCard
           key={post._id}
           post={post}

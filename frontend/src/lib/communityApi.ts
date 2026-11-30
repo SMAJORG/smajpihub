@@ -193,6 +193,28 @@ export const markCommunityPostNotInterested = async (postId: string) =>
   axiosClient.post(`/community/posts/${encodeURIComponent(postId)}/not-interested`);
 export const recordCommunityPostShare = async (postId: string) =>
   (await axiosClient.post<{ shareCount: number }>(`/community/posts/${encodeURIComponent(postId)}/share`)).data.shareCount;
+export type CommunityPersonSearchResult = {
+  uid: string;
+  username?: string;
+  piUsername?: string;
+  displayName: string;
+  country?: string;
+  avatar?: string;
+  role?: string;
+  sellerActive?: boolean;
+  activeAvatarFrame?: AvatarFrameId | null;
+  allowContact?: boolean;
+  following?: boolean;
+  verificationLevel?: string;
+  verificationStatus?: string;
+};
+
+export const searchCommunityPeople = async (query: string, signal?: AbortSignal) =>
+  (await axiosClient.get<{ users: CommunityPersonSearchResult[] }>("/user/search", {
+    params: { q: query, limit: 30 },
+    signal,
+  })).data.users || [];
+
 export const toggleCommunityFollow = async (uid: string) =>
   (await axiosClient.post<{ following: boolean }>(`/community/follow/${encodeURIComponent(uid)}`)).data.following;
 export const setCommunityFollow = async (uid: string, following: boolean) =>

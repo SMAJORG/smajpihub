@@ -2642,3 +2642,121 @@
   .community-feed-actions-refined .community-feed-action-refined svg { width: 21px; height: 21px; }
   .community-feed-actions-refined .community-feed-action-refined span { font-size: 12px; }
 }
+
+.community-people-results {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+}
+.community-people-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.community-people-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+}
+.community-people-head span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.community-people-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.community-people-list {
+  display: grid;
+  gap: 8px;
+}
+.community-people-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--soft-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.community-people-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  color: var(--text);
+  text-decoration: none;
+}
+.community-people-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.community-people-meta strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.community-people-meta small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.community-people-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.community-people-follow,
+.community-people-message {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.community-people-follow {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+}
+.community-people-follow.following {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+}
+.community-people-follow:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.community-people-message {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.community-search-empty-posts {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
