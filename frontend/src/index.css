@@ -3374,7 +3374,7 @@ h4, h5, h6 {
 .private-sidebar-user { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; border-bottom: 1px solid #272d3d; }
 .private-sidebar-user > span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #8a52ff, #5f2cc7); font-weight: 800; }
 .private-sidebar-user div { min-width: 0; display: grid; }
-.private-sidebar-user strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.private-sidebar-user strong { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
 .private-sidebar-user small { color: #8e95a8; text-transform: capitalize; }
 .private-sidebar nav { display: grid; gap: 5px; margin-top: 22px; }
 .private-sidebar nav a { display: flex; align-items: center; gap: 11px; padding: 11px 12px; color: #aeb5c6; border-radius: 9px; font-size: 14px; font-weight: 600; text-decoration: none; }
@@ -4896,7 +4896,7 @@ html[data-private-theme="dark"] .private-alert.success {
 .private-sidebar-profile { width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px; color: var(--smaj-text); background: transparent; border: 1px solid transparent; border-radius: 12px; cursor: pointer; text-align: left; }
 .private-sidebar-profile:hover, .private-sidebar-profile[aria-expanded="true"] { background: var(--smaj-card); border-color: var(--smaj-border); }
 .private-profile-avatar { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(135deg,var(--smaj-primary),var(--smaj-accent)); font-weight: 800; }
-.private-profile-copy { min-width: 0; display: grid; flex: 1; }.private-profile-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.private-profile-copy small { color: var(--smaj-text-secondary); text-transform: capitalize; }.private-profile-chevron { color: var(--smaj-text-secondary); transition: transform .18s ease; }.private-sidebar-profile[aria-expanded="true"] .private-profile-chevron { transform: rotate(180deg); }
+.private-profile-copy { min-width: 0; display: grid; flex: 1; }.private-profile-copy strong { white-space: normal; overflow-wrap: anywhere; }.private-profile-copy small { color: var(--smaj-text-secondary); text-transform: capitalize; }.private-profile-chevron { color: var(--smaj-text-secondary); transition: transform .18s ease; }.private-sidebar-profile[aria-expanded="true"] .private-profile-chevron { transform: rotate(180deg); }
 .private-profile-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 20; display: grid; gap: 3px; padding: 7px; color: var(--smaj-text); background: var(--smaj-card); border: 1px solid var(--smaj-border); border-radius: 13px; box-shadow: 0 18px 44px rgba(15,23,42,.2); }
 .private-profile-menu a, .private-profile-menu button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 9px 10px; color: inherit; background: transparent; border: 0; border-radius: 8px; text-decoration: none; cursor: pointer; text-align: left; }.private-profile-menu a:hover, .private-profile-menu button:hover { background: var(--smaj-secondary-bg); }.private-profile-menu svg { font-size: 19px; }.private-profile-menu .profile-menu-logout { color: #ef4444; }
 .private-sidebar-collapsed .private-sidebar-account { padding-top: 12px; }.private-sidebar-collapsed .private-sidebar-profile { justify-content: center; padding: 8px; }.private-sidebar-collapsed .private-profile-copy, .private-sidebar-collapsed .private-profile-chevron { display: none; }.private-sidebar-collapsed .private-profile-menu { left: 58px; right: auto; bottom: 0; width: 190px; }
@@ -5946,9 +5946,8 @@ html[data-private-theme="dark"] .environment-badge { color: #ffefb8; background:
   }
 
   .mobile-account-summary strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .mobile-account-summary small {
@@ -8891,7 +8890,7 @@ html[data-private-theme="dark"] .environment-badge { color: #ffefb8; background:
 .dashboard-sports-card p { margin: 0; color: var(--smaj-text-secondary); font-size: 11px; text-align: center; }
 .dashboard-top-team { gap: 12px; margin: 20px 0; }
 .dashboard-top-team > div { display: grid; min-width: 0; gap: 4px; }
-.dashboard-top-team strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-top-team strong { white-space: normal; overflow-wrap: anywhere; }
 .dashboard-top-team small { color: var(--smaj-text-secondary); }
 .dashboard-team-stats { justify-content: space-between; gap: 8px; padding: 12px 0; border-block: 1px solid var(--smaj-border); }
 .dashboard-team-stats span { display: grid; gap: 2px; color: var(--smaj-text-secondary); font-size: 10px; text-align: center; }
@@ -16645,16 +16644,17 @@ html[data-private-theme="dark"] .storefront-search input::placeholder {
   display: flex !important;
   align-items: center;
   gap: 6px;
-  flex-wrap: nowrap !important;
-  white-space: nowrap;
+  flex-wrap: wrap !important;
+  white-space: normal;
 }
 
 .profile-name-text {
   min-width: 0;
   max-width: 100%;
-  display: block;
+  display: inline;
   overflow: visible;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .profile-name-line .trust-badge {
@@ -18410,8 +18410,8 @@ html[data-private-theme="light"] .messages-page.conversation-selected .chat-pane
   display: inline-flex !important;
   align-items: center;
   gap: 4px;
-  flex-wrap: nowrap !important;
-  white-space: nowrap;
+  flex-wrap: wrap !important;
+  white-space: normal;
 }
 
 .profile-name-text,
@@ -18421,7 +18421,8 @@ html[data-private-theme="light"] .messages-page.conversation-selected .chat-pane
   max-width: 100%;
   overflow: visible;
   text-overflow: clip;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   letter-spacing: 0;
 }
 
@@ -18960,11 +18961,15 @@ svg {
 }
 
 .beta-recent-list strong,
-.beta-product-card strong,
-.beta-seller-card strong {
+.beta-product-card strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.beta-seller-card strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .beta-recent-list span,
@@ -19537,8 +19542,9 @@ svg {
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  flex-wrap: nowrap !important;
-  white-space: nowrap !important;
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 
 .real-profile-identity h1.profile-name-line .trust-badge,
@@ -20361,7 +20367,7 @@ svg {
   .product-detail-page .product-detail-price-row small { font-size: 12px; }
   .product-detail-page .seller-info-card { margin: 12px 0; padding: 11px; gap: 9px; }
   .product-detail-page .seller-info-card .profile-avatar.small { width: 40px; height: 40px; }
-  .product-detail-page .seller-info-card p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .product-detail-page .seller-info-card p { white-space: normal; overflow-wrap: anywhere; }
   .product-detail-page .product-detail-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
   .product-detail-page .product-detail-actions .private-primary-button { display: none; }
   .product-detail-page .product-detail-actions .private-secondary-button { min-width: 0; min-height: 38px; padding: 7px 5px; font-size: 10px; }
@@ -22677,7 +22683,7 @@ svg {
   .chat-panel-fullscreen .chat-person { min-height: 52px; padding: 4px 10px 4px 4px; gap: 8px; border-radius: 999px; background: var(--smaj-card); }
   .chat-panel-fullscreen .chat-person > div { flex: 1; overflow: hidden; }
   .chat-panel-fullscreen .chat-person strong { font-size: 15px; line-height: 1.25; }
-  .chat-panel-fullscreen .chat-person small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .chat-panel-fullscreen .chat-person small { display: block; white-space: normal; overflow-wrap: anywhere; font-size: 12px; }
   .chat-panel-fullscreen .chat-header-actions { flex-shrink: 0; align-items: center; min-height: 52px; padding: 4px; gap: 0; border-radius: 999px; background: var(--smaj-card); }
   .chat-panel-fullscreen .chat-header-actions > button { flex-basis: 32px; width: 32px; height: 40px; }
   .chat-panel-fullscreen .chat-messages { padding-top: 8px; }
