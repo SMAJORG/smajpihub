@@ -18439,6 +18439,16 @@ html[data-private-theme="light"] .messages-page.conversation-selected .chat-pane
 .real-profile-identity h1.profile-name-line {
   display: flex !important;
   width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap !important;
+}
+
+.real-profile-identity h1.profile-name-line .profile-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .real-profile-identity h1.profile-name-line .trust-badge,

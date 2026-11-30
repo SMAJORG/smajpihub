@@ -28,7 +28,7 @@ test("long registered user names wrap cleanly on 390px mobile viewport without e
         <body style="margin:0;max-width:390px;overflow-x:hidden;">
           <div class="community-feed-post-header" style="padding:12px;">
             <div class="community-feed-author-details">
-              <a class="community-feed-author-name" href="#author">${longName}<span class="trust-badge">✓</span></a>
+              <a class="community-feed-author-name" href="#author"><span class="community-feed-author-name-text">${longName}</span><span class="trust-badge">✓</span></a>
             </div>
           </div>
           <div class="public-profile-connections-list" style="padding:12px;">
@@ -63,6 +63,7 @@ test("long registered user names wrap cleanly on 390px mobile viewport without e
 
     const selectors = [
       ".community-feed-author-name",
+      ".community-feed-author-name-text",
       ".public-profile-connection-identity strong",
       ".profile-name-text",
       ".conversation-name",
@@ -79,8 +80,15 @@ test("long registered user names wrap cleanly on 390px mobile viewport without e
           clientWidth: el.clientWidth,
         };
       });
-      assert.notEqual(metrics.textOverflow, "ellipsis", `${selector} must not use text-overflow: ellipsis`);
-      assert.notEqual(metrics.whiteSpace, "nowrap", `${selector} must not force white-space: nowrap`);
+      if (selector === ".community-feed-author-name") {
+        assert.equal(metrics.textOverflow, "clip", `${selector} wrapper must keep the badge visible`);
+      } else if (selector === ".community-feed-author-name-text") {
+        assert.equal(metrics.textOverflow, "ellipsis", `${selector} must shorten long names`);
+        assert.equal(metrics.whiteSpace, "nowrap", `${selector} must keep the badge on the same line`);
+      } else {
+        assert.notEqual(metrics.textOverflow, "ellipsis", `${selector} must not use text-overflow: ellipsis`);
+        assert.notEqual(metrics.whiteSpace, "nowrap", `${selector} must not force white-space: nowrap`);
+      }
       assert.ok(metrics.scrollWidth <= metrics.clientWidth + 2, `${selector} clipped horizontally (${metrics.scrollWidth} > ${metrics.clientWidth})`);
     }
 

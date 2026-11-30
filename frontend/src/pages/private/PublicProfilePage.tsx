@@ -190,7 +190,7 @@ const PublicProfilePage = () => {
           </div>
           <div className="public-profile-identity">
             <p className="private-kicker">PUBLIC PROFILE</p>
-            <h1>{profile.displayName}<TrustBadge userId={profile.uid} /></h1>
+            <h1><span className="public-profile-name-text">{profile.displayName}</span><TrustBadge userId={profile.uid} /></h1>
             <p className="public-profile-username">@{profile.piUsername || profile.username}</p>
             {profile.bio ? <p className="public-profile-bio">{profile.bio}</p> : <p className="public-profile-bio muted">No biography added yet.</p>}
           </div>

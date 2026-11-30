@@ -694,7 +694,7 @@
 .public-profile-identity h1 {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 7px;
   overflow-wrap: anywhere;
   font-size: clamp(22px, 4vw, 34px);
@@ -1514,7 +1514,7 @@
 
 .community-feed-author-name {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 5px;
   width: fit-content;
@@ -1526,6 +1526,15 @@
   text-decoration: none;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.community-feed-author-name-text,
+.community-post-author-name-text,
+.public-profile-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .community-feed-headline,
@@ -2093,6 +2102,35 @@
   text-shadow: 0 1px 5px var(--community-video-text-shadow);
 }
 
+.community-video-author-details,
+.community-video-viewer-author-details {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.community-video-author-name-row,
+.community-video-viewer-author-name-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
+
+.community-video-author-name,
+.community-video-viewer-author-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-video-author-name-row .trust-badge,
+.community-video-viewer-author-name-row .trust-badge {
+  flex: 0 0 auto;
+  color: var(--community-video-overlay-text);
+  filter: drop-shadow(0 1px 3px var(--community-video-text-shadow));
+}
+
 .community-video-author-actions {
   display: flex;
   flex: 0 0 auto;
@@ -2112,6 +2150,7 @@
 
 .community-video-follow,
 .community-video-following {
+  flex: 0 0 auto;
   width: fit-content;
   padding: 0;
   color: #FFFFFF !important;
@@ -2398,13 +2437,15 @@
   text-shadow: none;
 }
 
+.community-video-viewer-author-details {
+  display: grid;
+}
+
 .community-video-viewer-author a {
   color: var(--community-video-overlay-text);
   font-weight: 750;
   line-height: 1.3;
   text-decoration: none;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .community-video-viewer-author small {

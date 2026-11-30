@@ -606,7 +606,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
             />
           </Link>
           <div className="community-feed-author-details">
-            <Link to={`/people/${encodeURIComponent(author.uid)}`} className="community-feed-author-name">{author.displayName}<TrustBadge userId={author.uid} /></Link>
+            <Link to={`/people/${encodeURIComponent(author.uid)}`} className="community-feed-author-name"><span className="community-feed-author-name-text">{author.displayName}</span><TrustBadge userId={author.uid} /></Link>
             {author.headline ? <span className="community-feed-headline">{author.headline}</span> : null}
             <span className="community-feed-post-meta" title={new Date(content.createdAt || post.createdAt).toLocaleString()}>{when(content.createdAt || post.createdAt)} · <AudienceIcon audience={content.audience} /></span>
           </div>

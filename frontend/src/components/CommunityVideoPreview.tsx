@@ -5,6 +5,7 @@ import ClosedCaptionOutlinedIcon from "@mui/icons-material/ClosedCaptionOutlined
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import MoreVertOutlinedIcon from "@mui/icons-material/MoreVertOutlined";
 import UserAvatarFrame from "./UserAvatarFrame";
+import TrustBadge from "./TrustBadge";
 import CommunityCaptionTrack from "./CommunityCaptionTrack";
 import type { CommunityIdentity, CommunityMedia } from "../lib/communityApi";
 import { claimCommunityVideo, communityVideoReleaseEvent, releaseCommunityVideo } from "./communityVideoPlayback";
@@ -122,8 +123,13 @@ export default function CommunityVideoPreview({ media, author, following, canFol
       }} /> : null}</video> : <div className="community-video-fallback">This video could not be loaded.</div>}
       {portrait ? <div className="community-video-author-overlay">
         <UserAvatarFrame name={author.displayName} image={author.avatar} frame={author.activeAvatarFrame} size={34} />
-        <span><strong>{author.displayName}</strong>{author.headline ? <small>{author.headline}</small> : null}
-          {following ? <small className="community-video-following">Following</small> : canFollow ? <button type="button" className="community-video-follow" onClick={event => { event.stopPropagation(); onFollow(); }}>+ Follow</button> : null}
+        <span className="community-video-author-details">
+          <span className="community-video-author-name-row">
+            <strong className="community-video-author-name">{author.displayName}</strong>
+            <TrustBadge userId={author.uid} />
+            {following ? <small className="community-video-following">Following</small> : canFollow ? <button type="button" className="community-video-follow" onClick={event => { event.stopPropagation(); onFollow(); }}>+ Follow</button> : null}
+          </span>
+          {author.headline ? <small>{author.headline}</small> : null}
         </span>
         <div className="community-video-author-actions">
           <button type="button" aria-label="Video post options" onClick={event => { event.stopPropagation(); onMore(); }}><MoreVertOutlinedIcon /></button>
