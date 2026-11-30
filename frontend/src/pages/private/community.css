@@ -1012,20 +1012,21 @@
 
 .public-profile-connection-identity strong {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  overflow: hidden;
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .public-profile-connection-identity small {
-  overflow: hidden;
   color: var(--muted);
   font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .public-profile-connections-list article > button,
@@ -1475,9 +1476,9 @@
 
 .community-feed-repost-label > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .community-social-context svg {
@@ -1513,17 +1514,18 @@
 
 .community-feed-author-name {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   width: fit-content;
   max-width: 100%;
-  overflow: hidden;
   color: var(--text);
   font-size: 15px;
   font-weight: 750;
+  line-height: 1.3;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .community-feed-headline,
@@ -2124,9 +2126,9 @@
 .community-video-author-overlay strong,
 .community-video-author-overlay small {
   color: var(--community-video-overlay-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .community-video-author-overlay small {
@@ -2397,12 +2399,12 @@
 }
 
 .community-video-viewer-author a {
-  overflow: hidden;
   color: var(--community-video-overlay-text);
   font-weight: 750;
+  line-height: 1.3;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .community-video-viewer-author small {
