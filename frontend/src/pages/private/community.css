@@ -2907,3 +2907,9 @@
 .community-dedicated-result .community-people-meta { min-width: 0; flex: 1; }
 .community-dedicated-message { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--border); border-radius: 50%; color: inherit; text-decoration: none; }
 .community-dedicated-message svg { font-size: 21px; }
+
+/* Video overlay text must remain white regardless of app theme. */
+.community-video-author-name-row > .community-video-following {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
