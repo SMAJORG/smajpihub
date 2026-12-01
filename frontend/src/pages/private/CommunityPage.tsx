@@ -423,7 +423,7 @@ const CommunityPage = () => {
                         />
                         <div className="community-people-meta">
                           <strong>
-                            <span>{person.displayName}</span>
+                            <span title={person.displayName}>{person.displayName}</span>
                             <TrustBadge userId={person.uid} />
                           </strong>
                           <small>@{handle}{person.country ? ` · ${person.country}` : ""}</small>
@@ -442,13 +442,15 @@ const CommunityPage = () => {
                           {person.allowContact !== false ? (
                             <Link
                               className="community-people-message"
+                              aria-label={`Message ${person.displayName}`}
+                              title={`Message ${person.displayName}`}
                               to={`/messages?${new URLSearchParams({
                                 recipient: person.uid,
                                 name: person.displayName,
                                 avatar: person.avatar || "",
                               })}`}
                             >
-                              Message
+                              <ChatOutlinedIcon aria-hidden="true" />
                             </Link>
                           ) : null}
                         </div>

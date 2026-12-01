@@ -2801,3 +2801,78 @@
   font-size: 13px;
   text-align: center;
 }
+
+/* Community feed: reserve action space and truncate only the identity text. */
+.community-people-list,
+.community-people-card,
+.community-people-meta {
+  min-width: 0;
+}
+.community-people-meta {
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.community-people-meta strong {
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+}
+.community-people-meta strong > span:first-child,
+.community-people-meta small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.community-people-meta strong .trust-badge,
+.community-people-identity > :first-child {
+  flex-shrink: 0;
+}
+.community-people-message {
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+.community-people-message svg { font-size: 19px; }
+.community-people-follow { white-space: nowrap; padding-inline: 8px; }
+.community-feed-author-details,
+.community-video-author-details {
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.community-feed-author-name {
+  width: auto;
+  justify-self: start;
+  min-width: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.community-feed-author-name-text,
+.community-video-author-name-row > .community-video-author-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.community-feed-author-name .trust-badge,
+.community-feed-post-menu-wrap,
+.community-video-author-overlay > :first-child {
+  flex-shrink: 0;
+}
+.community-follow-button { white-space: nowrap; }
+.community-video-author-name-row { flex-wrap: nowrap; }
+.community-video-author-name-row > .community-video-follow,
+.community-video-author-name-row > .community-video-following { white-space: nowrap; }
+@media (max-width: 480px) {
+  .community-people-results { padding-inline: 10px; }
+  .community-people-card { gap: 6px; padding-inline: 8px; }
+  .community-people-identity { gap: 6px; }
+  .community-feed-post-header { gap: 4px; }
+  .community-feed-post-header .community-feed-icon-button { width: 30px; }
+  .community-video-author-overlay { gap: 5px; padding-inline: 8px; }
+  .community-video-author-actions button { width: 30px; }
+}
