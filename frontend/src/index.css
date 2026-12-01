@@ -21852,15 +21852,15 @@ svg {
 .token-rewards-header .token-rewards-soon { padding: 7px 9px; color: #4c1d95; background: #fef3c7; border-radius: 999px; font-size: 9px; letter-spacing: .05em; }
 .token-rewards-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .token-rewards-summary article { position: relative; min-height: 132px; padding: 18px; display: grid; align-content: center; gap: 5px; overflow: hidden; background: var(--smaj-surface); border: 1px solid var(--smaj-border); border-radius: 20px; box-shadow: 0 10px 26px rgba(15,23,42,.06); }
-.token-rewards-summary article > span { width: 38px; height: 38px; display: grid; place-items: center; color: #7c3aed; background: #ede9fe; border-radius: 12px; }
-.token-rewards-summary strong { font-size: 1.3rem; }
+.token-rewards-summary article > span { width: 38px; height: 38px; display: grid; place-items: center; color: var(--primary); background: var(--primary-soft); border-radius: 12px; }
+.token-rewards-summary strong { font-size: 1.3rem; color: var(--smaj-text); }
 .token-rewards-summary small { color: var(--smaj-text-secondary); }
-.token-package-card > b { position: absolute; top: 10px; right: -22px; width: 78px; padding: 3px 0; color: #3f2600; background: #fbbf24; font-size: 9px; text-align: center; transform: rotate(45deg); }
+.token-package-card > b { position: absolute; top: 10px; right: -22px; width: 78px; padding: 3px 0; color: #3f2600; background: #fbbf24; font-size: 9px; text-align: center; transform: rotate(45deg); } /* theme-color-exception: fixed gold ribbon badge */
 .token-redeem-card { padding: 18px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 14px; background: var(--smaj-surface); border: 1px solid var(--smaj-border); border-radius: 20px; box-shadow: 0 10px 26px rgba(15,23,42,.06); }
-.token-redeem-icon { width: 48px; height: 48px; display: grid; place-items: center; color: #047857; background: #d1fae5; border-radius: 15px; }
-.token-redeem-card h2 { margin: 0 0 3px; font-size: 1.05rem; }
+.token-redeem-icon { width: 48px; height: 48px; display: grid; place-items: center; color: var(--primary); background: var(--primary-soft); border-radius: 15px; }
+.token-redeem-card h2 { margin: 0 0 3px; font-size: 1.05rem; color: var(--smaj-text); }
 .token-redeem-card p { margin: 0; color: var(--smaj-text-secondary); font-size: 13px; }
-.token-redeem-card button { min-height: 36px; padding: 0 13px; color: #6b7280; background: #f3f4f6; border: 0; border-radius: 10px; font-weight: 800; }
+.token-redeem-card button { min-height: 36px; padding: 0 13px; color: var(--smaj-text); background: var(--soft-bg); border: 1px solid var(--smaj-border); border-radius: 10px; font-weight: 800; }
 .token-rewards-preview { padding: clamp(20px,4vw,30px); background: linear-gradient(150deg,#faf5ff,#eff6ff); border: 1px solid #ddd6fe; border-radius: 22px; }
 .token-rewards-preview > span { color: #7c3aed; font-size: 10px; font-weight: 950; letter-spacing: .12em; }
 .token-rewards-preview h2 { margin: 6px 0; font-size: clamp(1.2rem,4vw,1.7rem); }
@@ -23189,7 +23189,7 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
 .token-rewards-compact .token-rewards-header>div>span{color:#f5d98a}
 .token-rewards-compact .token-rewards-header h1{color:#fff;font-size:clamp(21px,4vw,29px);line-height:1.18;margin:3px 0}
 .token-rewards-compact .token-rewards-header p{color:#f1e9ff;font-size:12px;font-weight:500;line-height:1.4}
-.token-rewards-compact .token-rewards-header .token-rewards-soon{grid-column:auto;margin:0;padding:7px 9px;white-space:nowrap;color:#4c1d95;background:#fef3c7;font-size:9px}
+.token-rewards-compact .token-rewards-header .token-rewards-soon{grid-column:auto;margin:0;padding:7px 11px;white-space:nowrap;color:#3f2600;background:#fde68a;border:1px solid #f59e0b;font-size:9px;font-weight:900} /* theme-color-exception: high-contrast amber badge on purple hero header */
 .token-rewards-compact .token-rewards-summary{gap:8px}
 .token-rewards-compact .token-rewards-summary article{min-height:104px;padding:12px;gap:5px;border-radius:15px;box-shadow:none}
 .token-rewards-compact .token-rewards-summary article>span{width:33px;height:33px;border-radius:10px}
@@ -23197,14 +23197,14 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
 .token-rewards-compact .token-rewards-summary strong{font-size:23px;line-height:1.15}
 .token-rewards-compact .token-rewards-summary small{font-size:11px}
 .token-rewards-compact .token-redeem-card{grid-template-columns:40px minmax(0,1fr) auto;padding:14px;gap:10px;border-radius:16px;box-shadow:none}
-.token-rewards-compact .token-redeem-icon{width:40px;height:40px;border-radius:12px;color:#7c3aed;background:#ede9fe}
-.token-rewards-compact .token-redeem-card h2{font-size:15px}
-.token-rewards-compact .token-redeem-card p{font-size:12px}
-.token-rewards-compact .token-redeem-card button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;cursor:not-allowed}
+.token-rewards-compact .token-redeem-icon{width:40px;height:40px;border-radius:12px;color:var(--primary);background:var(--primary-soft)}
+.token-rewards-compact .token-redeem-card h2{font-size:15px;color:var(--smaj-text)}
+.token-rewards-compact .token-redeem-card p{font-size:12px;color:var(--smaj-text-secondary)}
+.token-rewards-compact .token-redeem-card button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--smaj-text);background:var(--soft-bg);border:1px solid var(--smaj-border);opacity:.85;cursor:not-allowed}
 .token-rewards-compact .token-rewards-preview{padding:15px;border-radius:17px;background:var(--smaj-surface);border:1px solid var(--smaj-border)}
 .token-rewards-compact .token-rewards-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 9px}
 .token-rewards-compact .token-rewards-preview-heading h2{margin:0;font-size:16px;color:var(--smaj-text)}
-.token-rewards-compact .token-rewards-preview-heading>span{padding:5px 8px;border-radius:20px;background:#ede9fe;color:#6d28d9;font-size:10px;font-weight:800;letter-spacing:0}
+.token-rewards-compact .token-rewards-preview-heading>span{padding:5px 9px;border-radius:20px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--smaj-border);font-size:10px;font-weight:800;letter-spacing:0}
 .token-rewards-compact .token-rewards-preview-list{display:grid;grid-template-columns:1fr;gap:0;margin:0}
 .token-rewards-compact .token-rewards-preview-list article{display:flex;align-items:center;gap:12px;padding:13px 4px;border-radius:0;background:transparent}
 .token-rewards-compact .token-rewards-preview-list article+article{border-top:1px solid var(--smaj-border)}
