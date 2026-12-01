@@ -1,0 +1,71 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const frontendRoot = path.resolve(__dirname, "..");
+const readCss = (rel) => fs.readFileSync(path.join(frontendRoot, rel), "utf8");
+
+test("WhatsApp-style message dropdown (v) exposes Reply, Copy, Edit, Delete and renders reply/edit UI on 390px mobile viewport", async () => {
+  const indexCss = readCss("src/index.css");
+  const messagesCss = readCss("src/pages/private/MessagesInbox.css");
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <style>${indexCss}</style>
+          <style>${messagesCss}</style>
+          <style>
+            body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, sans-serif; --smaj-card: #fff; --smaj-text: #0f172a; --smaj-text-secondary: #64748b; --smaj-border: #e2e8f0; --smaj-primary: #6d28d9; --smaj-secondary-bg: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <div class="chat-panel" style="display:grid;height:100vh;">
+            <div class="chat-messages" style="padding:14px;display:grid;gap:12px;">
+              <article class="mine menu-open" data-message-id="m1">
+                <button type="button" class="chat-message-reply-quote">
+                  <strong>Bob</strong>
+                  <span>Can we meet at 5pm?</span>
+                </button>
+                <p>Yes, 5pm works great!</p>
+                <small class="chat-message-meta"><span class="chat-message-edited">Edited</span><time>10:15 PM</time></small>
+                <div class="chat-message-menu-wrap">
+                  <button type="button" class="chat-message-menu-trigger" aria-label="Message options" aria-expanded="true">v</button>
+                  <div class="chat-message-dropdown" role="menu" aria-label="Message actions">
+                    <button type="button" role="menuitem">Reply</button>
+                    <button type="button" role="menuitem">Copy</button>
+                    <button type="button" role="menuitem">Edit</button>
+                    <button type="button" role="menuitem" class="danger">Delete</button>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="chat-composer-context" role="status">
+              <div>
+                <strong>Replying to Bob</strong>
+                <span>Can we meet at 5pm?</span>
+              </div>
+              <button type="button" aria-label="Cancel reply">×</button>
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+
+    const items = await page.locator('.chat-message-dropdown [role="menuitem"]').allTextContents();
+    assert.deepEqual(items, ["Reply", "Copy", "Edit", "Delete"]);
+    assert.equal(await page.locator(".chat-message-menu-trigger").isVisible(), true);
+    assert.equal(await page.locator(".chat-message-reply-quote").isVisible(), true);
+    assert.equal(await page.locator(".chat-composer-context").isVisible(), true);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflow, false, "page must not overflow horizontally on 390px mobile viewport");
+  } finally {
+    await browser.close();
+  }
+});

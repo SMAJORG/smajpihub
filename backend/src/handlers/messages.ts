@@ -532,10 +532,29 @@ export default function mountMessageEndpoints(router: Router) {
       await req.app.locals.conversationCollection.updateOne({ _id: conversation._id, lastMessageId: { $exists: false } }, { $set: { lastMessage: previous.message, lastMessageId: previous._id.toString(), updatedAt: previous.createdAt }, $addToSet: { unreadBy: receiverId }, $pull: { deletedBy: receiverId } });
       return res.json({ message: serialize(previous), conversation: (await enrichConversations(req, user, [conversation]))[0] });
     }
+    const replyToMessageId = String(req.body?.replyToMessageId || "").trim();
+    let replyTo: Record<string, any> | undefined;
+    if (replyToMessageId) {
+      if (!ObjectId.isValid(replyToMessageId)) return res.status(400).json({ error: "bad_request", message: "Invalid reply message id" });
+      const targetMessage = await req.app.locals.messageCollection.findOne({
+        _id: new ObjectId(replyToMessageId),
+        conversationId: req.params.id,
+        hiddenFor: { $ne: user.uid },
+      });
+      if (!targetMessage) return res.status(404).json({ error: "not_found", message: "Reply target message not found" });
+      replyTo = {
+        messageId: targetMessage._id.toString(),
+        senderId: targetMessage.senderId,
+        senderName: targetMessage.senderName || "User",
+        message: targetMessage.deletedForEveryone ? "This message was deleted." : String(targetMessage.message || "").slice(0, 240),
+        messageType: targetMessage.messageType || "text",
+      };
+    }
     const document = {
       conversationId: req.params.id,
       ...(clientMessageId ? { clientMessageId } : {}),
       ...productContext,
+      ...(replyTo ? { replyTo } : {}),
       senderId: user.uid,
       senderName: user.displayName || user.username,
       message: displayMessage,
@@ -626,6 +645,29 @@ export default function mountMessageEndpoints(router: Router) {
       }
     }
     return res.status(201).json({ message: serialize({ ...document, _id: result.insertedId }), conversation: (await enrichConversations(req, user, [{ ...conversation, lastMessage: document.message, lastMessageId: result.insertedId.toString(), updatedAt: document.createdAt }]))[0] });
+  });
+
+  router.patch("/:id/messages/:messageId", async (req, res) => {
+    if (!ObjectId.isValid(req.params.id) || !ObjectId.isValid(req.params.messageId)) return res.status(400).json({ error: "bad_request", message: "Invalid message id" });
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
+    const conversation = await req.app.locals.conversationCollection.findOne({ _id: new ObjectId(req.params.id), participants: user.uid });
+    if (!conversation) return res.status(404).json({ error: "not_found", message: "Conversation not found" });
+    const message = await req.app.locals.messageCollection.findOne({ _id: new ObjectId(req.params.messageId), conversationId: req.params.id });
+    if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
+    if (message.senderId !== user.uid) return res.status(403).json({ error: "forbidden", message: "Only the sender can edit this message." });
+    if (message.deletedForEveryone) return res.status(400).json({ error: "bad_request", message: "Deleted messages cannot be edited." });
+    if (message.messageType === "voice") return res.status(400).json({ error: "bad_request", message: "Voice messages cannot be edited." });
+    const nextText = String(req.body?.message || "").trim();
+    if (!nextText || nextText.length > 1000) return res.status(400).json({ error: "bad_request", message: "Message must be 1-1000 characters" });
+    const editedAt = new Date();
+    await req.app.locals.messageCollection.updateOne({ _id: message._id }, { $set: { message: nextText, editedAt } });
+    const isLatest = conversation.lastMessageId === req.params.messageId || conversation.lastMessage === message.message;
+    await req.app.locals.conversationCollection.updateOne(
+      { _id: conversation._id },
+      { $set: { ...(isLatest ? { lastMessage: nextText } : {}), messageUpdatedAt: editedAt } },
+    );
+    return res.status(200).json({ message: serialize({ ...message, message: nextText, editedAt }) });
   });
 
   router.delete("/:id/messages/:messageId", async (req, res) => {

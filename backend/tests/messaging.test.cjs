@@ -306,3 +306,31 @@ test('selected conversations can be marked unread without changing other partici
   assert.deepEqual(h.locals.conversationCollection.items[0].unreadBy,['bob']);
   assert.equal((await h.call('patch','/:id/unread',{uid:'mallory',params:{id}})).status,404);
 });
+
+test('replying to a message stores replyTo metadata in DB and returns it in history', async () => {
+  const h=harness();
+  const first=await h.send('msg_reply_1');
+  const id=first.body.message.conversationId;
+  const reply=await h.call('post','/:id',{uid:'bob',params:{id},body:{message:'Got it!',replyToMessageId:first.body.message._id,clientMessageId:'msg_reply_2'}});
+  assert.equal(reply.status,201);
+  assert.equal(reply.body.message.replyTo.messageId,first.body.message._id);
+  assert.equal(reply.body.message.replyTo.senderName,'Alice');
+  assert.equal(reply.body.message.replyTo.message,'Hello');
+  const history=await h.call('get','/:id',{uid:'alice',params:{id}});
+  assert.equal(history.body.messages[1].replyTo.messageId,first.body.message._id);
+});
+
+test('sender can edit own text message with DB update; non-sender is rejected', async () => {
+  const h=harness();
+  const sent=await h.send('msg_edit_1');
+  const id=sent.body.message.conversationId;
+  const msgId=sent.body.message._id;
+  const forbidden=await h.call('patch','/:id/messages/:messageId',{uid:'bob',params:{id,messageId:msgId},body:{message:'Hacked'}});
+  assert.equal(forbidden.status,403);
+  const edited=await h.call('patch','/:id/messages/:messageId',{uid:'alice',params:{id,messageId:msgId},body:{message:'Hello edited'}});
+  assert.equal(edited.status,200);
+  assert.equal(edited.body.message.message,'Hello edited');
+  assert.ok(edited.body.message.editedAt);
+  assert.equal(h.locals.conversationCollection.items[0].lastMessage,'Hello edited');
+  assert.equal(h.locals.messageCollection.items[0].message,'Hello edited');
+});

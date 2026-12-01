@@ -600,3 +600,196 @@
     transition: none;
   }
 }
+
+/* WhatsApp-style message dropdown (v), reply quote, copy feedback, and edit bar */
+.chat-messages article {
+  position: relative;
+  padding-right: 32px;
+}
+
+.chat-messages article.menu-open {
+  z-index: 25;
+}
+
+.chat-messages article.reply-highlight {
+  outline: 2px solid var(--smaj-primary);
+  outline-offset: 2px;
+}
+
+.chat-message-menu-wrap {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 5;
+}
+
+.chat-message-menu-trigger {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--smaj-border);
+  border-radius: 50%;
+  background: var(--smaj-card);
+  color: var(--smaj-text-secondary);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.chat-message-menu-trigger:hover,
+.chat-message-menu-trigger:focus-visible,
+.chat-messages article.menu-open .chat-message-menu-trigger {
+  opacity: 1;
+  color: var(--smaj-text);
+  background: var(--smaj-secondary-bg);
+}
+
+.chat-message-menu-trigger svg {
+  font-size: 17px !important;
+}
+
+.chat-message-dropdown {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  min-width: 128px;
+  padding: 5px;
+  display: grid;
+  gap: 2px;
+  background: var(--smaj-card);
+  color: var(--smaj-text);
+  border: 1px solid var(--smaj-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px var(--smaj-shadow, var(--smaj-border));
+  z-index: 30;
+}
+
+.chat-messages article:not(.mine) .chat-message-dropdown {
+  right: auto;
+  left: 0;
+}
+
+.chat-message-dropdown button {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--smaj-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-message-dropdown button:hover,
+.chat-message-dropdown button:focus-visible {
+  background: var(--smaj-secondary-bg);
+}
+
+.chat-message-dropdown button.danger {
+  color: var(--smaj-danger, var(--smaj-primary));
+}
+
+.chat-message-reply-quote {
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  display: grid;
+  gap: 2px;
+  border: 0;
+  border-left: 3px solid var(--smaj-primary);
+  border-radius: 8px;
+  background: var(--smaj-secondary-bg);
+  color: var(--smaj-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-messages article.mine .chat-message-reply-quote {
+  background: var(--smaj-card);
+  color: var(--smaj-text);
+}
+
+.chat-message-reply-quote strong {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--smaj-primary);
+}
+
+.chat-message-reply-quote span {
+  font-size: 12px;
+  color: var(--smaj-text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.chat-message-edited {
+  font-size: 10px;
+  font-style: italic;
+  opacity: 0.8;
+  margin-right: 4px;
+}
+
+.chat-message-copied-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--smaj-secondary-bg);
+  color: var(--smaj-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chat-composer-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--smaj-border);
+  border-left: 3px solid var(--smaj-primary);
+  background: var(--smaj-secondary-bg);
+  color: var(--smaj-text);
+}
+
+.chat-composer-context > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.chat-composer-context strong {
+  font-size: 12px;
+  color: var(--smaj-primary);
+}
+
+.chat-composer-context span {
+  font-size: 12px;
+  color: var(--smaj-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-composer-context button {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--smaj-text-secondary);
+  cursor: pointer;
+}
