@@ -131,6 +131,8 @@ app.use(
   }),
 );
 
+// Allow 50 MB video uploads (base64 ~67 MB) on /uploads/video while keeping 8 MB limit elsewhere:
+app.use("/uploads/video", express.json({ limit: "75mb" }));
 // Enable response bodies to be sent as JSON:
 app.use(express.json({ limit: "8mb" }));
 

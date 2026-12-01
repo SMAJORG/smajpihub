@@ -499,8 +499,12 @@ export default function mountMessageEndpoints(router: Router) {
       const hasImageData = imageDataPattern.test(attachmentDataUrl) && attachmentDataUrl.length <= MAX_MESSAGE_IMAGE_BYTES;
       if (!hasImageUrl && !hasImageData) return res.status(400).json({ error: "bad_request", message: "Photo must be a valid uploaded image." });
     }
-    if (messageType === "document" && (!documentDataPattern.test(attachmentDataUrl) || attachmentDataUrl.length > MAX_MESSAGE_DOCUMENT_BYTES)) {
-      return res.status(400).json({ error: "bad_request", message: "Document must be a valid file under 3.5MB." });
+    if (messageType === "document") {
+      const hasCloudinaryVideoUrl = attachmentMimeType.startsWith("video/") && /^https:\/\/res\.cloudinary\.com\/.+\/video\/upload\//i.test(attachmentUrl);
+      const hasDocumentData = documentDataPattern.test(attachmentDataUrl) && attachmentDataUrl.length <= MAX_MESSAGE_DOCUMENT_BYTES;
+      if (!hasCloudinaryVideoUrl && !hasDocumentData) {
+        return res.status(400).json({ error: "bad_request", message: "Document must be a valid file under 3.5MB." });
+      }
     }
     if (req.params.recipientId) {
       conversation = await directConversation(req, user, req.params.recipientId, false);
@@ -542,7 +546,7 @@ export default function mountMessageEndpoints(router: Router) {
       messageType,
       ...(messageType === "voice" ? { audioDataUrl, audioMimeType, audioDurationSeconds } : {}),
       ...(messageType === "image" ? { attachmentUrl, ...(attachmentDataUrl ? { attachmentDataUrl } : {}), attachmentName, attachmentMimeType, attachmentSize } : {}),
-      ...(messageType === "document" ? { attachmentDataUrl, attachmentName, attachmentMimeType, attachmentSize } : {}),
+      ...(messageType === "document" ? { ...(attachmentUrl ? { attachmentUrl } : {}), ...(attachmentDataUrl ? { attachmentDataUrl } : {}), attachmentName, attachmentMimeType, attachmentSize } : {}),
       createdAt: new Date(),
     };
     let result;

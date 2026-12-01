@@ -306,3 +306,10 @@ test('selected conversations can be marked unread without changing other partici
   assert.deepEqual(h.locals.conversationCollection.items[0].unreadBy,['bob']);
   assert.equal((await h.call('patch','/:id/unread',{uid:'mallory',params:{id}})).status,404);
 });
+
+test('chat video attachments accept Cloudinary video URLs without base64 payload', async () => {
+  const h=harness();
+  const res=await h.call('post','/direct/:recipientId',{uid:'alice',params:{recipientId:'bob'},body:{message:'Demo clip',messageType:'document',attachmentUrl:'https://res.cloudinary.com/demo/video/upload/v1/demo.mp4',attachmentName:'demo.mp4',attachmentMimeType:'video/mp4',attachmentSize:12_000_000,clientMessageId:'msg_video_1'}});
+  assert.equal(res.status,201);
+  assert.equal(res.body.message.attachmentUrl,'https://res.cloudinary.com/demo/video/upload/v1/demo.mp4');
+});

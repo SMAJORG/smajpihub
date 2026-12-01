@@ -453,7 +453,7 @@ export default function ChatAttachmentSheet({
             <small>
               Photos 2 MB
               <br />
-              Videos 2.5 MB
+              Videos 50 MB (max 2 min)
             </small>
           )}
         </footer>
