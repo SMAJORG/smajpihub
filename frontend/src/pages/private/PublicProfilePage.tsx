@@ -250,40 +250,39 @@ const PublicProfilePage = () => {
           </dl>
         </section> : null}
 
-        {activeTab === "activity" ? <section className="public-profile-panel public-profile-activity-redesign" style={{ padding: "18px 16px", display: "grid", gap: 16 }}>
-          <div className="community-section-heading" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div><h2 style={{ margin: 0 }}>Activity</h2><p style={{ margin: "4px 0 0", fontSize: 13 }}>Public activity across SMAJ PI HUB</p></div>
-            <span style={{ background: "#f2edff", color: "#7134ff", padding: 10, borderRadius: 12 }}><ShieldOutlinedIcon /></span>
+        {activeTab === "activity" ? <section className="public-profile-panel public-profile-activity-redesign">
+          <div className="community-section-heading public-profile-activity-header">
+            <div><h2>Activity</h2><p>Public activity across SMAJ PI HUB</p></div>
+            <span className="public-profile-activity-badge"><ShieldOutlinedIcon /></span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+          <div className="public-profile-activity-cards">
             {([
               { label: "Posts", count: data.stats.posts, icon: <ArticleOutlinedIcon /> },
               { label: "Listings", count: data.activities.marketplaceListings.length, icon: <StorefrontOutlinedIcon /> },
               { label: "Jobs", count: data.activities.jobs, icon: <WorkOutlineOutlinedIcon /> }
-            ]).map(stat => <div key={stat.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "14px 6px", background: "#f7f6fa", borderRadius: 14, color: "#7134ff" }}>
-              {stat.icon}<strong style={{ fontSize: 23, color: "#141c2c" }}>{stat.count}</strong><span style={{ color: "#667285", fontSize: 12 }}>{stat.label}</span>
+            ]).map(stat => <div key={stat.label} className="public-profile-activity-card">
+              {stat.icon}<strong>{stat.count}</strong><span>{stat.label}</span>
             </div>)}
           </div>
-          <div role="group" aria-label="Filter public activity" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
+          <div role="group" aria-label="Filter public activity" className="public-profile-activity-filters">
             {(["All", "Posts", "Listings", "Jobs", "Videos"] as const).map(filter =>
-              <button key={filter} type="button" aria-pressed={activityFilter === filter} onClick={() => setActivityFilter(filter)}
-                style={{ flexShrink: 0, border: activityFilter === filter ? "1px solid #7134ff" : "1px solid #e5e7eb", background: activityFilter === filter ? "#7134ff" : "#fff", color: activityFilter === filter ? "#fff" : "#586579", padding: "8px 13px", borderRadius: 999, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>{filter}</button>)}
+              <button key={filter} type="button" aria-pressed={activityFilter === filter} onClick={() => setActivityFilter(filter)}>{filter}</button>)}
           </div>
-          <div style={{ display: "grid", gap: 0 }}>
+          <div className="public-profile-activity-list">
             {([
               { label: "Posts", title: "Community posts", detail: `${data.stats.posts} posts shared with the community`, count: data.stats.posts, icon: <ArticleOutlinedIcon />, href: "#public-profile-posts" },
               { label: "Listings", title: "Store listings", detail: data.activities.marketplaceListings.length ? "Public store listings" : "No public listings yet", count: data.activities.marketplaceListings.length, icon: <StorefrontOutlinedIcon />, href: "" },
               { label: "Jobs", title: "Job activity", detail: data.activities.jobs ? "Active public jobs" : "No active public jobs yet", count: data.activities.jobs, icon: <WorkOutlineOutlinedIcon />, href: "" },
               { label: "Videos", title: "Videos", detail: data.activities.streamVideos ? "Public videos" : "No public videos yet", count: data.activities.streamVideos, icon: <VideocamOutlinedIcon />, href: "" }
             ]).filter(item => activityFilter === "All" || item.label === activityFilter).map(item =>
-              <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", minHeight: 68 }}>
-                <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, flexShrink: 0, borderRadius: 12, background: "#f2edff", color: "#7134ff" }}>{item.icon}</span>
-                <div style={{ minWidth: 0, flex: 1 }}><strong style={{ display: "block", fontSize: 15 }}>{item.title}</strong><span style={{ fontSize: 12, color: "#667285" }}>{item.detail}</span></div>
-                <strong>{item.count}</strong><ChevronRightRoundedIcon sx={{ color: "#98a0ad" }} />
+              <div key={item.label} className="public-profile-activity-row">
+                <span className="public-profile-activity-row-icon">{item.icon}</span>
+                <div className="public-profile-activity-row-copy"><strong>{item.title}</strong><span>{item.detail}</span></div>
+                <strong className="public-profile-activity-row-count">{item.count}</strong><ChevronRightRoundedIcon className="public-profile-activity-row-chevron" />
               </div>)}
           </div>
           {data.activities.marketplaceListings.length && (activityFilter === "All" || activityFilter === "Listings") ? <div className="public-profile-listings">{data.activities.marketplaceListings.map(item => <Link key={item.id} to={`/product/${encodeURIComponent(item.id)}`}>{item.image ? <img src={item.image} alt="" /> : null}<strong>{item.title}</strong></Link>)}</div> : null}
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, borderTop: "1px solid #f0f0f2", paddingTop: 12, color: "#758092", fontSize: 12 }}><ShieldOutlinedIcon fontSize="small" />Only public activity is displayed</div>
+          <div className="public-profile-activity-footer"><ShieldOutlinedIcon fontSize="small" />Only public activity is displayed</div>
         </section> : null}
 
         {activeTab === "media" ? <section className="public-profile-videos" aria-label="Profile videos">

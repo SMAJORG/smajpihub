@@ -334,3 +334,10 @@ test('sender can edit own text message with DB update; non-sender is rejected', 
   assert.equal(h.locals.conversationCollection.items[0].lastMessage,'Hello edited');
   assert.equal(h.locals.messageCollection.items[0].message,'Hello edited');
 });
+
+test('chat video attachments accept Cloudinary video URLs without base64 payload', async () => {
+  const h=harness();
+  const res=await h.call('post','/direct/:recipientId',{uid:'alice',params:{recipientId:'bob'},body:{message:'Demo clip',messageType:'document',attachmentUrl:'https://res.cloudinary.com/demo/video/upload/v1/demo.mp4',attachmentName:'demo.mp4',attachmentMimeType:'video/mp4',attachmentSize:12_000_000,clientMessageId:'msg_video_1'}});
+  assert.equal(res.status,201);
+  assert.equal(res.body.message.attachmentUrl,'https://res.cloudinary.com/demo/video/upload/v1/demo.mp4');
+});

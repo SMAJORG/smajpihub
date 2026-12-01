@@ -83,6 +83,23 @@ const main = async () => {
   assert.equal(await auth.resolveCurrentUser({ ...request, session: {} }), null);
   axios.defaults.adapter = originalAdapter;
 
+  // Verify video upload accepts >5 MB (up to 50 MB) and stores on Cloudinary
+  let videoUploadUrl = "";
+  global.fetch = (async (url: string | URL | Request) => {
+    videoUploadUrl = String(url);
+    return {
+      ok: true,
+      json: async () => ({ secure_url: "https://res.cloudinary.com/demo/video/upload/v1/sample.mp4", public_id: "sample", bytes: 10_000_000, format: "mp4" }),
+    } as Response;
+  }) as typeof fetch;
+  const largeVideoDataUrl = "data:video/mp4;base64," + "A".repeat(14_000_000);
+  const videoResult = await imageStorage.uploadVideoToCloudinary(largeVideoDataUrl, "community-post", "clip.mp4");
+  assert.equal(videoUploadUrl, "https://api.cloudinary.com/v1_1/demo/video/upload");
+  assert.equal(videoResult.storage, "cloudinary");
+  assert.equal(videoResult.url, "https://res.cloudinary.com/demo/video/upload/v1/sample.mp4");
+  const overLimitVideo = "data:video/mp4;base64," + "A".repeat(70_000_000);
+  await assert.rejects(() => imageStorage.uploadVideoToCloudinary(overLimitVideo, "community-post", "huge.mp4"), /Video must be 50 MB or smaller/);
+
   global.fetch = originalFetch;
   console.log("storage validation tests passed");
 };

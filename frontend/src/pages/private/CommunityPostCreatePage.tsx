@@ -476,10 +476,10 @@ export default function CommunityPostCreatePage() {
     const files = Array.from(list || []);
     if (mediaFiles.length + existingMedia.length + files.length > 4 || files.some(file => !["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "video/quicktime"].includes(file.type))
       || files.some(file => file.size > (file.type.startsWith("video/") ? 50 : 4) * 1024 * 1024)) {
-      showFeedback("Choose up to four photos (4 MB each) or MP4, WebM, or MOV videos (50 MB each, maximum 1 minute 30 seconds).", "error");
+      showFeedback("Choose up to four photos (4 MB each) or MP4, WebM, or MOV videos (50 MB each, maximum 2 minutes).", "error");
       return;
     }
-    // Read local metadata before accepting a video; reject videos longer than 90 seconds.
+    // Read local metadata before accepting a video; reject videos longer than 120 seconds (2 minutes).
     const durationIsValid = (file: File): Promise<boolean> => new Promise(resolve => {
       const url = URL.createObjectURL(file);
       const video = document.createElement("video");
@@ -493,14 +493,14 @@ export default function CommunityPostCreatePage() {
         resolve(valid);
       };
       video.preload = "metadata";
-      video.onloadedmetadata = () => finish(Number.isFinite(video.duration) && video.duration > 0 && video.duration <= 90);
+      video.onloadedmetadata = () => finish(Number.isFinite(video.duration) && video.duration > 0 && video.duration <= 120);
       video.onerror = () => finish(false);
       video.src = url;
       setTimeout(() => finish(false), 10000);
     });
     const videoChecks = await Promise.all(files.filter(file => file.type.startsWith("video/")).map(durationIsValid));
     if (videoChecks.some(valid => !valid)) {
-      showFeedback("Videos must be 1 minute 30 seconds or shorter. Please select a shorter video.", "error");
+      showFeedback("Videos must be 2 minutes or shorter. Please select a shorter video.", "error");
       return;
     }
     const queue = files.map(file => ({
@@ -806,8 +806,8 @@ export default function CommunityPostCreatePage() {
           ...metadata,
         };
       }
-      const { data } = await axiosClient.post<{ url: string }>("/uploads/video", { video: dataUrl, name: media.file.name }, {
-        timeout: 120_000,
+      const { data } = await axiosClient.post<{ url: string }>("/uploads/video", { video: dataUrl, name: media.file.name, purpose: "community-post" }, {
+        timeout: 300_000,
         onUploadProgress: event => {
           if (event.total) reportProgress(index, Math.round(event.loaded / event.total * 100));
         },

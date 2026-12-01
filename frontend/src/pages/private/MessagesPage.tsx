@@ -123,7 +123,8 @@ const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
 
 const EMPTY_CHAT_MESSAGES: ChatMessage[] = [];
 const MAX_CHAT_IMAGE_BYTES = 2 * 1024 * 1024;
-const MAX_CHAT_VIDEO_BYTES = 2_500_000;
+const MAX_CHAT_VIDEO_BYTES = 50 * 1024 * 1024;
+const MAX_CHAT_VIDEO_SECONDS = 120;
 const MAX_CHAT_DOCUMENT_BYTES = 3 * 1024 * 1024;
 const DEFAULT_MESSAGING_PREFERENCES: MessagingPreferences = {
   privacy: "everyone",
@@ -682,6 +683,17 @@ const MessagesPageContent = () => {
           if (entry.payload.messageType === "image" && entry.payload.attachmentDataUrl && !entry.payload.attachmentUrl) {
             const uploaded = await axiosClient.post<{url: string}>("/uploads/image", {image: entry.payload.attachmentDataUrl, purpose: "message-photos"}, {
               signal: controller.signal, timeout: 60000,
+              headers: { "X-SMAJ-Silent": "true", "X-SMAJ-Chat-Owner": user.uid },
+              onUploadProgress: event => { if (alive.current && event.total) setUploadProgress(current => ({...current, [entry.id]: Math.min(100, Math.floor(event.loaded / event.total! * 100))})); },
+            });
+            if (!alive.current || controller.signal.aborted) break;
+            entry.payload = {...entry.payload, attachmentUrl: uploaded.data.url};
+            delete entry.payload.attachmentDataUrl;
+            writeChatCache(user.uid, "outbox", outbox.current);
+          }
+          if (entry.payload.messageType === "document" && entry.payload.attachmentMimeType?.startsWith("video/") && entry.payload.attachmentDataUrl && !entry.payload.attachmentUrl) {
+            const uploaded = await axiosClient.post<{url: string}>("/uploads/video", {video: entry.payload.attachmentDataUrl, name: entry.payload.attachmentName || "chat-video", purpose: "message-videos"}, {
+              signal: controller.signal, timeout: 300_000,
               headers: { "X-SMAJ-Silent": "true", "X-SMAJ-Chat-Owner": user.uid },
               onUploadProgress: event => { if (alive.current && event.total) setUploadProgress(current => ({...current, [entry.id]: Math.min(100, Math.floor(event.loaded / event.total! * 100))})); },
             });
@@ -1283,8 +1295,32 @@ const MessagesPageContent = () => {
     if (!file) return;
     const video = file.type.startsWith("video/");
     if ((!file.type.startsWith("image/") && !video) || file.size > (video ? MAX_CHAT_VIDEO_BYTES : MAX_CHAT_IMAGE_BYTES)) {
-      setVoiceError(video ? "Choose a video smaller than 2.5 MB." : "Choose a JPG, PNG, WebP, or GIF photo that is 2 MB or smaller.");
+      setVoiceError(video ? "Choose an MP4, WebM, or MOV video up to 50 MB (max 2 minutes)." : "Choose a JPG, PNG, WebP, or GIF photo that is 2 MB or smaller.");
       return;
+    }
+    if (video) {
+      const validDuration = await new Promise<boolean>((resolve) => {
+        const url = URL.createObjectURL(file);
+        const el = document.createElement("video");
+        let settled = false;
+        const finish = (valid: boolean) => {
+          if (settled) return;
+          settled = true;
+          el.removeAttribute("src");
+          el.load();
+          URL.revokeObjectURL(url);
+          resolve(valid);
+        };
+        el.preload = "metadata";
+        el.onloadedmetadata = () => finish(Number.isFinite(el.duration) && el.duration > 0 && el.duration <= MAX_CHAT_VIDEO_SECONDS);
+        el.onerror = () => finish(false);
+        el.src = url;
+        window.setTimeout(() => finish(false), 10000);
+      });
+      if (!validDuration) {
+        setVoiceError("Videos must be 2 minutes or shorter. Please select a shorter video.");
+        return;
+      }
     }
     try {
       const dataUrl = await blobToDataUrl(file);
