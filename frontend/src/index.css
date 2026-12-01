@@ -12455,7 +12455,17 @@ html[data-private-theme="dark"] .storefront-tool-panel label { color: var(--smaj
   --primary-soft: rgba(139, 92, 246, 0.18);
   --accent-soft: rgba(245, 166, 35, 0.16);
   --shadow-soft: 0 18px 44px rgba(0, 0, 0, 0.28);
+  --smaj-primary: var(--primary);
   --smaj-primary-hover: #7c3aed;
+  --smaj-accent: var(--accent);
+  --smaj-bg: var(--bg);
+  --smaj-bg-secondary: var(--soft-bg);
+  --smaj-secondary-bg: var(--soft-bg);
+  --smaj-card: var(--surface);
+  --smaj-border: var(--border);
+  --smaj-text: var(--text);
+  --smaj-text-secondary: var(--muted);
+  --smaj-input: var(--soft-bg);
 }
 
 html,
@@ -20273,10 +20283,10 @@ svg {
   align-items: center;
   gap: 9px;
   padding: 12px;
-  color: #111827;
-  background: #ffffff;
-  border: 1px solid #dfe5ec;
-  border-left: 4px solid #22c55e;
+  color: var(--smaj-text);
+  background: var(--smaj-card);
+  border: 1px solid var(--smaj-border);
+  border-left: 4px solid #22c55e; /* theme-color-exception: fixed success status accent */
   border-radius: 14px;
   box-shadow: 0 16px 40px rgba(15, 23, 42, .22);
   animation: cart-toast-up .22s ease-out;
@@ -20369,7 +20379,7 @@ svg {
   .product-detail-page .gallery-more { width: 56px; height: 54px; flex-basis: 56px; }
   .product-detail-page .product-detail-content { padding: 14px 14px 18px !important; }
   .product-detail-page .product-category.inline { padding: 5px 9px; font-size: 10px; }
-  .product-detail-page .product-detail-content h1 { margin: 10px 0 4px; overflow: hidden; color: #111827 !important; font-size: 22px !important; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .product-detail-page .product-detail-content h1 { margin: 10px 0 4px; overflow: hidden; color: var(--smaj-text) !important; font-size: 22px !important; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   .product-detail-page .product-detail-rating { margin: 7px 0; }
   .product-detail-page .product-detail-rating svg { width: 15px; height: 15px; }
   .product-detail-page .product-detail-price-row { margin: 8px 0; }
@@ -20382,10 +20392,10 @@ svg {
   .product-detail-page .product-detail-actions .private-primary-button { display: none; }
   .product-detail-page .product-detail-actions .private-secondary-button { min-width: 0; min-height: 38px; padding: 7px 5px; font-size: 10px; }
   .product-detail-page .product-detail-actions .private-secondary-button svg { width: 16px; height: 16px; }
-  .product-mobile-purchase { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 45; min-height: 66px; padding: 8px 10px; display: grid; grid-template-columns: minmax(70px, .8fr) 1fr 1fr; align-items: center; gap: 7px; background: rgba(255, 255, 255, .98); border-top: 1px solid #e2e8f0; box-shadow: 0 -8px 24px rgba(15, 23, 42, .12); backdrop-filter: blur(12px); }
+  .product-mobile-purchase { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 45; min-height: 66px; padding: 8px 10px; display: grid; grid-template-columns: minmax(70px, .8fr) 1fr 1fr; align-items: center; gap: 7px; background: var(--smaj-card); border-top: 1px solid var(--smaj-border); box-shadow: 0 -8px 24px rgba(15, 23, 42, .12); backdrop-filter: blur(12px); }
   .product-mobile-purchase > span { min-width: 0; display: grid; }
-  .product-mobile-purchase > span small { overflow: hidden; color: #64748b; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-  .product-mobile-purchase > span strong { overflow: hidden; color: #111827; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .product-mobile-purchase > span small { overflow: hidden; color: var(--smaj-text-secondary); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .product-mobile-purchase > span strong { overflow: hidden; color: var(--smaj-text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   .product-mobile-purchase > button { min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: 10px; font-size: 11px; font-weight: 850; }
   .mobile-add-cart { color: #6d28d9; background: #f3e8ff; border: 1px solid #d8b4fe; }
   .mobile-buy-now { color: #ffffff; background: #6d28d9; border: 1px solid #6d28d9; }

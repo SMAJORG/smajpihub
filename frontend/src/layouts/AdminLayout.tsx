@@ -60,7 +60,10 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
   const [mobileUtilitiesOpen, setMobileUtilitiesOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [adminTheme, setAdminTheme] = useState<"light" | "dark">(() => window.localStorage.getItem(ADMIN_THEME_STORAGE_KEY) === "dark" ? "dark" : "light");
+  const [adminTheme, setAdminTheme] = useState<"light" | "dark">(() => {
+    const saved = window.localStorage.getItem(ADMIN_THEME_STORAGE_KEY) || window.localStorage.getItem("smaj_private_theme_mode") || window.localStorage.getItem("smaj_public_theme");
+    return saved === "dark" ? "dark" : "light";
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const adminName = user?.displayName || user?.username || user?.piUsername || "Admin";
@@ -123,10 +126,18 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
     setProfileMenuOpen(false);
   };
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = adminTheme;
+    document.documentElement.dataset.privateTheme = adminTheme;
+  }, [adminTheme]);
+
   const toggleGroup = (number: number) => setExpandedGroups((groups) => groups.includes(number) ? groups.filter((item) => item !== number) : [number]);
   const toggleAdminTheme = () => setAdminTheme((theme) => {
     const next = theme === "light" ? "dark" : "light";
     window.localStorage.setItem(ADMIN_THEME_STORAGE_KEY, next);
+    window.localStorage.setItem("smaj_private_theme_mode", next);
+    window.localStorage.setItem("smaj_public_theme", next);
+    window.dispatchEvent(new CustomEvent("smaj:theme-change", { detail: next }));
     return next;
   });
 
