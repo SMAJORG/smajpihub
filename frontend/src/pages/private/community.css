@@ -2876,3 +2876,24 @@
   .community-video-author-overlay { gap: 5px; padding-inline: 8px; }
   .community-video-author-actions button { width: 30px; }
 }
+
+/* Dedicated community search, isolated from the feed and bottom navigation. */
+.community-search-launch { cursor: pointer; text-align: left; font: inherit; color: var(--muted); }
+.community-dedicated-search { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; background: var(--surface, #fff); color: var(--text, #111); animation: community-search-slide-in .24s ease-out both; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+@keyframes community-search-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.community-dedicated-search-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.community-dedicated-search-header .community-search { flex: 1; min-width: 0; }
+.community-dedicated-search button { font: inherit; color: inherit; cursor: pointer; }
+.community-dedicated-search-header button, .community-dedicated-recent-head button { border: 0; background: transparent; padding: 8px; flex-shrink: 0; }
+.community-dedicated-search-header input { min-width: 0; width: 100%; }
+.community-dedicated-search-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; }
+.community-dedicated-recent-head { display: flex; align-items: center; justify-content: space-between; }
+.community-dedicated-recent-head h2 { font-size: 20px; margin: 8px 0; }
+.community-dedicated-recent { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 18px 0; border: 0; background: transparent; text-align: left; user-select: none; touch-action: pan-y; gap: 12px; }
+.community-dedicated-recent span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-dedicated-recent span:last-child { color: var(--primary); }
+.community-dedicated-person { padding: 14px 0; gap: 12px; width: 100%; }
+.community-dedicated-sheet-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 50%); display: flex; align-items: flex-end; }
+.community-dedicated-sheet { width: 100%; padding: 24px; border-radius: 20px 20px 0 0; background: var(--surface); display: grid; gap: 12px; }
+.community-dedicated-sheet button { background: var(--soft-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+@media (prefers-reduced-motion: reduce) { .community-dedicated-search { animation: none; } }
