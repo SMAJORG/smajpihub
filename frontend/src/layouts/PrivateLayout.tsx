@@ -149,7 +149,10 @@ const PrivateLayout = ({ children, fullScreen }: PrivateLayoutProps) => {
   const [communityChromeHidden, setCommunityChromeHidden] = useState(false);
   const [communityVideoViewerOpen, setCommunityVideoViewerOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<"light" | "dark">(() => window.localStorage.getItem("smaj_private_theme_mode") === "dark" ? "dark" : "light");
+  const [themeMode, setThemeMode] = useState<"light" | "dark">(() => {
+    const saved = window.localStorage.getItem("smaj_private_theme_mode") || window.localStorage.getItem("smaj_public_theme");
+    return saved === "dark" ? "dark" : "light";
+  });
   const [showSignOut, setShowSignOut] = useState(false);
   const [headerSearch, setHeaderSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
