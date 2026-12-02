@@ -39,6 +39,10 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
                 </div>
                 <div class="jobs-recommendation-note">Add your preferences to get personalized job recommendations.</div>
               </section>
+              <section class="jobs-recommended">
+                <h2>Recommended jobs</h2>
+                <div class="jobs-recommendation-note">We can't find any job recommendations for you at the moment.</div>
+              </section>
             </section>
             <nav class="jobs-mobile-nav">
               <a class="active" href="#home"><span>Home</span></a>
@@ -49,31 +53,63 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
       </html>
     `);
 
-    const lightChip = await page.locator(".jobs-preference-chips button").first().evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { bg: s.backgroundColor, color: s.color };
-    });
-    assert.notEqual(lightChip.color, lightChip.bg, "preference chip text must never match chip background in light mode");
-    assert.notEqual(lightChip.color, "rgb(255, 255, 255)", "preference chip text must be dark in light mode");
+    const screenshotDir = process.env.JOBS_THEME_SCREENSHOT_DIR;
+
+    const getSnapshot = () =>
+      page.evaluate(() => {
+        const root = document.querySelector(".jobs-page");
+        const pref = document.querySelector(".jobs-preferences");
+        const chip = document.querySelector(".jobs-preference-chips button");
+        const note = document.querySelector(".jobs-recommendation-note");
+        return {
+          pageBg: getComputedStyle(root).backgroundColor,
+          prefBg: getComputedStyle(pref).backgroundColor,
+          chipBg: getComputedStyle(chip).backgroundColor,
+          chipColor: getComputedStyle(chip).color,
+          noteBg: getComputedStyle(note).backgroundColor,
+        };
+      });
+
+    const light1 = await getSnapshot();
+    assert.notEqual(light1.chipColor, light1.chipBg, "preference chip text must never match chip background in light mode");
+    assert.notEqual(light1.chipColor, "rgb(255, 255, 255)", "preference chip text must be dark in light mode");
 
     await page.evaluate(() => {
       document.documentElement.dataset.theme = "dark";
       document.documentElement.dataset.privateTheme = "dark";
     });
+    if (screenshotDir) {
+      await page.screenshot({ path: path.join(screenshotDir, "jobs-theme-dark-result.png"), fullPage: false });
+    }
 
-    const darkBg = await page.locator(".jobs-page").evaluate((el) => getComputedStyle(el).backgroundColor);
-    const darkPrefBg = await page.locator(".jobs-preferences").evaluate((el) => getComputedStyle(el).backgroundColor);
-    const darkChip = await page.locator(".jobs-preference-chips button").first().evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { bg: s.backgroundColor, color: s.color };
+    const darkBoth = await getSnapshot();
+    assert.notEqual(darkBoth.pageBg, "rgb(246, 249, 247)", "Jobs page must switch to dark background in dark mode");
+    assert.notEqual(darkBoth.prefBg, "rgb(255, 255, 255)", "Preferences card must not stay white in dark mode");
+    assert.equal(darkBoth.chipColor, "rgb(255, 255, 255)", "Preference chip text must be white in dark mode");
+    assert.notEqual(darkBoth.chipBg, "rgb(255, 255, 255)", "Preference chip background must be dark in dark mode");
+    assert.notEqual(darkBoth.noteBg, "rgb(237, 243, 255)", "Recommendation note must not stay light blue in dark mode");
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "light";
+      document.documentElement.dataset.privateTheme = "dark";
     });
-    const darkNoteBg = await page.locator(".jobs-recommendation-note").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const darkPrivateOnly = await getSnapshot();
+    assert.notEqual(darkPrivateOnly.pageBg, "rgb(246, 249, 247)", "Jobs page must stay dark when data-private-theme is dark");
+    assert.equal(darkPrivateOnly.chipColor, "rgb(255, 255, 255)", "Preference chip text must stay white when data-private-theme is dark");
 
-    assert.notEqual(darkBg, "rgb(246, 249, 247)", "Jobs page must switch to dark background in dark mode");
-    assert.notEqual(darkPrefBg, "rgb(255, 255, 255)", "Preferences card must not stay white in dark mode");
-    assert.equal(darkChip.color, "rgb(255, 255, 255)", "Preference chip text must be white in dark mode");
-    assert.notEqual(darkChip.bg, "rgb(255, 255, 255)", "Preference chip background must be dark in dark mode");
-    assert.notEqual(darkNoteBg, "rgb(237, 243, 255)", "Recommendation note must not stay light blue in dark mode");
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "light";
+      document.documentElement.dataset.privateTheme = "light";
+    });
+    if (screenshotDir) {
+      await page.screenshot({ path: path.join(screenshotDir, "jobs-theme-light-result.png"), fullPage: false });
+    }
+
+    const light2 = await getSnapshot();
+    assert.equal(light2.pageBg, light1.pageBg, "Jobs page must switch back to light background");
+    assert.equal(light2.chipBg, light1.chipBg, "Preference chip background must switch back to light");
+    assert.equal(light2.chipColor, light1.chipColor, "Preference chip text must switch back to dark");
+    assert.notEqual(light2.chipColor, light2.chipBg, "Preference chip text must remain readable after switching dark -> light");
   } finally {
     await browser.close();
   }
