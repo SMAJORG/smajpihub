@@ -1621,7 +1621,7 @@ const MessagesPageContent = () => {
   };
 
   const renderComposer = () => (
-    <>
+    <div className="chat-composer-dock">
       {replyTarget || editTarget ? (
         <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
           <div>
@@ -1665,7 +1665,7 @@ const MessagesPageContent = () => {
           {text.trim() || editTarget ? <SendOutlinedIcon /> : <MicNoneOutlinedIcon />}
         </button>
       </form>
-    </>
+    </div>
   );
 
   return (
