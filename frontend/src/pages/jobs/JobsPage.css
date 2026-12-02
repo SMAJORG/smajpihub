@@ -98,11 +98,14 @@
 }
 .jobs-preference-chips button {
   padding: 9px 12px;
-  border: 1px solid #d9e3de;
+  border: 1px solid var(--smaj-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--smaj-card);
+  color: var(--smaj-text);
+  font: inherit;
   font-weight: 750;
   white-space: nowrap;
+  cursor: pointer;
 }
 .jobs-recommendation-note {
   margin-top: 14px;
@@ -5358,3 +5361,97 @@
 }
 
 .jobs-brand{display:inline-flex;align-items:center;gap:8px}.jobs-brand img{width:36px;height:36px;display:block;object-fit:contain}.jobs-brand span{color:var(--ink);font-size:21px;vertical-align:initial}@media(max-width:700px){.jobs-brand img{width:32px;height:32px}.jobs-brand span{font-size:18px}}
+
+/* Consistent dark and light theme support across SMAJ Jobs */
+:root[data-theme="dark"] .jobs-page,
+html[data-private-theme="dark"] .jobs-page {
+  --ink: var(--text);
+  --muted: var(--smaj-text-secondary);
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-header,
+html[data-private-theme="dark"] .jobs-page .jobs-header,
+:root[data-theme="dark"] .jobs-page .jobs-mobile-nav,
+html[data-private-theme="dark"] .jobs-page .jobs-mobile-nav,
+:root[data-theme="dark"] .jobs-page .jobs-search-sheet,
+html[data-private-theme="dark"] .jobs-page .jobs-search-sheet {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-hub-link,
+html[data-private-theme="dark"] .jobs-page .jobs-hub-link,
+:root[data-theme="dark"] .jobs-page .jobs-menu-button,
+html[data-private-theme="dark"] .jobs-page .jobs-menu-button,
+:root[data-theme="dark"] .jobs-page .jobs-header-search,
+html[data-private-theme="dark"] .jobs-page .jobs-header-search,
+:root[data-theme="dark"] .jobs-page .jobs-role-onboarding button,
+html[data-private-theme="dark"] .jobs-page .jobs-role-onboarding button,
+:root[data-theme="dark"] .jobs-page .jobs-hero form,
+html[data-private-theme="dark"] .jobs-page .jobs-hero form,
+:root[data-theme="dark"] .jobs-page .jobs-multi-select,
+html[data-private-theme="dark"] .jobs-page .jobs-multi-select {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-home-dashboard,
+html[data-private-theme="dark"] .jobs-page .jobs-home-dashboard {
+  background: var(--bg);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-preferences,
+html[data-private-theme="dark"] .jobs-page .jobs-preferences,
+:root[data-theme="dark"] .jobs-page .jobs-role-onboarding,
+html[data-private-theme="dark"] .jobs-page .jobs-role-onboarding {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-recommendation-note,
+html[data-private-theme="dark"] .jobs-page .jobs-recommendation-note {
+  background: var(--soft-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-hero input,
+html[data-private-theme="dark"] .jobs-page .jobs-hero input,
+:root[data-theme="dark"] .jobs-page .jobs-header-search input,
+html[data-private-theme="dark"] .jobs-page .jobs-header-search input,
+:root[data-theme="dark"] .jobs-page .jobs-search-sheet > header input,
+html[data-private-theme="dark"] .jobs-page .jobs-search-sheet > header input,
+:root[data-theme="dark"] .jobs-page .jobs-multi-select-entry input,
+html[data-private-theme="dark"] .jobs-page .jobs-multi-select-entry input {
+  background: var(--soft-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-section h2,
+html[data-private-theme="dark"] .jobs-page .jobs-section h2,
+:root[data-theme="dark"] .jobs-page .jobs-recommended h2,
+html[data-private-theme="dark"] .jobs-page .jobs-recommended h2,
+:root[data-theme="dark"] .jobs-page .jobs-preferences h2,
+html[data-private-theme="dark"] .jobs-page .jobs-preferences h2,
+:root[data-theme="dark"] .jobs-page .jobs-brand span,
+html[data-private-theme="dark"] .jobs-page .jobs-brand span {
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-mobile-nav a,
+html[data-private-theme="dark"] .jobs-page .jobs-mobile-nav a,
+:root[data-theme="dark"] .jobs-page .jobs-role-onboarding button span,
+html[data-private-theme="dark"] .jobs-page .jobs-role-onboarding button span {
+  color: var(--smaj-text-secondary);
+}
+
+:root[data-theme="dark"] .jobs-page .jobs-mobile-nav a.active,
+html[data-private-theme="dark"] .jobs-page .jobs-mobile-nav a.active {
+  color: var(--primary);
+}
