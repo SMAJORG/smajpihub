@@ -1155,7 +1155,7 @@ const MessagesPageContent = () => {
   };
 
   const startMessageLongPress = (message: ChatMessage) => {
-    if (!touchSelectionEnabled || message.deletedForEveryone) return;
+    if (message.deletedForEveryone) return;
     longPressTriggeredRef.current = false;
     clearLongPressTimer();
     longPressTimerRef.current = window.setTimeout(() => {
@@ -1164,6 +1164,7 @@ const MessagesPageContent = () => {
       setEmojiOpen(false);
       setReportOpen(false);
       setDeleteTarget(null);
+      setMenuMessageId(null);
       setSelectedMessageIds((current) => {
         if (current.has(message._id)) return current;
         return new Set([...current, message._id]);
@@ -1172,14 +1173,27 @@ const MessagesPageContent = () => {
   };
 
   const finishMessagePress = (message: ChatMessage, event: MouseEvent<HTMLElement> | TouchEvent<HTMLElement>) => {
-    if (!touchSelectionEnabled) return;
     clearLongPressTimer();
+    if (longPressTriggeredRef.current) {
+      event.preventDefault();
+      window.setTimeout(() => {
+        longPressTriggeredRef.current = false;
+      }, 300);
+      return;
+    }
     if (selectedMessageIds.size > 0 && !message.deletedForEveryone) {
       event.preventDefault();
       toggleSelectedMessage(message);
-      return;
     }
-    if (longPressTriggeredRef.current) event.preventDefault();
+  };
+
+  const handleChatMessagesClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (longPressTriggeredRef.current) return;
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest("article[data-message-id]") || target.closest(".chat-action-sheet")) return;
+    if (selectedMessageIds.size > 0) setSelectedMessageIds(new Set());
+    if (deleteTarget) setDeleteTarget(null);
   };
 
   const handleMessageMouseDown = (message: ChatMessage) => {
@@ -1559,6 +1573,7 @@ const MessagesPageContent = () => {
         onMouseLeave={clearLongPressTimer}
         onMouseUp={(event) => handleMessageMouseUp(item, event)}
         onTouchStart={() => handleMessageTouchStart(item)}
+        onTouchMove={clearLongPressTimer}
         onTouchCancel={clearLongPressTimer}
         onTouchEnd={(event) => handleMessageTouchEnd(item, event)}
       >
@@ -1778,7 +1793,7 @@ const MessagesPageContent = () => {
                     </span>
                   </div>
                 </header>
-                <div className="chat-messages" ref={chatMessagesRef} onScroll={handleChatScroll}>
+                <div className="chat-messages" ref={chatMessagesRef} onScroll={handleChatScroll} onClick={handleChatMessagesClick}>
                   {historyError ? <div className="chat-history-error" role="status">{historyError}<button type="button" onClick={() => void (historyError.startsWith("Earlier") ? loadOlder() : loadMessages())}>Retry</button></div> : null}
                   {historyCursor ? <button type="button" className="chat-history-more" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Loading earlier messages..." : "Earlier messages"}</button> : null}
                   <div className="chat-product-mobile" hidden={!pendingProductId}>
@@ -1855,7 +1870,7 @@ const MessagesPageContent = () => {
                     </span>
                   </div>
                 </header>
-                <div className="chat-messages" ref={chatMessagesRef} onScroll={handleChatScroll}>
+                <div className="chat-messages" ref={chatMessagesRef} onScroll={handleChatScroll} onClick={handleChatMessagesClick}>
                   {historyError ? <div className="chat-history-error" role="status">{historyError}<button type="button" onClick={() => void (historyError.startsWith("Earlier") ? loadOlder() : loadMessages())}>Retry</button></div> : null}
                   {historyCursor ? <button type="button" className="chat-history-more" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Loading earlier messages..." : "Earlier messages"}</button> : null}
                   <div className="chat-product-mobile" hidden={!pendingProductId}>
