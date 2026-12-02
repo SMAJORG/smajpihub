@@ -122,6 +122,14 @@ const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
 });
 
 const EMPTY_CHAT_MESSAGES: ChatMessage[] = [];
+const CHAT_EMOJIS = [
+  "👍", "👎", "❤️", "🧡", "💛", "💚", "💙", "💜",
+  "😊", "😁", "😂", "🤣", "😍", "🥰", "😘", "😎",
+  "🤩", "🥳", "😇", "🙂", "😉", "😌", "🤔", "😮",
+  "😢", "😭", "😤", "😡", "🙏", "👏", "🙌", "🤝",
+  "👋", "👌", "✌️", "🤞", "💪", "🔥", "✨", "🎉",
+  "🎊", "💯", "✅", "⭐", "💎", "🛒", "📦", "🚀",
+];
 const MAX_CHAT_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_CHAT_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_CHAT_VIDEO_SECONDS = 120;
@@ -1799,7 +1807,7 @@ const MessagesPageContent = () => {
                 ) : (
                   renderComposer()
                 )}
-                {emojiOpen ? <div className="chat-emoji-picker" role="dialog" aria-label="Choose an emoji">{["👍", "😊", "❤️", "👋", "🔥", "😍", "😂", "🙏"].map((emoji) => <button key={emoji} type="button" onClick={() => { setText((current) => `${current}${emoji}`); setEmojiOpen(false); }}>{emoji}</button>)}</div> : null}
+                {emojiOpen ? <div className="chat-emoji-picker" role="dialog" aria-label="Choose an emoji">{CHAT_EMOJIS.map((emoji) => <button key={emoji} type="button" onClick={() => { setText((current) => `${current}${emoji}`); setEmojiOpen(false); window.setTimeout(() => composerInputRef.current?.focus(), 0); }}>{emoji}</button>)}</div> : null}
                 {pendingPhoto ? <div className="chat-photo-composer" role="dialog" aria-modal="true" aria-label="Attachment preview"><header><strong>{pendingPhoto.file.type.startsWith("video/") ? "Send video" : "Send photo"}</strong><button type="button" onClick={clearPendingPhoto} aria-label="Close attachment preview"><CloseOutlinedIcon /></button></header>{pendingPhoto.file.type.startsWith("video/") ? <video src={pendingPhoto.url} controls playsInline preload="metadata" /> : <img src={pendingPhoto.url} alt="Selected photo preview" />}<div><input value={pendingPhotoCaption} maxLength={1000} onChange={(event) => setPendingPhotoCaption(event.target.value)} placeholder="Write a message..." /><button type="button" className="chat-send-button" disabled={sendingAttachment} onClick={() => void sendPendingPhoto()} aria-label="Send attachment"><SendOutlinedIcon /></button></div></div> : null}
                 {attachOpen ? <ChatAttachmentSheet onClose={() => setAttachOpen(false)} onChoose={file => void preparePhotoAttachment(file)} onDocument={() => { setAttachOpen(false); documentInputRef.current?.click(); }} busy={sendingAttachment} /> : null}
                 {reportOpen ? <div className="chat-action-sheet" role="dialog" aria-modal="true" aria-label="Report conversation"><strong>Report conversation</strong><select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option>Spam or scam</option><option>Harassment</option><option>Unsafe payment request</option><option>Misleading product information</option><option>Other</option></select><button type="button" className="chat-report-submit" onClick={() => void submitConversationReport()}>Submit report</button><button type="button" onClick={() => setReportOpen(false)}>Cancel</button></div> : null}
@@ -1876,7 +1884,7 @@ const MessagesPageContent = () => {
                 ) : (
                   renderComposer()
                 )}
-                {emojiOpen ? <div className="chat-emoji-picker" role="dialog" aria-label="Choose an emoji">{["👍", "😊", "❤️", "👋", "🔥", "😍", "😂", "🙏"].map((emoji) => <button key={emoji} type="button" onClick={() => { setText((current) => `${current}${emoji}`); setEmojiOpen(false); }}>{emoji}</button>)}</div> : null}
+                {emojiOpen ? <div className="chat-emoji-picker" role="dialog" aria-label="Choose an emoji">{CHAT_EMOJIS.map((emoji) => <button key={emoji} type="button" onClick={() => { setText((current) => `${current}${emoji}`); setEmojiOpen(false); window.setTimeout(() => composerInputRef.current?.focus(), 0); }}>{emoji}</button>)}</div> : null}
                 {pendingPhoto ? <div className="chat-photo-composer" role="dialog" aria-modal="true" aria-label="Attachment preview"><header><strong>{pendingPhoto.file.type.startsWith("video/") ? "Send video" : "Send photo"}</strong><button type="button" onClick={clearPendingPhoto} aria-label="Close attachment preview"><CloseOutlinedIcon /></button></header>{pendingPhoto.file.type.startsWith("video/") ? <video src={pendingPhoto.url} controls playsInline preload="metadata" /> : <img src={pendingPhoto.url} alt="Selected photo preview" />}<div><input value={pendingPhotoCaption} maxLength={1000} onChange={(event) => setPendingPhotoCaption(event.target.value)} placeholder="Write a message..." /><button type="button" className="chat-send-button" disabled={sendingAttachment} onClick={() => void sendPendingPhoto()} aria-label="Send attachment"><SendOutlinedIcon /></button></div></div> : null}
                 {attachOpen ? <ChatAttachmentSheet onClose={() => setAttachOpen(false)} onChoose={file => void preparePhotoAttachment(file)} onDocument={() => { setAttachOpen(false); documentInputRef.current?.click(); }} busy={sendingAttachment} /> : null}
                 {reportOpen ? <div className="chat-action-sheet" role="dialog" aria-modal="true" aria-label="Report conversation"><strong>Report conversation</strong><select value={reportReason} onChange={(event) => setReportReason(event.target.value)}><option>Spam or scam</option><option>Harassment</option><option>Unsafe payment request</option><option>Misleading product information</option><option>Other</option></select><button type="button" className="chat-report-submit" onClick={() => void submitConversationReport()}>Submit report</button><button type="button" onClick={() => setReportOpen(false)}>Cancel</button></div> : null}
