@@ -23,7 +23,6 @@ import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import SentimentSatisfiedAltOutlinedIcon from "@mui/icons-material/SentimentSatisfiedAltOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
-import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import FullscreenOutlinedIcon from "@mui/icons-material/FullscreenOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import { axiosClient } from "../../lib/axiosClient";
@@ -39,6 +38,7 @@ import UserAvatarFrame, { type AvatarFrameId } from "../../components/UserAvatar
 import "./MessagesInbox.css";
 
 type RichConversation = Conversation & {
+  lastMessageId?: string;
   profileImage?: string;
   avatarFrame?: AvatarFrameId | null;
   online?: boolean;
@@ -183,6 +183,11 @@ const MessagesPageContent = () => {
   const [sendingVoice, setSendingVoice] = useState(false);
   const [sendingAttachment, setSendingAttachment] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ChatMessage | null>(null);
+  const [menuMessageId, setMenuMessageId] = useState<string | null>(null);
+  const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
+  const [editTarget, setEditTarget] = useState<ChatMessage | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [selectedMessageIds, setSelectedMessageIds] = useState<Set<string>>(() => new Set());
   const [selectedConversationIds, setSelectedConversationIds] = useState<Set<string>>(() => new Set());
   const [touchSelectionEnabled, setTouchSelectionEnabled] = useState(false);
@@ -191,6 +196,7 @@ const MessagesPageContent = () => {
   const [conversationActionError, setConversationActionError] = useState("");
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const chatPanelRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const nearBottomRef = useRef(true);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -822,7 +828,24 @@ const MessagesPageContent = () => {
     setText(readChatCache(user?.uid, "draft-text:" + activeId, ""));
     setSelectedMessageIds(new Set());
     setSelectedConversationIds(new Set());
+    setMenuMessageId(null);
+    setReplyTarget(null);
+    setEditTarget(null);
   }, [activeId, user?.uid]);
+
+  useEffect(() => {
+    if (!menuMessageId) return;
+    const closeMenu = () => setMenuMessageId(null);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuMessageId(null);
+    };
+    window.addEventListener("click", closeMenu);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("click", closeMenu);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuMessageId]);
 
   useEffect(() => {
     setSelectedMessageIds((current) => {
@@ -873,16 +896,106 @@ const MessagesPageContent = () => {
     } catch { setHistoryError("Earlier messages could not load. Please retry."); }
     finally { if (alive.current) setLoadingOlder(false); }
   };
+  const copyMessageText = async (item: ChatMessage) => {
+    const content = item.message || "";
+    if (!content) return;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(content);
+      else {
+        const helper = document.createElement("textarea");
+        helper.value = content;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+      }
+      setCopiedMessageId(item._id);
+      window.setTimeout(() => setCopiedMessageId((current) => (current === item._id ? null : current)), 1800);
+    } catch {
+      setVoiceError("Could not copy message text.");
+    } finally {
+      setMenuMessageId(null);
+    }
+  };
+
+  const startReplyToMessage = (item: ChatMessage) => {
+    if (item.deletedForEveryone) return;
+    setEditTarget(null);
+    setReplyTarget(item);
+    setMenuMessageId(null);
+    window.setTimeout(() => composerInputRef.current?.focus(), 0);
+  };
+
+  const startEditMessage = (item: ChatMessage) => {
+    if (item.deletedForEveryone || item.senderId !== user?.uid || item.deliveryState || item.messageType === "voice") return;
+    setReplyTarget(null);
+    setEditTarget(item);
+    setText(item.message || "");
+    setMenuMessageId(null);
+    window.setTimeout(() => composerInputRef.current?.focus(), 0);
+  };
+
+  const scrollToQuotedMessage = (messageId: string) => {
+    const container = chatMessagesRef.current;
+    if (!container) return;
+    const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(messageId) : messageId.replace(/"/g, '\\"');
+    const target = container.querySelector(`[data-message-id="${escapedId}"]`) as HTMLElement | null;
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("reply-highlight");
+    window.setTimeout(() => target.classList.remove("reply-highlight"), 1400);
+  };
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    if (!activeId || !text.trim()) return;
+    if (!activeId || !text.trim() || savingEdit) return;
     const message = text.trim();
+    if (editTarget) {
+      if (activeId.startsWith("draft:") || editTarget.deliveryState) return;
+      setSavingEdit(true);
+      setVoiceError("");
+      try {
+        const { data } = await axiosClient.patch<{ message: ChatMessage }>(`/messages/${activeId}/messages/${editTarget._id}`, { message });
+        const updated = data.message;
+        const nextHistory = (messageCache.current.get(activeId) || []).map((item) => (item._id === updated._id ? { ...item, ...updated } : item));
+        messageCache.current.set(activeId, nextHistory);
+        setMessages((current) => current.map((item) => (item._id === updated._id ? { ...item, ...updated } : item)));
+        writeChatCache(user?.uid, activeId, nextHistory.slice(-100));
+        setConversations((current) => current.map((conv) => (conv._id === activeId && (conv.lastMessage === editTarget.message || conv.lastMessageId === editTarget._id) ? { ...conv, lastMessage: updated.message } : conv)));
+        setEditTarget(null);
+        setText("");
+        writeChatCache(user?.uid, "draft-text:" + activeId, "");
+      } catch (err) {
+        setVoiceError(isAxiosError<{ message?: string }>(err) ? err.response?.data?.message || "Message could not be edited." : "Message could not be edited.");
+      } finally {
+        setSavingEdit(false);
+      }
+      return;
+    }
+    const activeReply = replyTarget;
+    setReplyTarget(null);
     setText("");
     writeChatCache(user?.uid, "draft-text:" + activeId, "");
     if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
     setTyping(false);
     nearBottomRef.current = true;
-    await sendMessage({ message, productId: pendingProductId });
+    await sendMessage({
+      message,
+      productId: pendingProductId,
+      ...(activeReply && !activeReply.deliveryState ? {
+        replyToMessageId: activeReply._id,
+        replyTo: {
+          messageId: activeReply._id,
+          senderId: activeReply.senderId,
+          senderName: activeReply.senderId === user?.uid ? (user?.displayName || "You") : (active ? getConversationName(active, user?.uid) : "User"),
+          message: activeReply.message,
+          messageType: activeReply.messageType || "text",
+        },
+      } : {}),
+    });
     clearProductContext();
   };
 
@@ -1423,6 +1536,130 @@ const MessagesPageContent = () => {
     }
   };
 
+  const renderMessageBubble = (item: ChatMessage) => {
+    if (!active) return null;
+    const isMine = item.senderId === user?.uid;
+    const isMenuOpen = menuMessageId === item._id;
+    const canEdit = isMine && !item.deletedForEveryone && !item.deliveryState && (!item.messageType || item.messageType === "text");
+    const canCopy = !item.deletedForEveryone && Boolean(item.message);
+    return (
+      <article
+        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}`}
+        key={item._id}
+        data-message-id={item._id}
+        onMouseDown={() => handleMessageMouseDown(item)}
+        onMouseLeave={clearLongPressTimer}
+        onMouseUp={(event) => handleMessageMouseUp(item, event)}
+        onTouchStart={() => handleMessageTouchStart(item)}
+        onTouchCancel={clearLongPressTimer}
+        onTouchEnd={(event) => handleMessageTouchEnd(item, event)}
+      >
+        {!item.deletedForEveryone && item.productContextExplicit && item.productId && item.productTitle ? <Link className="chat-message-product" to={`/product/${item.productId}`}>
+          {item.productImage ? <img src={item.productImage} alt="" /> : <ImageOutlinedIcon />}
+          <span><small>About this product</small><strong>{item.productTitle}</strong></span>
+        </Link> : null}
+        {!item.deletedForEveryone && item.replyTo?.messageId ? (
+          <button
+            type="button"
+            className="chat-message-reply-quote"
+            onClick={(event) => {
+              event.stopPropagation();
+              scrollToQuotedMessage(item.replyTo!.messageId);
+            }}
+          >
+            <strong>{item.replyTo.senderId === user?.uid ? "You" : item.replyTo.senderName || getConversationName(active, user?.uid)}</strong>
+            <span>{item.replyTo.message || "Message"}</span>
+          </button>
+        ) : null}
+        {item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
+          <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={isMine} avatar={isMine ? user?.avatar : active.profileImage} name={isMine ? user?.displayName || "You" : getConversationName(active, user?.uid)} />
+        ) : ["image", "document"].includes(item.messageType || "") && (item.mediaAvailable || item.attachmentDataUrl || item.attachmentUrl) ? (
+          <ChatMessageAttachment message={item} owner={user?.uid || ""} onImage={url => setImagePreview({ src: url, caption: item.message, message: item })} onLoad={restoreChatViewport} uploadPercent={uploadProgress[item.clientMessageId || ""]} onRetry={() => retryMessage(item)} onCancel={() => cancelMessage(item)} />
+        ) : (
+          isFounderWelcomeMessage(active, item, user?.uid || "")
+            ? <FounderWelcomeMessage text={item.message || "Message"} links={item.linkLabels} />
+            : <p><ChatMessageText text={item.message || "Message"} links={item.linkLabels} /></p>
+        )}
+        <small className="chat-message-meta">
+          {item.editedAt && !item.deletedForEveryone ? <span className="chat-message-edited">Edited</span> : null}
+          <time>{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+          {isMine ? <MessageDeliveryStatus message={item} onRetry={() => retryMessage(item)} /> : null}
+        </small>
+        {copiedMessageId === item._id ? <span className="chat-message-copied-badge" role="status">Copied</span> : null}
+        {!item.deletedForEveryone ? (
+          <div className="chat-message-menu-wrap" onClick={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="chat-message-menu-trigger"
+              onClick={() => setMenuMessageId((current) => (current === item._id ? null : item._id))}
+              aria-label="Message options"
+              aria-expanded={isMenuOpen}
+              aria-haspopup="menu"
+            >
+              <KeyboardArrowDownOutlinedIcon />
+            </button>
+            {isMenuOpen ? (
+              <div className="chat-message-dropdown" role="menu" aria-label="Message actions">
+                {!item.deliveryState ? <button type="button" role="menuitem" onClick={() => startReplyToMessage(item)}>Reply</button> : null}
+                {canCopy ? <button type="button" role="menuitem" onClick={() => void copyMessageText(item)}>Copy</button> : null}
+                {canEdit ? <button type="button" role="menuitem" onClick={() => startEditMessage(item)}>Edit</button> : null}
+                {!item.deliveryState ? <button type="button" role="menuitem" className="danger" onClick={() => { setMenuMessageId(null); setDeleteTarget(item); }}>Delete</button> : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </article>
+    );
+  };
+
+  const renderComposer = () => (
+    <>
+      {replyTarget || editTarget ? (
+        <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
+          <div>
+            <strong>{editTarget ? "Editing message" : `Replying to ${replyTarget?.senderId === user?.uid ? "You" : (active ? getConversationName(active, user?.uid) : "User")}`}</strong>
+            <span>{editTarget ? editTarget.message : replyTarget?.message || "Message"}</span>
+          </div>
+          <button
+            type="button"
+            aria-label={editTarget ? "Cancel edit" : "Cancel reply"}
+            onClick={() => {
+              if (editTarget) {
+                setEditTarget(null);
+                setText("");
+              } else {
+                setReplyTarget(null);
+              }
+            }}
+          >
+            <CloseOutlinedIcon />
+          </button>
+        </div>
+      ) : null}
+      <form onSubmit={send}>
+        <input ref={documentInputRef} className="chat-file-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { void sendAttachment(event.target.files?.[0], "document"); event.currentTarget.value = ""; }} />
+        <button type="button" onClick={() => setEmojiOpen((open) => !open)} aria-label="Emoji">
+          <SentimentSatisfiedAltOutlinedIcon />
+        </button>
+        <input ref={composerInputRef} value={text} onChange={(event) => handleTextChange(event.target.value)} maxLength={1000} placeholder={editTarget ? "Edit message..." : "Message..."} />
+        {!editTarget ? (
+          <button type="button" onClick={() => setAttachOpen(true)} aria-label="Attach file">
+            <AttachFileOutlinedIcon />
+          </button>
+        ) : null}
+        <button
+          type={text.trim() || editTarget ? "submit" : "button"}
+          className="chat-send-button"
+          disabled={savingEdit}
+          onClick={text.trim() || editTarget ? undefined : startVoiceRecording}
+          aria-label={editTarget ? "Save edited message" : text.trim() ? "Send" : "Record voice note"}
+        >
+          {text.trim() || editTarget ? <SendOutlinedIcon /> : <MicNoneOutlinedIcon />}
+        </button>
+      </form>
+    </>
+  );
+
   return (
     <main className={`private-page messages-page ${selectedId ? "conversation-selected" : ""}`} aria-label="SMAJ PI HUB Messages">
       {!chatFullscreen ? <header className="messages-inbox-header">
@@ -1547,38 +1784,7 @@ const MessagesPageContent = () => {
                     <div className="chat-initial-loading" role="status">Loading messages...</div>
                   ) : (
                     <>
-                      {visibleMessages.map((item) => (
-                        <article
-                          className={`${item.senderId === user?.uid ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}`}
-                          key={item._id}
-                          data-message-id={item._id}
-                          onMouseDown={() => handleMessageMouseDown(item)}
-                          onMouseLeave={clearLongPressTimer}
-                          onMouseUp={(event) => handleMessageMouseUp(item, event)}
-                          onTouchStart={() => handleMessageTouchStart(item)}
-                          onTouchCancel={clearLongPressTimer}
-                          onTouchEnd={(event) => handleMessageTouchEnd(item, event)}
-                        >
-                          {!item.deletedForEveryone && item.productContextExplicit && item.productId && item.productTitle ? <Link className="chat-message-product" to={`/product/${item.productId}`}>
-                            {item.productImage ? <img src={item.productImage} alt="" /> : <ImageOutlinedIcon />}
-                            <span><small>About this product</small><strong>{item.productTitle}</strong></span>
-                          </Link> : null}
-                          {item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
-                            <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={item.senderId === user?.uid} avatar={item.senderId === user?.uid ? user?.avatar : active.profileImage} name={item.senderId === user?.uid ? user?.displayName || "You" : getConversationName(active, user?.uid)} />
-                          ) : ["image", "document"].includes(item.messageType || "") && (item.mediaAvailable || item.attachmentDataUrl || item.attachmentUrl) ? (
-                            <ChatMessageAttachment message={item} owner={user?.uid || ""} onImage={url => setImagePreview({ src: url, caption: item.message, message: item })} onLoad={restoreChatViewport} uploadPercent={uploadProgress[item.clientMessageId || ""]} onRetry={() => retryMessage(item)} onCancel={() => cancelMessage(item)} />
-                          ) : (
-                            isFounderWelcomeMessage(active, item, user?.uid || "")
-                              ? <FounderWelcomeMessage text={item.message || "Message"} links={item.linkLabels} />
-                              : <p><ChatMessageText text={item.message || "Message"} links={item.linkLabels} /></p>
-                          )}
-                          <small className="chat-message-meta">
-                            <time>{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
-                            {item.senderId === user?.uid ? <MessageDeliveryStatus message={item} onRetry={() => retryMessage(item)} /> : null}
-                          </small>
-                          {!item.deletedForEveryone ? <button type="button" className="chat-message-delete" onClick={() => setDeleteTarget(item)} aria-label="Delete message" title="Delete message"><DeleteOutlineRoundedIcon /></button> : null}
-                        </article>
-                      ))}
+                      {visibleMessages.map((item) => renderMessageBubble(item))}
                       {active.typing ? <div className="typing-indicator" role="status"><span aria-hidden="true"><i/><i/><i/></span>Typing...</div> : null}
                     </>
                   )}
@@ -1591,24 +1797,7 @@ const MessagesPageContent = () => {
                 {recording || voicePreview ? (
                   <VoiceNoteComposer recording={recording} paused={recordingPaused} seconds={recording ? recordingSeconds : voicePreview?.durationSeconds || 0} previewUrl={voicePreview?.url} busy={sendingVoice} onPause={pauseVoiceRecording} onResume={resumeVoiceRecording} onDelete={cancelVoiceRecording} onSend={finishAndSendVoice} />
                 ) : (
-                  <form onSubmit={send}>
-                    <input ref={documentInputRef} className="chat-file-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { void sendAttachment(event.target.files?.[0], "document"); event.currentTarget.value = ""; }} />
-                    <button type="button" onClick={() => setEmojiOpen((open) => !open)} aria-label="Emoji">
-                      <SentimentSatisfiedAltOutlinedIcon />
-                    </button>
-                    <input value={text} onChange={(event) => handleTextChange(event.target.value)} maxLength={1000} placeholder="Message..." />
-                    <button type="button" onClick={() => setAttachOpen(true)} aria-label="Attach file">
-                      <AttachFileOutlinedIcon />
-                    </button>
-                    <button
-                      type={text.trim() ? "submit" : "button"}
-                      className="chat-send-button"
-                      onClick={text.trim() ? undefined : startVoiceRecording}
-                      aria-label={text.trim() ? "Send" : "Record voice note"}
-                    >
-                      {text.trim() ? <SendOutlinedIcon /> : <MicNoneOutlinedIcon />}
-                    </button>
-                  </form>
+                  renderComposer()
                 )}
                 {emojiOpen ? <div className="chat-emoji-picker" role="dialog" aria-label="Choose an emoji">{["👍", "😊", "❤️", "👋", "🔥", "😍", "😂", "🙏"].map((emoji) => <button key={emoji} type="button" onClick={() => { setText((current) => `${current}${emoji}`); setEmojiOpen(false); }}>{emoji}</button>)}</div> : null}
                 {pendingPhoto ? <div className="chat-photo-composer" role="dialog" aria-modal="true" aria-label="Attachment preview"><header><strong>{pendingPhoto.file.type.startsWith("video/") ? "Send video" : "Send photo"}</strong><button type="button" onClick={clearPendingPhoto} aria-label="Close attachment preview"><CloseOutlinedIcon /></button></header>{pendingPhoto.file.type.startsWith("video/") ? <video src={pendingPhoto.url} controls playsInline preload="metadata" /> : <img src={pendingPhoto.url} alt="Selected photo preview" />}<div><input value={pendingPhotoCaption} maxLength={1000} onChange={(event) => setPendingPhotoCaption(event.target.value)} placeholder="Write a message..." /><button type="button" className="chat-send-button" disabled={sendingAttachment} onClick={() => void sendPendingPhoto()} aria-label="Send attachment"><SendOutlinedIcon /></button></div></div> : null}
@@ -1672,38 +1861,7 @@ const MessagesPageContent = () => {
                     <div className="chat-initial-loading" role="status">Loading messages...</div>
                   ) : (
                     <>
-                      {visibleMessages.map((item) => (
-                        <article
-                          className={`${item.senderId === user?.uid ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}`}
-                          key={item._id}
-                          data-message-id={item._id}
-                          onMouseDown={() => handleMessageMouseDown(item)}
-                          onMouseLeave={clearLongPressTimer}
-                          onMouseUp={(event) => handleMessageMouseUp(item, event)}
-                          onTouchStart={() => handleMessageTouchStart(item)}
-                          onTouchCancel={clearLongPressTimer}
-                          onTouchEnd={(event) => handleMessageTouchEnd(item, event)}
-                        >
-                          {!item.deletedForEveryone && item.productContextExplicit && item.productId && item.productTitle ? <Link className="chat-message-product" to={`/product/${item.productId}`}>
-                            {item.productImage ? <img src={item.productImage} alt="" /> : <ImageOutlinedIcon />}
-                            <span><small>About this product</small><strong>{item.productTitle}</strong></span>
-                          </Link> : null}
-                          {item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
-                            <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={item.senderId === user?.uid} avatar={item.senderId === user?.uid ? user?.avatar : active.profileImage} name={item.senderId === user?.uid ? user?.displayName || "You" : getConversationName(active, user?.uid)} />
-                          ) : ["image", "document"].includes(item.messageType || "") && (item.mediaAvailable || item.attachmentDataUrl || item.attachmentUrl) ? (
-                            <ChatMessageAttachment message={item} owner={user?.uid || ""} onImage={url => setImagePreview({ src: url, caption: item.message, message: item })} onLoad={restoreChatViewport} uploadPercent={uploadProgress[item.clientMessageId || ""]} onRetry={() => retryMessage(item)} onCancel={() => cancelMessage(item)} />
-                          ) : (
-                            isFounderWelcomeMessage(active, item, user?.uid || "")
-                              ? <FounderWelcomeMessage text={item.message || "Message"} links={item.linkLabels} />
-                              : <p><ChatMessageText text={item.message || "Message"} links={item.linkLabels} /></p>
-                          )}
-                          <small className="chat-message-meta">
-                            <time>{new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
-                            {item.senderId === user?.uid ? <MessageDeliveryStatus message={item} onRetry={() => retryMessage(item)} /> : null}
-                          </small>
-                          {!item.deletedForEveryone ? <button type="button" className="chat-message-delete" onClick={() => setDeleteTarget(item)} aria-label="Delete message" title="Delete message"><DeleteOutlineRoundedIcon /></button> : null}
-                        </article>
-                      ))}
+                      {visibleMessages.map((item) => renderMessageBubble(item))}
                       {active.typing ? <div className="typing-indicator" role="status"><span aria-hidden="true"><i/><i/><i/></span>Typing...</div> : null}
                     </>
                   )}
@@ -1716,24 +1874,7 @@ const MessagesPageContent = () => {
                 {recording || voicePreview ? (
                   <VoiceNoteComposer recording={recording} paused={recordingPaused} seconds={recording ? recordingSeconds : voicePreview?.durationSeconds || 0} previewUrl={voicePreview?.url} busy={sendingVoice} onPause={pauseVoiceRecording} onResume={resumeVoiceRecording} onDelete={cancelVoiceRecording} onSend={finishAndSendVoice} />
                 ) : (
-                  <form onSubmit={send}>
-                    <input ref={documentInputRef} className="chat-file-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { void sendAttachment(event.target.files?.[0], "document"); event.currentTarget.value = ""; }} />
-                    <button type="button" onClick={() => setEmojiOpen((open) => !open)} aria-label="Emoji">
-                      <SentimentSatisfiedAltOutlinedIcon />
-                    </button>
-                    <input value={text} onChange={(event) => handleTextChange(event.target.value)} maxLength={1000} placeholder="Message..." />
-                    <button type="button" onClick={() => setAttachOpen(true)} aria-label="Attach file">
-                      <AttachFileOutlinedIcon />
-                    </button>
-                    <button
-                      type={text.trim() ? "submit" : "button"}
-                      className="chat-send-button"
-                      onClick={text.trim() ? undefined : startVoiceRecording}
-                      aria-label={text.trim() ? "Send" : "Record voice note"}
-                    >
-                      {text.trim() ? <SendOutlinedIcon /> : <MicNoneOutlinedIcon />}
-                    </button>
-                  </form>
+                  renderComposer()
                 )}
                 {emojiOpen ? <div className="chat-emoji-picker" role="dialog" aria-label="Choose an emoji">{["👍", "😊", "❤️", "👋", "🔥", "😍", "😂", "🙏"].map((emoji) => <button key={emoji} type="button" onClick={() => { setText((current) => `${current}${emoji}`); setEmojiOpen(false); }}>{emoji}</button>)}</div> : null}
                 {pendingPhoto ? <div className="chat-photo-composer" role="dialog" aria-modal="true" aria-label="Attachment preview"><header><strong>{pendingPhoto.file.type.startsWith("video/") ? "Send video" : "Send photo"}</strong><button type="button" onClick={clearPendingPhoto} aria-label="Close attachment preview"><CloseOutlinedIcon /></button></header>{pendingPhoto.file.type.startsWith("video/") ? <video src={pendingPhoto.url} controls playsInline preload="metadata" /> : <img src={pendingPhoto.url} alt="Selected photo preview" />}<div><input value={pendingPhotoCaption} maxLength={1000} onChange={(event) => setPendingPhotoCaption(event.target.value)} placeholder="Write a message..." /><button type="button" className="chat-send-button" disabled={sendingAttachment} onClick={() => void sendPendingPhoto()} aria-label="Send attachment"><SendOutlinedIcon /></button></div></div> : null}
