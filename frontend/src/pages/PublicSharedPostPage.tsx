@@ -39,7 +39,9 @@ const PublicSharedPostPage = () => {
       {!loading && unavailable ? <div className="public-shared-state"><h1>Post unavailable</h1><p>This post may have been deleted, restricted, or is no longer public.</p></div> : null}
       {!loading && post ? <div className="public-shared-post-wrap" onClickCapture={event => {
         const target = event.target as HTMLElement;
-        if (target.closest("button, input, textarea, select, [role='button']")) {
+        const action = target.closest(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button");
+        const label = action?.getAttribute("aria-label") || "";
+        if (action && !/share post/i.test(label)) {
           event.preventDefault(); event.stopPropagation(); setLoginOpen(true);
         }
       }} onFocusCapture={event => {

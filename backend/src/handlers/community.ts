@@ -585,11 +585,11 @@ export default function mountCommunityEndpoints(router: Router) {
         options: Array.isArray(post.poll.options) ? post.poll.options.slice(0, 6).map((option: Record<string, any>) => ({
           id: String(option.id || ""), label: String(option.label || "").slice(0, 100), votes: Math.max(0, Number(option.votes || 0)),
         })) : [], expiresAt: post.poll.expiresAt || null } } : {}),
-      ...(post.event ? { event: post.event } : {}),
+      ...(post.event ? { event: { title: String(post.event.title || "").slice(0, 120), startsAt: post.event.startsAt, location: String(post.event.location || "").slice(0, 160) } } : {}),
       ...(post.celebration ? { celebration: String(post.celebration).slice(0, 80) } : {}),
-      ...(post.job ? { job: post.job } : {}),
+      ...(post.job ? { job: { id: String(post.job.id || "").slice(0, 128), title: String(post.job.title || "").slice(0, 120), company: String(post.job.company || "").slice(0, 120), location: String(post.job.location || "").slice(0, 120) } } : {}),
       ...(post.document ? { document: { name: String(post.document.name || "").slice(0, 120), url: String(post.document.url || "") } } : {}),
-      likedByMe: false, savedByMe: false, canComment: post.commentPolicy !== "nobody",
+      likedByMe: false, savedByMe: false, canComment: true,
     } });
   });
   router.get("/posts/scheduled", async (req: Request, res: Response) => {
