@@ -546,7 +546,7 @@ export default function mountCommunityEndpoints(router: Router) {
   router.get("/profiles/:uid/following", (req: Request, res: Response) => userConnections(req, res, "following"));
   router.get("/profiles/:uid", userProfile);
   router.get("/feed", listPosts);
-  router.get("/posts/:id/public", noStore, async (req: Request, res: Response) => {
+  router.get("/posts/:id/public", async (req: Request, res: Response) => {
     if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "post_unavailable" });
     const post = await req.app.locals.communityPostCollection.findOne({
       _id: new ObjectId(req.params.id), status: "published",
