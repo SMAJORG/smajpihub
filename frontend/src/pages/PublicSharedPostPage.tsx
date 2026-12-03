@@ -39,7 +39,6 @@ const PublicSharedPostPage = () => {
       {post ? <div className="public-shared-post-wrap" onClickCapture={event => {
         const target = event.target as HTMLElement;
         const action = target.closest(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button");
-        const label = action?.getAttribute("aria-label") || "";
         const requiresLogin = Boolean(action && action.matches(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button"));
         if (requiresLogin && !isAuthenticated) {
           event.preventDefault(); event.stopPropagation(); setLoginOpen(true);
