@@ -5,6 +5,8 @@ import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlin
 import BookmarkOutlinedIcon from "@mui/icons-material/BookmarkOutlined";
 import ChatBubbleOutlineOutlinedIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
@@ -138,7 +140,7 @@ const AudienceIcon = ({ audience }: { audience?: CommunityPost["audience"] }) =>
   ? <GroupsOutlinedIcon aria-label="Followers" />
   : audience === "only_me" ? <LockOutlinedIcon aria-label="Only me" /> : <PublicOutlinedIcon aria-label="Public" />;
 
-const CommunityFeedImage = ({ media, index }: { media: CommunityMedia; index: number }) => {
+const CommunityFeedImage = ({ media, index, onOpen }: { media: CommunityMedia; index: number; onOpen: () => void }) => {
   const frameRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [shouldLoad, setShouldLoad] = useState(() => typeof IntersectionObserver === "undefined");
@@ -157,7 +159,7 @@ const CommunityFeedImage = ({ media, index }: { media: CommunityMedia; index: nu
     return () => observer.disconnect();
   }, [shouldLoad]);
   return (
-    <div ref={frameRef} className={`community-feed-image-frame${loaded ? " is-loaded" : ""}`} style={{ aspectRatio: `${width} / ${height}` }}>
+    <button type="button" ref={frameRef as React.RefObject<HTMLButtonElement>} className={`community-feed-image-frame community-feed-image-open${loaded ? " is-loaded" : ""}`} style={{ aspectRatio: `${width} / ${height}` }} onClick={onOpen} aria-label={`Open image ${index + 1} in full screen`}>
       {shouldLoad ? <img
         loading="lazy"
         decoding="async"
@@ -181,7 +183,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
     ...(post.type === "repost" && post.content?.trim() ? [post.content.trim()] : []),
     ...(content.content?.trim() ? [content.content.trim()] : []),
   ])].join("\n\n");
-  const [reaction, setReaction] = useState<CommunityReaction | null>(content.myReaction || (content.likedByMe ? "like" : null));
+  const [reaction, setReaction] = useState<CommunityReaction | null>(content.myReaction || (content.likedByMe ? "like" : null));\n  const [imageViewerIndex, setImageViewerIndex] = useState<number | null>(null);\n  const imageMedia = (content.media || []).filter(media => media.type === "image");\n  const closeImageViewer = useCallback(() => setImageViewerIndex(null), []);\n  useEffect(() => {\n    if (imageViewerIndex === null) return;\n    const previousOverflow = document.body.style.overflow;\n    document.body.style.overflow = "hidden";\n    const handleKey = (event: KeyboardEvent) => {\n      if (event.key === "Escape") closeImageViewer();\n      if (event.key === "ArrowRight") setImageViewerIndex(index => index === null ? null : (index + 1) % imageMedia.length);\n      if (event.key === "ArrowLeft") setImageViewerIndex(index => index === null ? null : (index - 1 + imageMedia.length) % imageMedia.length);\n    };\n    window.addEventListener("keydown", handleKey);\n    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", handleKey); };\n  }, [imageViewerIndex, imageMedia.length, closeImageViewer]);
   const [reactionCounts, setReactionCounts] = useState<CommunityReactionCounts>(content.reactionCounts || { like: content.likeCount || 0 });
   const [likeCount, setLikeCount] = useState(content.likeCount || 0);
   const [commentCount, setCommentCount] = useState(content.commentCount || 0);
@@ -652,7 +654,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
               onDismiss={dismiss}
               onFollow={() => void followAuthor()}
             />
-            : <CommunityFeedImage key={`${media.url}-${index}`} media={media} index={index} />)}
+            : <CommunityFeedImage key={`${media.url}-${index}`} media={media} index={index} onOpen={() => setImageViewerIndex(imageMedia.findIndex(item => item.url === media.url))} />)}
         </div> : null}
       </div>
       <div className="community-feed-actions community-feed-actions-refined">
@@ -747,6 +749,25 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
         onClose={() => setShareFallbackOpen(false)}
         onShared={recordCustomShare}
       /> : null}
+      {imageViewerIndex !== null && imageMedia[imageViewerIndex] ? <div className="community-image-viewer" role="dialog" aria-modal="true" aria-label="Photo gallery" onClick={closeImageViewer}>
+        <header className="community-image-viewer-top">
+          <span>{imageViewerIndex + 1} <span aria-hidden="true">/</span> {imageMedia.length}</span>
+          <span className="community-image-viewer-hint">Swipe or use arrow keys</span>
+          <button type="button" aria-label="Close photo viewer" onClick={closeImageViewer}><CloseOutlinedIcon /></button>
+        </header>
+        <button type="button" className="community-image-viewer-nav previous" aria-label="Previous image" onClick={event => { event.stopPropagation(); setImageViewerIndex(index => index === null ? null : (index - 1 + imageMedia.length) % imageMedia.length); }}><ChevronLeftRoundedIcon /></button>
+        <div className="community-image-viewer-stage" onClick={event => event.stopPropagation()}>
+          <img src={imageMedia[imageViewerIndex].url} alt={imageMedia[imageViewerIndex].altText || `Photo ${imageViewerIndex + 1}`} draggable={false}
+            onTouchStart={event => { (event.currentTarget as HTMLImageElement).dataset.touchX = String(event.touches[0].clientX); }}
+            onTouchEnd={event => { const start = Number((event.currentTarget as HTMLImageElement).dataset.touchX || 0); const delta = event.changedTouches[0].clientX - start; if (Math.abs(delta) > 55) setImageViewerIndex(index => index === null ? null : (index + (delta < 0 ? 1 : -1) + imageMedia.length) % imageMedia.length); }} />
+        </div>
+        <button type="button" className="community-image-viewer-nav next" aria-label="Next image" onClick={event => { event.stopPropagation(); setImageViewerIndex(index => index === null ? null : (index + 1) % imageMedia.length); }}><ChevronRightRoundedIcon /></button>
+        {imageMedia.length > 1 ? <nav className="community-image-viewer-thumbnails" aria-label="Choose photo">
+          {imageMedia.map((media, index) => <button key={media.url + index} type="button" className={index === imageViewerIndex ? "active" : ""} aria-label={`View image ${index + 1}`} aria-current={index === imageViewerIndex ? "true" : undefined} onClick={event => { event.stopPropagation(); setImageViewerIndex(index); }}>
+            <img src={media.url} alt="" />
+          </button>)}
+        </nav> : null}
+      </div> : null}
       {editOpen ? <div className="community-post-edit-backdrop" onClick={event => {
         if (event.target === event.currentTarget) setEditOpen(false);
       }}>
