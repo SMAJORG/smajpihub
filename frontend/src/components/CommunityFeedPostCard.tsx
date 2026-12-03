@@ -170,7 +170,7 @@ const CommunityFeedImage = ({ media, index, onOpen }: { media: CommunityMedia; i
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
       /> : null}
-    </div>
+    </button>
   );
 };
 
@@ -183,7 +183,22 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
     ...(post.type === "repost" && post.content?.trim() ? [post.content.trim()] : []),
     ...(content.content?.trim() ? [content.content.trim()] : []),
   ])].join("\n\n");
-  const [reaction, setReaction] = useState<CommunityReaction | null>(content.myReaction || (content.likedByMe ? "like" : null));\n  const [imageViewerIndex, setImageViewerIndex] = useState<number | null>(null);\n  const imageMedia = (content.media || []).filter(media => media.type === "image");\n  const closeImageViewer = useCallback(() => setImageViewerIndex(null), []);\n  useEffect(() => {\n    if (imageViewerIndex === null) return;\n    const previousOverflow = document.body.style.overflow;\n    document.body.style.overflow = "hidden";\n    const handleKey = (event: KeyboardEvent) => {\n      if (event.key === "Escape") closeImageViewer();\n      if (event.key === "ArrowRight") setImageViewerIndex(index => index === null ? null : (index + 1) % imageMedia.length);\n      if (event.key === "ArrowLeft") setImageViewerIndex(index => index === null ? null : (index - 1 + imageMedia.length) % imageMedia.length);\n    };\n    window.addEventListener("keydown", handleKey);\n    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", handleKey); };\n  }, [imageViewerIndex, imageMedia.length, closeImageViewer]);
+  const [reaction, setReaction] = useState<CommunityReaction | null>(content.myReaction || (content.likedByMe ? "like" : null));
+  const [imageViewerIndex, setImageViewerIndex] = useState<number | null>(null);
+  const imageMedia = (content.media || []).filter(media => media.type === "image");
+  const closeImageViewer = useCallback(() => setImageViewerIndex(null), []);
+  useEffect(() => {
+    if (imageViewerIndex === null) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeImageViewer();
+      if (event.key === "ArrowRight") setImageViewerIndex(index => index === null ? null : (index + 1) % imageMedia.length);
+      if (event.key === "ArrowLeft") setImageViewerIndex(index => index === null ? null : (index - 1 + imageMedia.length) % imageMedia.length);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", handleKey); };
+  }, [imageViewerIndex, imageMedia.length, closeImageViewer]);
   const [reactionCounts, setReactionCounts] = useState<CommunityReactionCounts>(content.reactionCounts || { like: content.likeCount || 0 });
   const [likeCount, setLikeCount] = useState(content.likeCount || 0);
   const [commentCount, setCommentCount] = useState(content.commentCount || 0);
