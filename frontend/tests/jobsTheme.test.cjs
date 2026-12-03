@@ -63,6 +63,39 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
                 <a href="#ops"><span>◎</span><b>Operations</b><small>51 open roles</small></a>
               </div>
             </section>
+            <section class="jobs-directory">
+              <div class="jobs-results-layout">
+                <aside><b>Filters</b><button type="button">Remote</button></aside>
+                <div class="jobs-list">
+                  <article class="job-card"><div></div><div><h3>Frontend Engineer</h3></div><button type="button">☆</button></article>
+                </div>
+              </div>
+            </section>
+            <section class="jobs-my-jobs-page">
+              <div class="jobs-my-jobs-header">
+                <nav><a class="active" href="#saved">Saved <b>2</b></a><a href="#applied">Applied <b>1</b></a></nav>
+              </div>
+              <div class="jobs-my-jobs-list">
+                <h2>Saved jobs</h2>
+                <article class="jobs-my-job-card"><h2>Product Designer</h2><p>Remote</p><small>Saved today</small></article>
+              </div>
+            </section>
+            <section class="jobs-messages-page">
+              <div class="jobs-messages-heading"><h2>Messages</h2><button type="button">Filter</button></div>
+              <div class="jobs-message-list"><button type="button"><strong>HR Team</strong><small>Interview invite</small></button></div>
+              <div class="jobs-chat-panel">
+                <div class="jobs-chat-thread"><article><p>Hello!</p></article></div>
+                <form class="jobs-chat-compose"><input placeholder="Write a message" /><button type="submit">Send</button></form>
+              </div>
+            </section>
+            <section class="jobs-profile-overview">
+              <article class="jobs-profile-summary-card">
+                <div class="jobs-profile-intro"><h2>Aisha Ali kime</h2><p>Open to work</p></div>
+              </article>
+              <div class="jobs-profile-card-grid">
+                <article><h3>Resume</h3><p>Updated</p><a href="#cv">View</a></article>
+              </div>
+            </section>
             <nav class="jobs-mobile-nav">
               <a class="active" href="#home"><span>Home</span></a>
               <a href="#alerts"><span>Job alerts</span></a>
@@ -84,6 +117,12 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
         const note = document.querySelector(".jobs-recommendation-note");
         const catCard = document.querySelector(".jobs-categories > div > a");
         const catTitle = document.querySelector(".jobs-categories > div > a b");
+        const myJobsCard = document.querySelector(".jobs-my-job-card");
+        const myJobsTitle = document.querySelector(".jobs-my-job-card h2");
+        const msgBtn = document.querySelector(".jobs-message-list > button");
+        const chatInput = document.querySelector(".jobs-chat-compose input");
+        const profileCard = document.querySelector(".jobs-profile-summary-card");
+        const profileTitle = document.querySelector(".jobs-profile-summary-card h2");
         return {
           pageBg: getComputedStyle(root).backgroundColor,
           searchBg: getComputedStyle(search).backgroundColor,
@@ -95,6 +134,12 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
           noteBg: getComputedStyle(note).backgroundColor,
           catCardBg: getComputedStyle(catCard).backgroundColor,
           catTitleColor: getComputedStyle(catTitle).color,
+          myJobsCardBg: getComputedStyle(myJobsCard).backgroundColor,
+          myJobsTitleColor: getComputedStyle(myJobsTitle).color,
+          msgBtnBg: getComputedStyle(msgBtn).backgroundColor,
+          chatInputBg: getComputedStyle(chatInput).backgroundColor,
+          profileCardBg: getComputedStyle(profileCard).backgroundColor,
+          profileTitleColor: getComputedStyle(profileTitle).color,
         };
       });
 
@@ -121,6 +166,12 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
     assert.notEqual(darkBoth.noteBg, "rgb(237, 243, 255)", "Recommendation note must not stay light blue in dark mode");
     assert.notEqual(darkBoth.catCardBg, "rgb(255, 255, 255)", "Category card must not stay white in dark mode");
     assert.equal(darkBoth.catTitleColor, "rgb(255, 255, 255)", "Category card title must be white in dark mode");
+    assert.notEqual(darkBoth.myJobsCardBg, "rgb(255, 255, 255)", "My Jobs card must not stay white in dark mode");
+    assert.equal(darkBoth.myJobsTitleColor, "rgb(255, 255, 255)", "My Jobs card title must be white in dark mode");
+    assert.notEqual(darkBoth.msgBtnBg, "rgb(255, 255, 255)", "Messages list item must not stay white in dark mode");
+    assert.notEqual(darkBoth.chatInputBg, "rgb(255, 255, 255)", "Messages chat input must not stay white in dark mode");
+    assert.notEqual(darkBoth.profileCardBg, "rgb(255, 255, 255)", "Profile summary card must not stay white in dark mode");
+    assert.equal(darkBoth.profileTitleColor, "rgb(255, 255, 255)", "Profile summary title must be white in dark mode");
 
     await page.evaluate(() => {
       document.documentElement.dataset.theme = "light";
