@@ -30,6 +30,11 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
               <button class="jobs-menu-button" type="button">☰</button>
             </header>
             <section class="jobs-home-dashboard">
+              <form class="jobs-quick-search" role="search">
+                <label><input placeholder="Job title, skill or company" /></label>
+                <label><input placeholder="Country, city or remote" /></label>
+                <button type="submit">Search</button>
+              </form>
               <section class="jobs-preferences">
                 <header><h2>Welcome, Aisha Ali kime</h2></header>
                 <div class="jobs-preference-chips">
@@ -43,6 +48,20 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
                 <h2>Recommended jobs</h2>
                 <div class="jobs-recommendation-note">We can't find any job recommendations for you at the moment.</div>
               </section>
+            </section>
+            <section class="jobs-section jobs-categories">
+              <header>
+                <div>
+                  <span class="jobs-kicker">EXPLORE</span>
+                  <h2>Find work by category</h2>
+                </div>
+              </header>
+              <div>
+                <a href="#eng"><span>⌘</span><b>Engineering</b><small>18 open roles</small></a>
+                <a href="#des"><span>✦</span><b>Design</b><small>29 open roles</small></a>
+                <a href="#mkt"><span>↗</span><b>Marketing</b><small>40 open roles</small></a>
+                <a href="#ops"><span>◎</span><b>Operations</b><small>51 open roles</small></a>
+              </div>
             </section>
             <nav class="jobs-mobile-nav">
               <a class="active" href="#home"><span>Home</span></a>
@@ -58,36 +77,50 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
     const getSnapshot = () =>
       page.evaluate(() => {
         const root = document.querySelector(".jobs-page");
+        const search = document.querySelector(".jobs-quick-search");
+        const searchInput = document.querySelector(".jobs-quick-search input");
         const pref = document.querySelector(".jobs-preferences");
         const chip = document.querySelector(".jobs-preference-chips button");
         const note = document.querySelector(".jobs-recommendation-note");
+        const catCard = document.querySelector(".jobs-categories > div > a");
+        const catTitle = document.querySelector(".jobs-categories > div > a b");
         return {
           pageBg: getComputedStyle(root).backgroundColor,
+          searchBg: getComputedStyle(search).backgroundColor,
+          searchInputBg: getComputedStyle(searchInput).backgroundColor,
+          searchInputColor: getComputedStyle(searchInput).color,
           prefBg: getComputedStyle(pref).backgroundColor,
           chipBg: getComputedStyle(chip).backgroundColor,
           chipColor: getComputedStyle(chip).color,
           noteBg: getComputedStyle(note).backgroundColor,
+          catCardBg: getComputedStyle(catCard).backgroundColor,
+          catTitleColor: getComputedStyle(catTitle).color,
         };
       });
 
     const light1 = await getSnapshot();
     assert.notEqual(light1.chipColor, light1.chipBg, "preference chip text must never match chip background in light mode");
     assert.notEqual(light1.chipColor, "rgb(255, 255, 255)", "preference chip text must be dark in light mode");
+    assert.notEqual(light1.catTitleColor, light1.catCardBg, "category card title must be readable in light mode");
 
     await page.evaluate(() => {
       document.documentElement.dataset.theme = "dark";
       document.documentElement.dataset.privateTheme = "dark";
     });
     if (screenshotDir) {
-      await page.screenshot({ path: path.join(screenshotDir, "jobs-theme-dark-result.png"), fullPage: false });
+      await page.screenshot({ path: path.join(screenshotDir, "jobs-theme-dark-result.png"), fullPage: true });
     }
 
     const darkBoth = await getSnapshot();
     assert.notEqual(darkBoth.pageBg, "rgb(246, 249, 247)", "Jobs page must switch to dark background in dark mode");
+    assert.notEqual(darkBoth.searchBg, "rgb(255, 255, 255)", "Quick search box must not stay white in dark mode");
+    assert.notEqual(darkBoth.searchInputBg, "rgb(255, 255, 255)", "Quick search input must not stay white in dark mode");
     assert.notEqual(darkBoth.prefBg, "rgb(255, 255, 255)", "Preferences card must not stay white in dark mode");
     assert.equal(darkBoth.chipColor, "rgb(255, 255, 255)", "Preference chip text must be white in dark mode");
     assert.notEqual(darkBoth.chipBg, "rgb(255, 255, 255)", "Preference chip background must be dark in dark mode");
     assert.notEqual(darkBoth.noteBg, "rgb(237, 243, 255)", "Recommendation note must not stay light blue in dark mode");
+    assert.notEqual(darkBoth.catCardBg, "rgb(255, 255, 255)", "Category card must not stay white in dark mode");
+    assert.equal(darkBoth.catTitleColor, "rgb(255, 255, 255)", "Category card title must be white in dark mode");
 
     await page.evaluate(() => {
       document.documentElement.dataset.theme = "light";
@@ -95,6 +128,7 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
     });
     const darkPrivateOnly = await getSnapshot();
     assert.notEqual(darkPrivateOnly.pageBg, "rgb(246, 249, 247)", "Jobs page must stay dark when data-private-theme is dark");
+    assert.notEqual(darkPrivateOnly.catCardBg, "rgb(255, 255, 255)", "Category card must stay dark when data-private-theme is dark");
     assert.equal(darkPrivateOnly.chipColor, "rgb(255, 255, 255)", "Preference chip text must stay white when data-private-theme is dark");
 
     await page.evaluate(() => {
@@ -102,11 +136,13 @@ test("SMAJ Jobs preference chips are visible in light mode and entire page adapt
       document.documentElement.dataset.privateTheme = "light";
     });
     if (screenshotDir) {
-      await page.screenshot({ path: path.join(screenshotDir, "jobs-theme-light-result.png"), fullPage: false });
+      await page.screenshot({ path: path.join(screenshotDir, "jobs-theme-light-result.png"), fullPage: true });
     }
 
     const light2 = await getSnapshot();
     assert.equal(light2.pageBg, light1.pageBg, "Jobs page must switch back to light background");
+    assert.equal(light2.searchBg, light1.searchBg, "Quick search box must switch back to light");
+    assert.equal(light2.catCardBg, light1.catCardBg, "Category card must switch back to light");
     assert.equal(light2.chipBg, light1.chipBg, "Preference chip background must switch back to light");
     assert.equal(light2.chipColor, light1.chipColor, "Preference chip text must switch back to dark");
     assert.notEqual(light2.chipColor, light2.chipBg, "Preference chip text must remain readable after switching dark -> light");
