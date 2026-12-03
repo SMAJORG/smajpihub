@@ -69,7 +69,7 @@ const request = async (method, path, uid, body) => {
 };
 
 test("community profiles, privacy, eligibility, engagement, and moderation", async () => {
-  const author = await makeAccount("author");
+  const author = await makeAccount("author", { email: "private@example.invalid", contactPhone: "+000000000", piAccessToken: "must-not-leak" });
   const viewer = await makeAccount("viewer");
   const otherViewer = await makeAccount("other-viewer");
   const thirdViewer = await makeAccount("third-viewer");
@@ -184,16 +184,32 @@ test("community profiles, privacy, eligibility, engagement, and moderation", asy
 
   const privatePost = await request("POST", "/community/posts", privateUser.uid, { content: "Private post", media: [] });
   assert.equal(privatePost.response.status, 201);
+  result = await request("GET", `/community/posts/${privatePost.data.post._id}/public`);
+  assert.equal(result.response.status, 404, "private-audience posts must never be exposed publicly");
   result = await request("GET", `/community/feed?authorId=${privateUser.uid}`, privateUser.uid);
   assert.equal(result.data.posts.length, 1);
   result = await request("GET", `/community/feed?authorId=${privateUser.uid}`, viewer.uid);
   assert.equal(result.response.status, 404);
   result = await request("DELETE", `/community/posts/${privatePost.data.post._id}`, privateUser.uid);
   assert.equal(result.response.status, 200);
+  result = await request("GET", `/community/posts/${privatePost.data.post._id}/public`);
+  assert.equal(result.response.status, 404, "deleted posts must never be exposed publicly");
 
   const created = await request("POST", "/community/posts", author.uid, { content: "A public community post", media: [] });
   assert.equal(created.response.status, 201);
   const postId = created.data.post._id;
+  result = await request("GET", `/community/posts/${postId}/public`);
+  assert.equal(result.response.status, 200, "published everyone posts are readable without a session");
+  assert.equal(result.data.post._id, postId);
+  assert.equal(result.data.post.content, "A public community post");
+  assert.equal(result.data.post.author.uid, author.uid);
+  assert.equal(result.data.post.audience, "everyone");
+  assert.equal(result.response.headers.get("cache-control"), "no-store");
+  assert.equal("email" in result.data.post.author, false, "private author email must not leak");
+  assert.equal("contactPhone" in result.data.post.author, false, "private author phone must not leak");
+  assert.equal("piAccessToken" in result.data.post.author, false, "credentials must not leak");
+  result = await request("GET", "/community/posts/not-a-valid-id/public");
+  assert.equal(result.response.status, 404);
   const retryAuthor = await makeAccount("retry-author");
   const retryInput = { content: "Retry-safe post", media: [], clientRequestId: "publish-attempt-1234" };
   const firstAttempt = await request("POST", "/community/posts", retryAuthor.uid, retryInput);
