@@ -929,6 +929,29 @@ const MessagesPageContent = () => {
     }
   };
 
+  const formatReplyPreview = (item: ChatMessage) => {
+    if (item.deletedForEveryone) return "This message was deleted.";
+    if (item.message?.trim()) return item.message.trim();
+    if (item.messageType === "voice") return "Voice message";
+    if (item.messageType === "image") return "Photo";
+    if (item.messageType === "document") return item.attachmentName || "Document";
+    return "Message";
+  };
+
+  const buildReplyPayload = (activeReply: ChatMessage | null) => {
+    if (!activeReply || activeReply.deliveryState) return {};
+    return {
+      replyToMessageId: activeReply._id,
+      replyTo: {
+        messageId: activeReply._id,
+        senderId: activeReply.senderId,
+        senderName: activeReply.senderId === user?.uid ? (user?.displayName || "You") : (active ? getConversationName(active, user?.uid) : "User"),
+        message: formatReplyPreview(activeReply),
+        messageType: activeReply.messageType || "text",
+      },
+    };
+  };
+
   const startReplyToMessage = (item: ChatMessage) => {
     if (item.deletedForEveryone) return;
     setEditTarget(null);
@@ -993,16 +1016,7 @@ const MessagesPageContent = () => {
     await sendMessage({
       message,
       productId: pendingProductId,
-      ...(activeReply && !activeReply.deliveryState ? {
-        replyToMessageId: activeReply._id,
-        replyTo: {
-          messageId: activeReply._id,
-          senderId: activeReply.senderId,
-          senderName: activeReply.senderId === user?.uid ? (user?.displayName || "You") : (active ? getConversationName(active, user?.uid) : "User"),
-          message: activeReply.message,
-          messageType: activeReply.messageType || "text",
-        },
-      } : {}),
+      ...buildReplyPayload(activeReply),
     });
     clearProductContext();
   };
@@ -1359,6 +1373,8 @@ const MessagesPageContent = () => {
     setVoiceError("");
     nearBottomRef.current = true;
     try {
+      const activeReply = replyTarget;
+      setReplyTarget(null);
       const video = pendingPhoto.file.type.startsWith("video/");
       await sendMessage({
         productId: pendingProductId,
@@ -1368,6 +1384,7 @@ const MessagesPageContent = () => {
         attachmentName: pendingPhoto.file.name,
         attachmentMimeType: pendingPhoto.file.type,
         attachmentSize: pendingPhoto.file.size,
+        ...buildReplyPayload(activeReply),
       });
       clearProductContext();
       clearPendingPhoto();
@@ -1510,6 +1527,8 @@ const MessagesPageContent = () => {
     setSendingVoice(true);
     setVoiceError("");
     try {
+      const activeReply = replyTarget;
+      setReplyTarget(null);
       const audioDataUrl = await blobToDataUrl(preview.blob);
       await sendMessage({
         productId: pendingProductId,
@@ -1517,6 +1536,7 @@ const MessagesPageContent = () => {
         audioDataUrl,
         audioMimeType: preview.mimeType,
         audioDurationSeconds: preview.durationSeconds,
+        ...buildReplyPayload(activeReply),
       });
       clearProductContext();
       clearVoicePreview();
@@ -1540,6 +1560,8 @@ const MessagesPageContent = () => {
         setVoiceError("Choose a document that is 3 MB or smaller.");
         return;
       }
+      const activeReply = replyTarget;
+      setReplyTarget(null);
       const attachmentDataUrl = await blobToDataUrl(file);
       await sendMessage({
         productId: pendingProductId,
@@ -1548,6 +1570,7 @@ const MessagesPageContent = () => {
         attachmentName: file.name,
         attachmentMimeType: file.type || "application/octet-stream",
         attachmentSize: file.size,
+        ...buildReplyPayload(activeReply),
       });
       clearProductContext();
       await Promise.all([loadMessages(), loadConversations()]);
@@ -1581,13 +1604,13 @@ const MessagesPageContent = () => {
           {item.productImage ? <img src={item.productImage} alt="" /> : <ImageOutlinedIcon />}
           <span><small>About this product</small><strong>{item.productTitle}</strong></span>
         </Link> : null}
-        {!item.deletedForEveryone && item.replyTo?.messageId ? (
+        {!item.deletedForEveryone && item.replyTo && (item.replyTo.messageId || item.replyTo.message || item.replyTo.senderName) ? (
           <button
             type="button"
             className="chat-message-reply-quote"
             onClick={(event) => {
               event.stopPropagation();
-              scrollToQuotedMessage(item.replyTo!.messageId);
+              if (item.replyTo?.messageId) scrollToQuotedMessage(item.replyTo.messageId);
             }}
           >
             <strong>{item.replyTo.senderId === user?.uid ? "You" : item.replyTo.senderName || getConversationName(active, user?.uid)}</strong>
@@ -1641,7 +1664,7 @@ const MessagesPageContent = () => {
         <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
           <div>
             <strong>{editTarget ? "Editing message" : `Replying to ${replyTarget?.senderId === user?.uid ? "You" : (active ? getConversationName(active, user?.uid) : "User")}`}</strong>
-            <span>{editTarget ? editTarget.message : replyTarget?.message || "Message"}</span>
+            <span>{editTarget ? editTarget.message : replyTarget ? formatReplyPreview(replyTarget) : "Message"}</span>
           </div>
           <button
             type="button"

@@ -542,15 +542,25 @@ export default function mountMessageEndpoints(router: Router) {
       if (!ObjectId.isValid(replyToMessageId)) return res.status(400).json({ error: "bad_request", message: "Invalid reply message id" });
       const targetMessage = await req.app.locals.messageCollection.findOne({
         _id: new ObjectId(replyToMessageId),
-        conversationId: req.params.id,
+        conversationId: conversation._id.toString(),
         hiddenFor: { $ne: user.uid },
       });
       if (!targetMessage) return res.status(404).json({ error: "not_found", message: "Reply target message not found" });
+      const fallbackReplyText =
+        targetMessage.messageType === "voice"
+          ? "Voice message"
+          : targetMessage.messageType === "image"
+            ? "Photo"
+            : targetMessage.messageType === "document"
+              ? String(targetMessage.attachmentName || "Document")
+              : "Message";
       replyTo = {
         messageId: targetMessage._id.toString(),
         senderId: targetMessage.senderId,
         senderName: targetMessage.senderName || "User",
-        message: targetMessage.deletedForEveryone ? "This message was deleted." : String(targetMessage.message || "").slice(0, 240),
+        message: targetMessage.deletedForEveryone
+          ? "This message was deleted."
+          : (String(targetMessage.message || "").trim() || fallbackReplyText).slice(0, 240),
         messageType: targetMessage.messageType || "text",
       };
     }
