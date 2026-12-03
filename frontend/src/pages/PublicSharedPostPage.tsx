@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuthContext } from "../contexts/AuthContext";
 import { useSearchParams } from "react-router-dom";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import CommunityFeedPostCard from "../components/CommunityFeedPostCard";
@@ -9,10 +10,10 @@ import "./publicSharedPost.css";
 const PublicSharedPostPage = () => {
   const [params] = useSearchParams();
   const postId = params.get("post") || "";
+  const { isAuthenticated, user } = useAuthContext();
   const [post, setPost] = useState<CommunityPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
-  const [popupOpen, setPopupOpen] = useState(true);
   const [loginOpen, setLoginOpen] = useState(false);
 
   useEffect(() => {
@@ -33,7 +34,7 @@ const PublicSharedPostPage = () => {
   const loginHref = `/signin/start?returnTo=${encodeURIComponent(`/community/feed?post=${postId}`)}`;
 
   return <main className="public-shared-page">
-    <header className="public-shared-topbar"><a href="/home">SMAJ PI HUB</a><span>Community post</span></header>
+    <header className="public-shared-topbar"><a href="/home" aria-label="SMAJ PI HUB home"><img src="/logo.png" alt="SMAJ PI HUB" /></a><span>Community post</span></header>
     <section className="public-shared-content">
       {loading ? <div className="public-shared-state">Loading original post…</div> : null}
       {!loading && unavailable ? <div className="public-shared-state"><h1>Post unavailable</h1><p>This post may have been deleted, restricted, or is no longer public.</p></div> : null}
@@ -41,26 +42,22 @@ const PublicSharedPostPage = () => {
         const target = event.target as HTMLElement;
         const action = target.closest(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button");
         const label = action?.getAttribute("aria-label") || "";
-        if (action && !/share post/i.test(label)) {
+        const actionText = `${label} ${action?.textContent || ""}`.toLowerCase();
+        const isBookmarkOption = Boolean(action?.matches(".community-post-options-list button")
+          && /save post|remove from saved posts|unfollow/.test(actionText));
+        const requiresLogin = Boolean(action && (
+          action.matches(".community-feed-action, .community-follow-button, .community-comment-send, .community-post-poll button")
+          || isBookmarkOption
+        ) && !/share post/i.test(label));
+        if (requiresLogin && !isAuthenticated) {
           event.preventDefault(); event.stopPropagation(); setLoginOpen(true);
         }
       }} onFocusCapture={event => {
-        if ((event.target as HTMLElement).matches("input, textarea, select")) setLoginOpen(true);
+        if (!isAuthenticated && (event.target as HTMLElement).matches("input, textarea, select")) setLoginOpen(true);
       }}>
-        <CommunityFeedPostCard post={post} />
+        <CommunityFeedPostCard post={post} viewerId={user?.uid} />
       </div> : null}
     </section>
-    {popupOpen && post ? <div className="public-shared-overlay">
-      <section className="public-shared-popup" role="dialog" aria-modal="true" aria-labelledby="public-shared-title">
-        <button className="public-shared-close" type="button" aria-label="Close popup" onClick={() => setPopupOpen(false)}><CloseOutlinedIcon /></button>
-        <div className="public-shared-author-avatar">
-          {post.author.avatar ? <img src={post.author.avatar} alt={post.author.displayName} /> : <span>{(post.author.displayName || "P").slice(0,1).toUpperCase()}</span>}
-        </div>
-        <h1 id="public-shared-title">See this post in the app</h1>
-        <p>Use the app to view all comments and discover more posts.</p>
-        <a className="public-shared-open-app" href={sharedUrl}>Open SMAJ PI HUB</a>
-      </section>
-    </div> : null}
     {loginOpen ? <div className="public-shared-login-backdrop" onClick={() => setLoginOpen(false)}>
       <section className="public-shared-login" role="dialog" aria-modal="true" aria-labelledby="public-shared-login-title" onClick={event => event.stopPropagation()}>
         <button type="button" aria-label="Close login prompt" onClick={() => setLoginOpen(false)}><CloseOutlinedIcon /></button>
