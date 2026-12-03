@@ -75,6 +75,14 @@ test("WhatsApp-style message dropdown (v) exposes Reply, Copy, Edit, Delete and 
     assert.ok(contextBox.y + contextBox.height <= formBox.y + 1, "reply context bar must appear above the message bar, never behind it");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, "page must not overflow horizontally on 390px mobile viewport");
+
+    const quoteBox = await page.locator(".chat-message-reply-quote").boundingBox();
+    assert.ok(quoteBox && quoteBox.height > 20, "sent reply must display the quoted original message inside the bubble");
+    const quoteText = await page.locator(".chat-message-reply-quote span").textContent();
+    assert.equal(quoteText, "Can we meet at 5pm?");
+    if (process.env.REPLY_QUOTE_SCREENSHOT) {
+      await page.screenshot({ path: process.env.REPLY_QUOTE_SCREENSHOT });
+    }
   } finally {
     await browser.close();
   }
