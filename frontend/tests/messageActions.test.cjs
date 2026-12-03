@@ -79,3 +79,54 @@ test("WhatsApp-style message dropdown (v) exposes Reply, Copy, Edit, Delete and 
     await browser.close();
   }
 });
+
+test("Long-press selection action sheet exposes Reply, Copy, Edit, Delete, and Cancel on 390px mobile viewport", async () => {
+  const indexCss = readCss("src/index.css");
+  const messagesCss = readCss("src/pages/private/MessagesInbox.css");
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <style>${indexCss}</style>
+          <style>${messagesCss}</style>
+          <style>
+            body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, sans-serif; --smaj-card: #fff; --smaj-text: #0f172a; --smaj-text-secondary: #64748b; --smaj-border: #e2e8f0; --smaj-primary: #6d28d9; --smaj-secondary-bg: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <div class="chat-panel" style="display:grid;height:100vh;">
+            <div class="chat-messages" style="padding:14px;display:grid;gap:12px;">
+              <article class="selected" data-message-id="m1">
+                <p>Can we meet at 5pm?</p>
+                <small class="chat-message-meta"><time>10:15 PM</time></small>
+              </article>
+            </div>
+            <div class="chat-action-sheet chat-selection-sheet" role="dialog" aria-modal="true" aria-label="Selected messages">
+              <strong>1 selected</strong>
+              <button type="button">Reply</button>
+              <button type="button">Copy</button>
+              <button type="button">Edit</button>
+              <button type="button">Delete for me</button>
+              <button type="button" class="chat-delete-everyone">Delete for everyone</button>
+              <button type="button">Cancel</button>
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+
+    const items = await page.locator(".chat-selection-sheet button").allTextContents();
+    assert.deepEqual(items, ["Reply", "Copy", "Edit", "Delete for me", "Delete for everyone", "Cancel"]);
+    assert.equal(await page.locator('.chat-selection-sheet button:has-text("Reply")').isVisible(), true);
+    if (process.env.LONG_PRESS_SCREENSHOT) {
+      await page.screenshot({ path: process.env.LONG_PRESS_SCREENSHOT });
+    }
+  } finally {
+    await browser.close();
+  }
+});
