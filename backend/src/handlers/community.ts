@@ -546,6 +546,52 @@ export default function mountCommunityEndpoints(router: Router) {
   router.get("/profiles/:uid/following", (req: Request, res: Response) => userConnections(req, res, "following"));
   router.get("/profiles/:uid", userProfile);
   router.get("/feed", listPosts);
+  router.get("/posts/:id/public", async (req: Request, res: Response) => {
+    if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "post_unavailable" });
+    const post = await req.app.locals.communityPostCollection.findOne({
+      _id: new ObjectId(req.params.id), status: "published",
+      $or: [{ audience: "everyone" }, { audience: { $exists: false } }],
+    });
+    if (!post) return res.status(404).json({ error: "post_unavailable" });
+    const author = await req.app.locals.userCollection.findOne({ uid: post.authorId, blocked: { $ne: true } });
+    if (!isPublic(author)) return res.status(404).json({ error: "post_unavailable" });
+    const [commentCount, repostCount] = await Promise.all([
+      req.app.locals.communityCommentCollection.countDocuments({ postId: String(post._id), status: "visible" }),
+      req.app.locals.communityPostCollection.countDocuments({ repostOf: String(post._id), status: "published" }),
+    ]);
+    const media = Array.isArray(post.media) ? post.media.slice(0, 4).flatMap((item: Record<string, any>) => {
+      if (!item || !["image", "video"].includes(item.type) || typeof item.url !== "string") return [];
+      try {
+        const url = new URL(item.url);
+        if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com" || !url.pathname.includes(`/${item.type}/upload/`)) return [];
+        return [{ type: item.type, url: url.toString(), ...(Number.isInteger(item.width) ? { width: item.width } : {}),
+          ...(Number.isInteger(item.height) ? { height: item.height } : {}),
+          ...(typeof item.altText === "string" ? { altText: item.altText.slice(0, 500) } : {}) }];
+      } catch { return []; }
+    }) : [];
+    const identity = await publicIdentity(req.app.locals, author);
+    return res.json({ post: {
+      _id: String(post._id), authorId: String(post.authorId),
+      author: { uid: identity.uid, username: identity.username, piUsername: identity.piUsername,
+        displayName: identity.displayName, avatar: identity.avatar, verificationLevel: identity.verificationLevel,
+        verificationStatus: identity.verificationStatus, activeAvatarFrame: identity.activeAvatarFrame },
+      content: String(post.content || "").slice(0, MAX_POST_TEXT), media, type: "post",
+      createdAt: post.createdAt || null, postType: allowedPostTypes.has(post.postType) ? post.postType : "post",
+      audience: "everyone", commentPolicy: post.commentPolicy || "everyone",
+      brandPartnership: post.brandPartnership === true, likeCount: Math.max(0, Number(post.likeCount || 0)),
+      reactionCounts: post.reactionCounts || { like: Math.max(0, Number(post.likeCount || 0)) },
+      commentCount, repostCount, shareCount: Math.max(0, Number(post.shareCount || 0)),
+      ...(post.poll ? { poll: { question: String(post.poll.question || "").slice(0, 240),
+        options: Array.isArray(post.poll.options) ? post.poll.options.slice(0, 6).map((option: Record<string, any>) => ({
+          id: String(option.id || ""), label: String(option.label || "").slice(0, 100), votes: Math.max(0, Number(option.votes || 0)),
+        })) : [], expiresAt: post.poll.expiresAt || null } } : {}),
+      ...(post.event ? { event: post.event } : {}),
+      ...(post.celebration ? { celebration: String(post.celebration).slice(0, 80) } : {}),
+      ...(post.job ? { job: post.job } : {}),
+      ...(post.document ? { document: { name: String(post.document.name || "").slice(0, 120), url: String(post.document.url || "") } } : {}),
+      likedByMe: false, savedByMe: false, canComment: post.commentPolicy !== "nobody",
+    } });
+  });
   router.get("/posts/scheduled", async (req: Request, res: Response) => {
     const user = await resolveCurrentUser(req);
     if (!user) return res.status(401).json({ error: "unauthorized" });

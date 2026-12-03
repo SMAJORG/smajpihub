@@ -3,7 +3,7 @@ import AdminHomeContentPage from "./pages/admin/AdminHomeContentPage";
 import AdminAnalyticsPage from "./pages/admin/AdminAnalyticsPage";
 import TestnetAdminAccessPage from "./pages/admin/TestnetAdminAccessPage";
 import TestnetWalletConsentPage from "./pages/private/TestnetWalletConsentPage";
-import { createBrowserRouter, Link, Navigate, useRouteError } from "react-router-dom";
+import { createBrowserRouter, Link, Navigate, useRouteError, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useAuthContext } from "./contexts/AuthContext";
@@ -46,6 +46,7 @@ import RoleRoute from "./components/RoleRoute";
 import SearchPage from "./pages/private/SearchPage";
 import DashboardPage from "./pages/private/DashboardPage";
 import PrivateCommunityPage from "./pages/private/CommunityPage";
+import PublicSharedPostPage from "./pages/PublicSharedPostPage";
 import CommunityPostCreatePage from "./pages/private/CommunityPostCreatePage";
 import PublicProfilePage from "./pages/private/PublicProfilePage";
 import PublicProfileConnectionsPage from "./pages/private/PublicProfileConnectionsPage";
@@ -299,6 +300,13 @@ const AdminChunkError = () => {
       <button type="button" onClick={() => window.location.reload()} style={{ background: "#7137ef", color: "#fff", border: 0, borderRadius: 12, padding: "12px 24px", fontWeight: 700, cursor: "pointer" }}>Reload page</button>
     </section>
   </main>;
+};
+
+const CommunityFeedRoute = () => {
+  const [params] = useSearchParams();
+  const { isAuthenticated, isLoading } = useAuthContext();
+  if (params.has("post") && !isLoading && !isAuthenticated) return <PublicSharedPostPage />;
+  return <ProtectedRoute><PrivateLayout><PrivateCommunityPage /></PrivateLayout></ProtectedRoute>;
 };
 
 export const router = createBrowserRouter([
@@ -637,16 +645,7 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
   },
-  {
-    path: "/community/feed",
-    element: (
-      <ProtectedRoute>
-        <PrivateLayout>
-          <PrivateCommunityPage />
-        </PrivateLayout>
-      </ProtectedRoute>
-    ),
-  },
+  { path: "/community/feed", element: <CommunityFeedRoute /> },
   {
     path: "/community/create",
     element: (
