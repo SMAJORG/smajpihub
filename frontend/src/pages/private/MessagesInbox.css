@@ -750,13 +750,55 @@
   font-weight: 700;
 }
 
+.chat-composer-dock {
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 12;
+  display: grid;
+  gap: 0;
+  background: var(--smaj-card);
+  border-top: 1px solid var(--smaj-border);
+}
+
+.chat-panel-fullscreen .chat-composer-dock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 12;
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+}
+
+.chat-panel .chat-composer-dock form {
+  position: static !important;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px;
+  background: var(--smaj-card);
+  border-top: 0;
+}
+
+.chat-panel .chat-composer-dock form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 6px;
+  color: var(--smaj-text);
+  background: transparent;
+  border: 0;
+  font-size: 16px;
+}
+
 .chat-composer-context {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  border-top: 1px solid var(--smaj-border);
   border-left: 3px solid var(--smaj-primary);
   background: var(--smaj-secondary-bg);
   color: var(--smaj-text);

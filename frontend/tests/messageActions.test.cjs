@@ -46,12 +46,18 @@ test("WhatsApp-style message dropdown (v) exposes Reply, Copy, Edit, Delete and 
                 </div>
               </article>
             </div>
-            <div class="chat-composer-context" role="status">
-              <div>
-                <strong>Replying to Bob</strong>
-                <span>Can we meet at 5pm?</span>
+            <div class="chat-composer-dock">
+              <div class="chat-composer-context" role="status">
+                <div>
+                  <strong>Replying to Bob</strong>
+                  <span>Can we meet at 5pm?</span>
+                </div>
+                <button type="button" aria-label="Cancel reply">×</button>
               </div>
-              <button type="button" aria-label="Cancel reply">×</button>
+              <form onsubmit="return false;">
+                <input value="" placeholder="Message..." />
+                <button type="submit">Send</button>
+              </form>
             </div>
           </div>
         </body>
@@ -63,6 +69,10 @@ test("WhatsApp-style message dropdown (v) exposes Reply, Copy, Edit, Delete and 
     assert.equal(await page.locator(".chat-message-menu-trigger").isVisible(), true);
     assert.equal(await page.locator(".chat-message-reply-quote").isVisible(), true);
     assert.equal(await page.locator(".chat-composer-context").isVisible(), true);
+    const contextBox = await page.locator(".chat-composer-context").boundingBox();
+    const formBox = await page.locator(".chat-composer-dock form").boundingBox();
+    assert.ok(contextBox && formBox && contextBox.height > 20, "reply context bar must have non-zero height");
+    assert.ok(contextBox.y + contextBox.height <= formBox.y + 1, "reply context bar must appear above the message bar, never behind it");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, "page must not overflow horizontally on 390px mobile viewport");
   } finally {
