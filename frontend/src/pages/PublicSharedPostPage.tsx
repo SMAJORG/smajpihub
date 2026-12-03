@@ -12,22 +12,20 @@ const PublicSharedPostPage = () => {
   const postId = params.get("post") || "";
   const { isAuthenticated, user } = useAuthContext();
   const [post, setPost] = useState<CommunityPost | null>(null);
-  const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [popupOpen, setPopupOpen] = useState(true);
   const [loginOpen, setLoginOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setUnavailable(false);
+    setUnavailable(false);
     if (!/^[a-f\d]{24}$/i.test(postId)) {
-      setUnavailable(true); setLoading(false);
+      setUnavailable(true);
       return () => { active = false; };
     }
     axiosClient.get<{ post: CommunityPost }>(`/community/posts/${encodeURIComponent(postId)}/public`)
       .then(({ data }) => { if (active && data.post?._id === postId) setPost(data.post); else if (active) setUnavailable(true); })
-      .catch(() => { if (active) setUnavailable(true); })
-      .finally(() => { if (active) setLoading(false); });
+      .catch(() => { if (active) setUnavailable(true); });
     return () => { active = false; };
   }, [postId]);
 
@@ -37,9 +35,8 @@ const PublicSharedPostPage = () => {
   return <main className="public-shared-page">
     <header className="public-shared-topbar"><a href="/home" aria-label="SMAJ PI HUB home"><img src="/logo.png" alt="SMAJ PI HUB" /></a><span>Community post</span></header>
     <section className="public-shared-content">
-      {loading ? <div className="public-shared-state">Loading original post…</div> : null}
-      {!loading && unavailable ? <div className="public-shared-state"><h1>Post unavailable</h1><p>This post may have been deleted, restricted, or is no longer public.</p></div> : null}
-      {!loading && post ? <div className="public-shared-post-wrap" onClickCapture={event => {
+      {unavailable ? <div className="public-shared-state"><h1>Post unavailable</h1><p>This post may have been deleted, restricted, or is no longer public.</p></div> : null}
+      {post ? <div className="public-shared-post-wrap" onClickCapture={event => {
         const target = event.target as HTMLElement;
         const action = target.closest(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button");
         const label = action?.getAttribute("aria-label") || "";
