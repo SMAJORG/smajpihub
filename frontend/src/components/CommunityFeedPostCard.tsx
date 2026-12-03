@@ -141,7 +141,7 @@ const AudienceIcon = ({ audience }: { audience?: CommunityPost["audience"] }) =>
   : audience === "only_me" ? <LockOutlinedIcon aria-label="Only me" /> : <PublicOutlinedIcon aria-label="Public" />;
 
 const CommunityFeedImage = ({ media, index, onOpen }: { media: CommunityMedia; index: number; onOpen: () => void }) => {
-  const frameRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLButtonElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [shouldLoad, setShouldLoad] = useState(() => typeof IntersectionObserver === "undefined");
   const width = media.width || 16;
@@ -159,7 +159,7 @@ const CommunityFeedImage = ({ media, index, onOpen }: { media: CommunityMedia; i
     return () => observer.disconnect();
   }, [shouldLoad]);
   return (
-    <button type="button" ref={frameRef as React.RefObject<HTMLButtonElement>} className={`community-feed-image-frame community-feed-image-open${loaded ? " is-loaded" : ""}`} style={{ aspectRatio: `${width} / ${height}` }} onClick={onOpen} aria-label={`Open image ${index + 1} in full screen`}>
+    <button type="button" ref={frameRef} className={`community-feed-image-frame community-feed-image-open${loaded ? " is-loaded" : ""}`} style={{ aspectRatio: `${width} / ${height}` }} onClick={onOpen} aria-label={`Open image ${index + 1} in full screen`}>
       {shouldLoad ? <img
         loading="lazy"
         decoding="async"
@@ -654,7 +654,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
               onDismiss={dismiss}
               onFollow={() => void followAuthor()}
             />
-            : <CommunityFeedImage key={`${media.url}-${index}`} media={media} index={index} onOpen={() => setImageViewerIndex(imageMedia.findIndex(item => item.url === media.url))} />)}
+            : <CommunityFeedImage key={`${media.url}-${index}`} media={media} index={index} onOpen={() => setImageViewerIndex(imageMedia.findIndex(item => item === media))} />)}
         </div> : null}
       </div>
       <div className="community-feed-actions community-feed-actions-refined">
