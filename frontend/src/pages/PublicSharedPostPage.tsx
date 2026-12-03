@@ -29,7 +29,6 @@ const PublicSharedPostPage = () => {
     return () => { active = false; };
   }, [postId]);
 
-  const sharedUrl = `https://smajpihub.com/community/feed?post=${encodeURIComponent(postId)}`;
   const loginHref = `/signin/start?returnTo=${encodeURIComponent(`/community/feed?post=${postId}`)}`;
 
   return <main className="public-shared-page">
@@ -57,7 +56,7 @@ const PublicSharedPostPage = () => {
         </div>
         <h1 id="public-shared-title">See this post in the app</h1>
         <p>Use the app to view all comments and discover more posts.</p>
-        <a className="public-shared-open-app" href={sharedUrl}>Open SMAJ PI HUB</a>
+        <a className="public-shared-open-app" href="/download">Open SMAJ PI HUB</a>
       </section>
     </div> : null}
     {loginOpen ? <div className="public-shared-login-backdrop" onClick={() => setLoginOpen(false)}>
