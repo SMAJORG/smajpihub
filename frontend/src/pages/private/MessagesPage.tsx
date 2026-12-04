@@ -21,6 +21,7 @@ import MoreVertOutlinedIcon from "@mui/icons-material/MoreVertOutlined";
 import FullscreenOutlinedIcon from "@mui/icons-material/FullscreenOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
+import ReplyOutlinedIcon from "@mui/icons-material/ReplyOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import SentimentSatisfiedAltOutlinedIcon from "@mui/icons-material/SentimentSatisfiedAltOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
@@ -222,6 +223,8 @@ const MessagesPageContent = () => {
   const conversationLongPressTriggeredRef = useRef(false);
   const ignoreMousePressRef = useRef(false);
   const ignoreConversationMousePressRef = useRef(false);
+  const swipeGestureRef = useRef<{ id: string; startX: number; startY: number; deltaX: number; active: boolean } | null>(null);
+  const [swipeReplyState, setSwipeReplyState] = useState<{ id: string; offset: number } | null>(null);
   const recipientId = params.get("recipient");
   const selectedId = params.get("conversation") || (recipientId ? conversations.find(item => item.participantId === recipientId || (item.buyerId === user?.uid ? item.sellerId : item.buyerId) === recipientId)?._id || "draft:" + recipientId : null);
   const chatFullscreen = Boolean(selectedId);
@@ -1294,12 +1297,71 @@ const MessagesPageContent = () => {
     finishMessagePress(message, event);
   };
 
-  const handleMessageTouchStart = (message: ChatMessage) => {
+  const handleMessageTouchStart = (message: ChatMessage, event: TouchEvent<HTMLElement>) => {
     ignoreMousePressRef.current = true;
+    const touch = event.touches[0];
+    if (touch && !message.deletedForEveryone && !message.deliveryState && selectedMessageIds.size === 0) {
+      swipeGestureRef.current = {
+        id: message._id,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        deltaX: 0,
+        active: false,
+      };
+    } else {
+      swipeGestureRef.current = null;
+    }
     startMessageLongPress(message);
   };
 
+  const handleMessageTouchMove = (message: ChatMessage, event: TouchEvent<HTMLElement>) => {
+    const gesture = swipeGestureRef.current;
+    const touch = event.touches[0];
+    if (!gesture || gesture.id !== message._id || !touch) {
+      clearLongPressTimer();
+      return;
+    }
+    const dx = touch.clientX - gesture.startX;
+    const dy = touch.clientY - gesture.startY;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      clearLongPressTimer();
+    }
+    if (!gesture.active) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+        swipeGestureRef.current = null;
+        setSwipeReplyState(null);
+        return;
+      }
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+        gesture.active = true;
+      }
+    }
+    if (gesture.active) {
+      const clamped = Math.max(-72, Math.min(72, dx));
+      gesture.deltaX = clamped;
+      setSwipeReplyState({ id: message._id, offset: clamped });
+    }
+  };
+
+  const cancelMessageSwipe = () => {
+    clearLongPressTimer();
+    swipeGestureRef.current = null;
+    setSwipeReplyState(null);
+  };
+
   const handleMessageTouchEnd = (message: ChatMessage, event: TouchEvent<HTMLElement>) => {
+    const gesture = swipeGestureRef.current;
+    swipeGestureRef.current = null;
+    setSwipeReplyState(null);
+    if (gesture && gesture.id === message._id && gesture.active && Math.abs(gesture.deltaX) >= 48) {
+      clearLongPressTimer();
+      event.preventDefault();
+      startReplyToMessage(message);
+      window.setTimeout(() => {
+        ignoreMousePressRef.current = false;
+      }, 700);
+      return;
+    }
     finishMessagePress(message, event);
     window.setTimeout(() => {
       ignoreMousePressRef.current = false;
@@ -1674,19 +1736,28 @@ const MessagesPageContent = () => {
       : [];
     const canEdit = isMine && !item.deletedForEveryone && !item.deliveryState && (!item.messageType || item.messageType === "text");
     const canCopy = !item.deletedForEveryone && Boolean(item.message);
+    const isSwiping = swipeReplyState?.id === item._id;
+    const swipeOffset = isSwiping ? swipeReplyState.offset : 0;
+    const swipeReady = Math.abs(swipeOffset) >= 48;
     return (
       <article
-        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}${groupedReactions.length ? " has-reactions" : ""}`}
+        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}${isSwiping ? " swiping" : ""}${groupedReactions.length ? " has-reactions" : ""}`}
+        style={isSwiping ? { transform: `translateX(${swipeOffset}px)` } : undefined}
         key={item._id}
         data-message-id={item._id}
         onMouseDown={() => handleMessageMouseDown(item)}
         onMouseLeave={clearLongPressTimer}
         onMouseUp={(event) => handleMessageMouseUp(item, event)}
-        onTouchStart={() => handleMessageTouchStart(item)}
-        onTouchMove={clearLongPressTimer}
-        onTouchCancel={clearLongPressTimer}
+        onTouchStart={(event) => handleMessageTouchStart(item, event)}
+        onTouchMove={(event) => handleMessageTouchMove(item, event)}
+        onTouchCancel={cancelMessageSwipe}
         onTouchEnd={(event) => handleMessageTouchEnd(item, event)}
       >
+        {isSwiping && Math.abs(swipeOffset) >= 18 ? (
+          <span className={`chat-swipe-reply-hint ${swipeOffset >= 0 ? "from-left" : "from-right"}${swipeReady ? " ready" : ""}`} aria-hidden="true">
+            <ReplyOutlinedIcon />
+          </span>
+        ) : null}
         {isReactionTarget ? (
           <div
             className="chat-reaction-bar"
