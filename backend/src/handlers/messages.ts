@@ -684,6 +684,27 @@ export default function mountMessageEndpoints(router: Router) {
     return res.status(200).json({ message: serialize({ ...message, message: nextText, editedAt }) });
   });
 
+  router.post("/:id/messages/:messageId/reactions", async (req, res) => {
+    if (!ObjectId.isValid(req.params.id) || !ObjectId.isValid(req.params.messageId)) return res.status(400).json({ error: "bad_request", message: "Invalid message id" });
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
+    const conversation = await req.app.locals.conversationCollection.findOne({ _id: new ObjectId(req.params.id), participants: user.uid });
+    if (!conversation) return res.status(404).json({ error: "not_found", message: "Conversation not found" });
+    const message = await req.app.locals.messageCollection.findOne({ _id: new ObjectId(req.params.messageId), conversationId: req.params.id, hiddenFor: { $ne: user.uid } });
+    if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
+    if (message.deletedForEveryone) return res.status(400).json({ error: "bad_request", message: "Deleted messages cannot be reacted to." });
+    const emoji = String(req.body?.emoji || "").trim();
+    if (!emoji || emoji.length > 16) return res.status(400).json({ error: "bad_request", message: "Emoji must be 1-16 characters" });
+    const currentReactions: Array<{ emoji: string; userId: string }> = Array.isArray(message.reactions) ? message.reactions : [];
+    const hadSame = currentReactions.some((item) => item.userId === user.uid && item.emoji === emoji);
+    const nextReactions = currentReactions.filter((item) => item.userId !== user.uid);
+    if (!hadSame) nextReactions.push({ emoji, userId: user.uid });
+    const messageUpdatedAt = new Date();
+    await req.app.locals.messageCollection.updateOne({ _id: message._id }, { $set: { reactions: nextReactions } });
+    await req.app.locals.conversationCollection.updateOne({ _id: conversation._id }, { $set: { messageUpdatedAt } });
+    return res.status(200).json({ message: serialize({ ...message, reactions: nextReactions }) });
+  });
+
   router.delete("/:id/messages/:messageId", async (req, res) => {
     if (!ObjectId.isValid(req.params.id) || !ObjectId.isValid(req.params.messageId)) return res.status(400).json({ error: "bad_request", message: "Invalid message id" });
     const user = await resolveCurrentUser(req);

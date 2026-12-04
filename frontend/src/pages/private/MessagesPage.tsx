@@ -130,6 +130,7 @@ const CHAT_EMOJIS = [
   "👋", "👌", "✌️", "🤞", "💪", "🔥", "✨", "🎉",
   "🎊", "💯", "✅", "⭐", "💎", "🛒", "📦", "🚀",
 ];
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 const MAX_CHAT_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_CHAT_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_CHAT_VIDEO_SECONDS = 120;
@@ -995,6 +996,34 @@ const MessagesPageContent = () => {
     };
   };
 
+  const toggleMessageReaction = async (item: ChatMessage, emoji: string) => {
+    if (!activeId || activeId.startsWith("draft:") || !user?.uid || item.deletedForEveryone || item.deliveryState) return;
+    const currentReactions = item.reactions || [];
+    const hadSame = currentReactions.some((entry) => entry.userId === user.uid && entry.emoji === emoji);
+    const nextReactions = currentReactions.filter((entry) => entry.userId !== user.uid);
+    if (!hadSame) nextReactions.push({ emoji, userId: user.uid });
+    const applyUpdate = (list: ChatMessage[]) => list.map((entry) => (entry._id === item._id ? { ...entry, reactions: nextReactions } : entry));
+    const updatedCache = applyUpdate(messageCache.current.get(activeId) || []);
+    messageCache.current.set(activeId, updatedCache);
+    setMessages(applyUpdate);
+    writeChatCache(user.uid, activeId, updatedCache.slice(-100));
+    setSelectedMessageIds(new Set());
+    try {
+      const { data } = await axiosClient.post<{ message: ChatMessage }>(`/messages/${activeId}/messages/${item._id}/reactions`, { emoji });
+      const synced = (list: ChatMessage[]) => list.map((entry) => (entry._id === data.message._id ? { ...entry, reactions: data.message.reactions || [] } : entry));
+      const syncedCache = synced(messageCache.current.get(activeId) || []);
+      messageCache.current.set(activeId, syncedCache);
+      setMessages(synced);
+      writeChatCache(user.uid, activeId, syncedCache.slice(-100));
+    } catch {
+      /* Keep optimistic reaction only if server persists; revert on failure */
+      const reverted = (list: ChatMessage[]) => list.map((entry) => (entry._id === item._id ? { ...entry, reactions: currentReactions } : entry));
+      const revertedCache = reverted(messageCache.current.get(activeId) || []);
+      messageCache.current.set(activeId, revertedCache);
+      setMessages(reverted);
+    }
+  };
+
   const startReplyToMessage = (item: ChatMessage) => {
     if (item.deletedForEveryone) return;
     setEditTarget(null);
@@ -1629,11 +1658,24 @@ const MessagesPageContent = () => {
     if (!active) return null;
     const isMine = item.senderId === user?.uid;
     const isMenuOpen = menuMessageId === item._id;
+    const isReactionTarget = selectedMessages.length === 1 && selectedMessages[0]._id === item._id && !item.deletedForEveryone && !item.deliveryState;
+    const groupedReactions = !item.deletedForEveryone && item.reactions?.length
+      ? item.reactions.reduce<Array<{ emoji: string; count: number; mine: boolean }>>((acc, entry) => {
+          const existing = acc.find((group) => group.emoji === entry.emoji);
+          if (existing) {
+            existing.count += 1;
+            if (entry.userId === user?.uid) existing.mine = true;
+          } else {
+            acc.push({ emoji: entry.emoji, count: 1, mine: entry.userId === user?.uid });
+          }
+          return acc;
+        }, [])
+      : [];
     const canEdit = isMine && !item.deletedForEveryone && !item.deliveryState && (!item.messageType || item.messageType === "text");
     const canCopy = !item.deletedForEveryone && Boolean(item.message);
     return (
       <article
-        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}`}
+        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}${groupedReactions.length ? " has-reactions" : ""}`}
         key={item._id}
         data-message-id={item._id}
         onMouseDown={() => handleMessageMouseDown(item)}
@@ -1644,6 +1686,32 @@ const MessagesPageContent = () => {
         onTouchCancel={clearLongPressTimer}
         onTouchEnd={(event) => handleMessageTouchEnd(item, event)}
       >
+        {isReactionTarget ? (
+          <div
+            className="chat-reaction-bar"
+            role="toolbar"
+            aria-label="React to message"
+            onClick={(event) => event.stopPropagation()}
+            onMouseDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onTouchEnd={(event) => event.stopPropagation()}
+          >
+            {QUICK_REACTIONS.map((emoji) => {
+              const activeReaction = item.reactions?.some((entry) => entry.userId === user?.uid && entry.emoji === emoji);
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  className={activeReaction ? "active" : ""}
+                  aria-label={`React with ${emoji}`}
+                  onClick={() => void toggleMessageReaction(item, emoji)}
+                >
+                  {emoji}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         {!item.deletedForEveryone && item.productContextExplicit && item.productId && item.productTitle ? <Link className="chat-message-product" to={`/product/${item.productId}`}>
           {item.productImage ? <img src={item.productImage} alt="" /> : <ImageOutlinedIcon />}
           <span><small>About this product</small><strong>{item.productTitle}</strong></span>
@@ -1696,6 +1764,29 @@ const MessagesPageContent = () => {
                 {!item.deliveryState ? <button type="button" role="menuitem" className="danger" onClick={() => { setMenuMessageId(null); setDeleteTarget(item); }}>Delete</button> : null}
               </div>
             ) : null}
+          </div>
+        ) : null}
+        {groupedReactions.length ? (
+          <div
+            className="chat-message-reactions"
+            aria-label="Message reactions"
+            onClick={(event) => event.stopPropagation()}
+            onMouseDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onTouchEnd={(event) => event.stopPropagation()}
+          >
+            {groupedReactions.map((reaction) => (
+              <button
+                key={reaction.emoji}
+                type="button"
+                className={reaction.mine ? "mine" : ""}
+                aria-label={`${reaction.emoji} ${reaction.count}`}
+                onClick={() => void toggleMessageReaction(item, reaction.emoji)}
+              >
+                <span>{reaction.emoji}</span>
+                {reaction.count > 1 ? <b>{reaction.count}</b> : null}
+              </button>
+            ))}
           </div>
         ) : null}
       </article>
