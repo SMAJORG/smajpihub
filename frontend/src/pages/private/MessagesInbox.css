@@ -1037,6 +1037,36 @@
   font-size: 16px !important;
 }
 
+.chat-selection-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--smaj-secondary-bg);
+  color: var(--smaj-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chat-selection-pill button {
+  width: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+  border: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  cursor: pointer;
+}
+.chat-selection-pill svg {
+  font-size: 14px !important;
+}
+.chat-more-menu button.danger {
+  color: var(--smaj-danger, var(--smaj-primary)) !important;
+}
+
 /* WhatsApp-style long-press emoji reaction bar & bottom-right corner reaction pill */
 .chat-messages article.has-reactions {
   margin-bottom: 14px;
