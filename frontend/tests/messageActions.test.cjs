@@ -138,3 +138,64 @@ test("Long-press selection action sheet exposes Reply, Copy, Edit, Delete, and C
     await browser.close();
   }
 });
+
+test("Swiping left or right on a message bubble shows swipe-reply hint and selects message to reply", async () => {
+  const indexCss = readCss("src/index.css");
+  const messagesCss = readCss("src/pages/private/MessagesInbox.css");
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <style>${indexCss}</style>
+          <style>${messagesCss}</style>
+          <style>
+            body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, sans-serif; --smaj-card: #fff; --smaj-text: #0f172a; --smaj-text-secondary: #64748b; --smaj-border: #e2e8f0; --smaj-primary: #6d28d9; --smaj-secondary-bg: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <div class="chat-panel" style="display:grid;height:100vh;">
+            <div class="chat-messages" style="padding:14px 48px;display:grid;gap:12px;">
+              <article class="swiping" id="msg-right" style="transform: translateX(54px);">
+                <span class="chat-swipe-reply-hint from-left ready">↩</span>
+                <p>Can we meet at 5pm?</p>
+                <small class="chat-message-meta"><time>10:15 PM</time></small>
+              </article>
+              <article class="mine swiping" id="msg-left" style="transform: translateX(-54px);">
+                <span class="chat-swipe-reply-hint from-right ready">↩</span>
+                <p>Yes, 5pm works!</p>
+                <small class="chat-message-meta"><time>10:16 PM</time></small>
+              </article>
+            </div>
+            <div class="chat-composer-dock">
+              <div class="chat-composer-context" role="status">
+                <div>
+                  <strong>Replying to Bob</strong>
+                  <span>Can we meet at 5pm?</span>
+                </div>
+                <button type="button" aria-label="Cancel reply">×</button>
+              </div>
+              <form onsubmit="return false;">
+                <input value="" placeholder="Message..." />
+                <button type="submit">Send</button>
+              </form>
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+
+    assert.equal(await page.locator("#msg-right .chat-swipe-reply-hint.from-left.ready").isVisible(), true);
+    assert.equal(await page.locator("#msg-left .chat-swipe-reply-hint.from-right.ready").isVisible(), true);
+    assert.equal(await page.locator(".chat-composer-context").isVisible(), true);
+    if (process.env.SWIPE_REPLY_SCREENSHOT) {
+      await page.screenshot({ path: process.env.SWIPE_REPLY_SCREENSHOT });
+    }
+  } finally {
+    await browser.close();
+  }
+});

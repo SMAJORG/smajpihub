@@ -999,3 +999,40 @@
 .chat-panel .chat-composer-dock.is-expanded .chat-composer-expand { position: absolute !important; top: max(8px, env(safe-area-inset-top, 0px)); right: 12px; z-index: 2; }
 .chat-panel .chat-composer-dock.is-expanded .chat-send-button { width: 46px; height: 46px; }
 .chat-panel .chat-composer-dock.is-expanded > .chat-composer-context { display: none; }
+
+/* Swipe left or right to reply indicator */
+.chat-messages article {
+  transition: transform 0.16s ease-out;
+  touch-action: pan-y;
+}
+.chat-messages article.swiping {
+  transition: none;
+}
+.chat-swipe-reply-hint {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--smaj-card);
+  border: 1px solid var(--smaj-border);
+  color: var(--smaj-text-secondary);
+  pointer-events: none;
+}
+.chat-swipe-reply-hint.from-left {
+  left: -38px;
+}
+.chat-swipe-reply-hint.from-right {
+  right: -38px;
+}
+.chat-swipe-reply-hint.ready {
+  background: var(--smaj-primary);
+  border-color: var(--smaj-primary);
+  color: #fff; /* theme-color-exception: white icon on active primary swipe-to-reply indicator */
+}
+.chat-swipe-reply-hint svg {
+  font-size: 16px !important;
+}
