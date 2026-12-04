@@ -881,7 +881,10 @@ const MessagesPageContent = () => {
   const composerSelection = useRef({ start: 0, end: 0 });
   const toggleComposer = (expanded: boolean) => {
     const input = expanded ? composerInputRef.current : expandedComposerInputRef.current;
-    if (input) composerSelection.current = { start: input.selectionStart, end: input.selectionEnd };
+    if (input) {
+      composerSelection.current = { start: input.selectionStart, end: input.selectionEnd };
+      input.blur();
+    }
     flushSync(() => setComposerExpanded(expanded));
     const next = expanded ? expandedComposerInputRef.current : composerInputRef.current;
     next?.setSelectionRange(composerSelection.current.start, composerSelection.current.end);
@@ -904,14 +907,16 @@ const MessagesPageContent = () => {
     const input = composerInputRef.current;
     if (!input) return;
     const resize = () => {
-      input.style.height = "auto";
+      input.style.setProperty("height", "0px", "important");
       const height = input.scrollHeight;
-      input.style.height = Math.min(Math.max(height, 40), 180) + "px";
-      input.style.overflowY = height > 180 ? "auto" : "hidden";
+      const limit = Math.max(40, Math.min(180, (window.visualViewport?.height ?? window.innerHeight) * 0.35));
+      input.style.setProperty("height", Math.min(Math.max(height, 40), limit) + "px", "important");
+      input.style.setProperty("overflow-y", height > limit ? "auto" : "hidden", "important");
     };
     resize();
     window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    return () => { window.removeEventListener("resize", resize); window.visualViewport?.removeEventListener("resize", resize); };
   }, [text, composerExpanded, activeId]);
 
   const handleTextChange = (value: string) => {
@@ -1736,8 +1741,7 @@ const MessagesPageContent = () => {
   };
 
   const renderComposer = () => {
-    if (composerExpanded) {
-      return createPortal(
+    const expandedEditor = composerExpanded ? createPortal(
         <div className="chat-composer-expanded" role="dialog" aria-modal="true" aria-label="Write message">
           <div className="chat-composer-expanded-top">
             <button
@@ -1773,10 +1777,10 @@ const MessagesPageContent = () => {
           </form>
         </div>,
         document.body
-      );
-    }
+      ) : null;
     return (
-    <div className="chat-composer-dock">
+    <>
+    <div className="chat-composer-dock" aria-hidden={composerExpanded}>
       {replyTarget || editTarget ? (
         <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
           <div>
@@ -1833,6 +1837,8 @@ const MessagesPageContent = () => {
         </div>
       </form>
     </div>
+    {expandedEditor}
+    </>
     );
   };
 
