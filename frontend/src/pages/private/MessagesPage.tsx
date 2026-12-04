@@ -206,7 +206,7 @@ const MessagesPageContent = () => {
   const [conversationActionError, setConversationActionError] = useState("");
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const chatPanelRef = useRef<HTMLDivElement>(null);
-  const composerInputRef = useRef<HTMLInputElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const expandedComposerInputRef = useRef<HTMLTextAreaElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const nearBottomRef = useRef(true);
@@ -898,6 +898,13 @@ const MessagesPageContent = () => {
     };
   }, [composerExpanded]);
 
+  useLayoutEffect(() => {
+    const input = composerInputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
+  }, [text, composerExpanded]);
+
   const handleTextChange = (value: string) => {
     setText(value);
     if (activeId) writeChatCache(user?.uid, "draft-text:" + activeId, value);
@@ -1006,6 +1013,7 @@ const MessagesPageContent = () => {
     event.preventDefault();
     if (!activeId || !text.trim() || savingEdit) return;
     const message = text.trim();
+    setComposerExpanded(false);
     if (editTarget) {
       if (activeId.startsWith("draft:") || editTarget.deliveryState) return;
       setSavingEdit(true);
@@ -1787,10 +1795,12 @@ const MessagesPageContent = () => {
       ) : null}
       <form onSubmit={send}>
         <input ref={documentInputRef} className="chat-file-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { void sendAttachment(event.target.files?.[0], "document"); event.currentTarget.value = ""; }} />
+        <textarea ref={composerInputRef} className="chat-composer-multiline" rows={1} value={text} onChange={(event) => handleTextChange(event.target.value)} maxLength={1000} placeholder={editTarget ? "Edit message..." : "Message..."} aria-label="Message" />
+        <div className="chat-composer-controls">
         <button type="button" onClick={() => setEmojiOpen((open) => !open)} aria-label="Emoji">
           <SentimentSatisfiedAltOutlinedIcon />
         </button>
-        <input ref={composerInputRef} value={text} onChange={(event) => handleTextChange(event.target.value)} maxLength={1000} placeholder={editTarget ? "Edit message..." : "Message..."} />
+        
         {!editTarget ? (
           <button type="button" onClick={() => setAttachOpen(true)} aria-label="Attach file">
             <AttachFileOutlinedIcon />
@@ -1814,6 +1824,7 @@ const MessagesPageContent = () => {
         >
           {text.trim() || editTarget ? <SendOutlinedIcon /> : <MicNoneOutlinedIcon />}
         </button>
+        </div>
       </form>
     </div>
     );
