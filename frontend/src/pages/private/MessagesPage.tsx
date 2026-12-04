@@ -396,7 +396,7 @@ const MessagesPageContent = () => {
     const panel = chatPanelRef.current;
     if (!panel) return;
     const header = panel.querySelector(":scope > header");
-    const composer = panel.querySelector(":scope > form, :scope > .voice-note-composer");
+    const composer = panel.querySelector(":scope > .chat-composer-dock, :scope > form, :scope > .voice-note-composer");
     const update = () => {
       panel.style.setProperty("--chat-header-height", (header?.getBoundingClientRect().height || 76) + "px");
       panel.style.setProperty("--chat-composer-height", (composer?.getBoundingClientRect().height || 60) + "px");
@@ -407,7 +407,7 @@ const MessagesPageContent = () => {
     if (composer) observer?.observe(composer);
     window.addEventListener("resize", update);
     return () => { observer?.disconnect(); window.removeEventListener("resize", update); };
-  }, [chatFullscreen, activeId, recording, voicePreview]);
+  }, [chatFullscreen, activeId, recording, voicePreview, composerExpanded]);
   const selectedMessages = useMemo(
     () => messages.filter((item) => selectedMessageIds.has(item._id) && !item.deletedForEveryone),
     [messages, selectedMessageIds]
@@ -884,8 +884,8 @@ const MessagesPageContent = () => {
     if (input) composerSelection.current = { start: input.selectionStart, end: input.selectionEnd };
     flushSync(() => setComposerExpanded(expanded));
     const next = expanded ? expandedComposerInputRef.current : composerInputRef.current;
-    next?.focus({ preventScroll: true });
     next?.setSelectionRange(composerSelection.current.start, composerSelection.current.end);
+    // Do not open the Android keyboard during a portal transition. The editor is immediately editable on tap.
   };
 
   useEffect(() => {
@@ -904,9 +904,10 @@ const MessagesPageContent = () => {
     const input = composerInputRef.current;
     if (!input) return;
     const resize = () => {
-      input.style.height = "0px";
-      input.style.height = Math.min(Math.max(input.scrollHeight, 40), 180) + "px";
-      input.style.overflowY = input.scrollHeight > 180 ? "auto" : "hidden";
+      input.style.height = "auto";
+      const height = input.scrollHeight;
+      input.style.height = Math.min(Math.max(height, 40), 180) + "px";
+      input.style.overflowY = height > 180 ? "auto" : "hidden";
     };
     resize();
     window.addEventListener("resize", resize);
