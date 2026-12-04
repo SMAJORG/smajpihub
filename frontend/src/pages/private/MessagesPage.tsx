@@ -1223,6 +1223,7 @@ const MessagesPageContent = () => {
       setReportOpen(false);
       setDeleteTarget(null);
       setMenuMessageId(null);
+      setMoreOpen(false);
       setSelectedMessageIds((current) => {
         if (current.has(message._id)) return current;
         return new Set([...current, message._id]);
@@ -1702,8 +1703,8 @@ const MessagesPageContent = () => {
     );
   };
 
-  const renderSelectionActionSheet = () => {
-    if (!selectedMessages.length) return null;
+  const renderChatHeaderActions = () => {
+    if (!active) return null;
     const single = selectedMessages.length === 1 ? selectedMessages[0] : null;
     const canReply = Boolean(single && !single.deliveryState && !single.deletedForEveryone);
     const canCopy = Boolean(single && single.message?.trim() && single.messageType !== "voice" && !single.deletedForEveryone);
@@ -1716,29 +1717,71 @@ const MessagesPageContent = () => {
         Date.now() - new Date(single.createdAt).getTime() <= 15 * 60 * 1000,
     );
     return (
-      <div className="chat-action-sheet chat-selection-sheet" role="dialog" aria-modal="true" aria-label="Selected messages">
-        <strong>{selectedMessages.length} selected</strong>
-        {canReply && single ? (
-          <button type="button" disabled={deletingMessage} onClick={() => { setSelectedMessageIds(new Set()); startReplyToMessage(single); }}>
-            Reply
+      <div className="chat-header-actions">
+        {selectedMessages.length ? (
+          <span className="chat-selection-pill">
+            {selectedMessages.length} selected
+            <button
+              type="button"
+              onClick={() => { setSelectedMessageIds(new Set()); setMoreOpen(false); }}
+              aria-label="Clear selection"
+            >
+              <CloseOutlinedIcon />
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setReportOpen(true)} aria-label="Report conversation" title="Report conversation">
+            <FlagOutlinedIcon />
           </button>
+        )}
+        <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-haspopup="menu" aria-label="More options">
+          <MoreVertOutlinedIcon />
+        </button>
+        {moreOpen ? (
+          <div className="chat-more-menu" role="menu" aria-label={selectedMessages.length ? "Selected message actions" : "Conversation options"}>
+            {selectedMessages.length ? (
+              <>
+                {canReply && single ? (
+                  <button type="button" role="menuitem" disabled={deletingMessage} onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); startReplyToMessage(single); }}>
+                    Reply
+                  </button>
+                ) : null}
+                {canCopy && single ? (
+                  <button type="button" role="menuitem" disabled={deletingMessage} onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); void copyMessageText(single); }}>
+                    Copy
+                  </button>
+                ) : null}
+                {canEdit && single ? (
+                  <button type="button" role="menuitem" disabled={deletingMessage} onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); startEditMessage(single); }}>
+                    Edit
+                  </button>
+                ) : null}
+                <button type="button" role="menuitem" className="danger" disabled={deletingMessage} onClick={() => { setMoreOpen(false); void deleteSelectedMessages("me"); }}>
+                  Delete for me
+                </button>
+                {canDeleteSelectedForEveryone ? (
+                  <button type="button" role="menuitem" className="danger" disabled={deletingMessage} onClick={() => { setMoreOpen(false); void deleteSelectedMessages("everyone"); }}>
+                    Delete for everyone
+                  </button>
+                ) : null}
+                <button type="button" role="menuitem" disabled={deletingMessage} onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); }}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to={`/seller/${active.participantId || (active.sellerId === user?.uid ? active.buyerId : active.sellerId)}`}>View profile</Link>
+                {active.productId ? <Link to={`/product/${active.productId}`}>View product</Link> : null}
+                <button type="button" onClick={() => void archiveConversation(active._id, !active.archived)}>{active.archived ? "Unarchive" : "Archive conversation"}</button>
+              </>
+            )}
+          </div>
         ) : null}
-        {canCopy && single ? (
-          <button type="button" disabled={deletingMessage} onClick={() => { setSelectedMessageIds(new Set()); void copyMessageText(single); }}>
-            Copy
-          </button>
-        ) : null}
-        {canEdit && single ? (
-          <button type="button" disabled={deletingMessage} onClick={() => { setSelectedMessageIds(new Set()); startEditMessage(single); }}>
-            Edit
-          </button>
-        ) : null}
-        <button type="button" disabled={deletingMessage} onClick={() => void deleteSelectedMessages("me")}>Delete for me</button>
-        {canDeleteSelectedForEveryone ? <button type="button" className="chat-delete-everyone" disabled={deletingMessage} onClick={() => void deleteSelectedMessages("everyone")}>Delete for everyone</button> : null}
-        <button type="button" disabled={deletingMessage} onClick={() => setSelectedMessageIds(new Set())}>Cancel</button>
       </div>
     );
   };
+
+  const renderSelectionActionSheet = () => null;
 
   const renderComposer = () => {
     return (
@@ -1897,15 +1940,7 @@ const MessagesPageContent = () => {
                       <small>{active.typing ? "Typing..." : connectionState === "live" ? formatLastSeen(active) : connectionState === "offline" ? "Offline" : "Connecting..."}</small>
                     </div>
                   </div>
-                  <div className="chat-header-actions">
-                    <button type="button" onClick={() => setReportOpen(true)} aria-label="Report conversation" title="Report conversation">
-                      <FlagOutlinedIcon />
-                    </button>
-                    <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-label="More options">
-                      <MoreVertOutlinedIcon />
-                    </button>
-                    {moreOpen ? <div className="chat-more-menu"><Link to={`/seller/${active.participantId || (active.sellerId === user?.uid ? active.buyerId : active.sellerId)}`}>View profile</Link>{active.productId ? <Link to={`/product/${active.productId}`}>View product</Link> : null}<button type="button" onClick={() => void archiveConversation(active._id, !active.archived)}>{active.archived ? "Unarchive" : "Archive conversation"}</button></div> : null}
-                  </div>
+                  {renderChatHeaderActions()}
                   <div className="chat-product-preview">
                     {active.productImage ? <img src={active.productImage} alt="" /> : null}
                     <span>
@@ -1974,15 +2009,7 @@ const MessagesPageContent = () => {
                       <small>{active.typing ? "Typing..." : connectionState === "live" ? formatLastSeen(active) : connectionState === "offline" ? "Offline" : "Connecting..."}</small>
                     </div>
                   </div>
-                  <div className="chat-header-actions">
-                    <button type="button" onClick={() => setReportOpen(true)} aria-label="Report conversation" title="Report conversation">
-                      <FlagOutlinedIcon />
-                    </button>
-                    <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-label="More options">
-                      <MoreVertOutlinedIcon />
-                    </button>
-                    {moreOpen ? <div className="chat-more-menu"><Link to={`/seller/${active.participantId || (active.sellerId === user?.uid ? active.buyerId : active.sellerId)}`}>View profile</Link>{active.productId ? <Link to={`/product/${active.productId}`}>View product</Link> : null}<button type="button" onClick={() => void archiveConversation(active._id, !active.archived)}>{active.archived ? "Unarchive" : "Archive conversation"}</button></div> : null}
-                  </div>
+                  {renderChatHeaderActions()}
                   <div className="chat-product-preview">
                     {active.productImage ? <img src={active.productImage} alt="" /> : null}
                     <span>
