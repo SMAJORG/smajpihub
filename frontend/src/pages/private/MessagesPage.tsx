@@ -1790,13 +1790,13 @@ const MessagesPageContent = () => {
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={composerExpanded ? "M4 20l6-6m-6 0h6v6M20 4l-6 6m0-6v6h6" : "M10 14l-6 6m0-6v6h6M14 10l6-6m-6 0h6v6"} /></svg>
         </button>
         <button
-          type={text.trim() || editTarget ? "submit" : "button"}
+          type={composerExpanded || text.trim() || editTarget ? "submit" : "button"}
           className="chat-send-button"
-          disabled={savingEdit}
-          onClick={text.trim() || editTarget ? undefined : startVoiceRecording}
-          aria-label={editTarget ? "Save edited message" : text.trim() ? "Send" : "Record voice note"}
+          disabled={savingEdit || (composerExpanded && !text.trim())}
+          onClick={composerExpanded || text.trim() || editTarget ? undefined : startVoiceRecording}
+          aria-label={editTarget ? "Save edited message" : composerExpanded || text.trim() ? "Send" : "Record voice note"}
         >
-          {text.trim() || editTarget ? (composerExpanded ? <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg> : <SendOutlinedIcon />) : <MicNoneOutlinedIcon />}
+          {composerExpanded || text.trim() || editTarget ? (composerExpanded ? <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg> : <SendOutlinedIcon />) : <MicNoneOutlinedIcon />}
         </button>
         </div>
       </form>
