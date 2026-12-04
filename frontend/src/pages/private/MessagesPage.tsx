@@ -23,8 +23,6 @@ import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import SentimentSatisfiedAltOutlinedIcon from "@mui/icons-material/SentimentSatisfiedAltOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
-import FullscreenOutlinedIcon from "@mui/icons-material/FullscreenOutlined";
-import FullscreenExitOutlinedIcon from "@mui/icons-material/FullscreenExitOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import { axiosClient } from "../../lib/axiosClient";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -879,31 +877,40 @@ const MessagesPageContent = () => {
     axiosClient.post(`/messages/${activeId}/typing`, { typing }).catch(() => undefined);
   }, [activeId]);
 
+  const composerSelection = useRef({ start: 0, end: 0 });
+  const toggleComposer = (expanded: boolean) => {
+    const input = expanded ? composerInputRef.current : expandedComposerInputRef.current;
+    if (input) composerSelection.current = { start: input.selectionStart, end: input.selectionEnd };
+    flushSync(() => setComposerExpanded(expanded));
+    const next = expanded ? expandedComposerInputRef.current : composerInputRef.current;
+    next?.focus({ preventScroll: true });
+    next?.setSelectionRange(composerSelection.current.start, composerSelection.current.end);
+  };
+
   useEffect(() => {
     if (!composerExpanded) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.requestAnimationFrame(() => expandedComposerInputRef.current?.focus());
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        setComposerExpanded(false);
-        window.setTimeout(() => composerInputRef.current?.focus(), 0);
+        toggleComposer(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [composerExpanded]);
 
   useLayoutEffect(() => {
     const input = composerInputRef.current;
     if (!input) return;
-    input.style.height = "auto";
-    input.style.height = `${Math.min(input.scrollHeight, 144)}px`;
-  }, [text, composerExpanded]);
+    const resize = () => {
+      input.style.height = "0px";
+      input.style.height = Math.min(Math.max(input.scrollHeight, 40), 180) + "px";
+      input.style.overflowY = input.scrollHeight > 180 ? "auto" : "hidden";
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [text, composerExpanded, activeId]);
 
   const handleTextChange = (value: string) => {
     setText(value);
@@ -1734,14 +1741,11 @@ const MessagesPageContent = () => {
             <button
               type="button"
               className="chat-composer-collapse"
-              onClick={() => {
-                setComposerExpanded(false);
-                window.setTimeout(() => composerInputRef.current?.focus(), 0);
-              }}
+              onClick={() => toggleComposer(false)}
               aria-label="Collapse message editor"
               title="Collapse"
             >
-              <FullscreenExitOutlinedIcon />
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20l6-6m-6 0h6v6M20 4l-6 6m0-6v6h6" /></svg>
             </button>
           </div>
           <form className="chat-composer-expanded-form" onSubmit={send}>
@@ -1761,7 +1765,7 @@ const MessagesPageContent = () => {
                 disabled={!text.trim() || savingEdit}
                 aria-label={editTarget ? "Save edited message" : "Send message"}
               >
-                <SendOutlinedIcon />
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg>
               </button>
             </div>
           </form>
@@ -1809,11 +1813,11 @@ const MessagesPageContent = () => {
         <button
           type="button"
           className="chat-composer-expand"
-          onClick={() => setComposerExpanded(true)}
+          onClick={() => toggleComposer(true)}
           aria-label="Expand message editor"
           title="Expand"
         >
-          <FullscreenOutlinedIcon />
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14l-6 6m0-6v6h6M14 10l6-6m-6 0h6v6" /></svg>
         </button>
         <button
           type={text.trim() || editTarget ? "submit" : "button"}
