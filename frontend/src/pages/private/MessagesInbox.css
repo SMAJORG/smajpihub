@@ -793,6 +793,145 @@
   font-size: 16px;
 }
 
+
+/* Full-screen message editor: borderless and without an inner card/container. */
+.chat-composer-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+  color: var(--smaj-text);
+  background: var(--smaj-card);
+}
+
+.chat-composer-expanded-top {
+  display: flex;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 16px;
+}
+
+.chat-composer-collapse,
+.chat-composer-expanded-send,
+.chat-composer-expand {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--smaj-text);
+  cursor: pointer;
+}
+
+.chat-composer-collapse {
+  width: 44px;
+  height: 44px;
+}
+
+.chat-composer-collapse svg {
+  font-size: 28px;
+}
+
+.chat-composer-expanded-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0 24px 12px;
+  border: 0;
+  background: transparent;
+}
+
+.chat-composer-expanded-input {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 20px 4px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  resize: none;
+  overflow-y: auto;
+  color: var(--smaj-text);
+  background: transparent;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+/* Override the app-wide textarea theme rule only inside this borderless editor. */
+.chat-composer-expanded .chat-composer-expanded-input,
+.chat-composer-expanded .chat-composer-expanded-input:focus {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--smaj-text) !important;
+}
+
+.chat-composer-expanded-input:focus {
+  outline: 0;
+}
+
+.chat-composer-expanded-input::placeholder {
+  color: var(--smaj-text-secondary);
+  opacity: 1;
+}
+
+.chat-composer-expanded-bottom {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.chat-composer-expanded-send {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: var(--smaj-card);
+  background: var(--smaj-primary);
+}
+
+.chat-composer-expanded-send svg {
+  font-size: 30px;
+}
+
+.chat-composer-expanded-send:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.chat-composer-expand {
+  width: 40px;
+  height: 40px;
+}
+
+.chat-composer-expand svg {
+  font-size: 22px;
+}
+
+@media (max-width: 600px) {
+  .chat-composer-expanded-form {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}
+
 .chat-composer-context {
   display: flex;
   align-items: center;

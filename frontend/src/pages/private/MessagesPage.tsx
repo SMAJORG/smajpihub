@@ -24,6 +24,7 @@ import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import SentimentSatisfiedAltOutlinedIcon from "@mui/icons-material/SentimentSatisfiedAltOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import FullscreenOutlinedIcon from "@mui/icons-material/FullscreenOutlined";
+import FullscreenExitOutlinedIcon from "@mui/icons-material/FullscreenExitOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import { axiosClient } from "../../lib/axiosClient";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -152,6 +153,7 @@ const MessagesPageContent = () => {
   const [connectionState, setConnectionState] = useState(navigator.onLine ? "syncing" : "offline");
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [text, setText] = useState("");
+  const [composerExpanded, setComposerExpanded] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -205,6 +207,7 @@ const MessagesPageContent = () => {
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const chatPanelRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const expandedComposerInputRef = useRef<HTMLTextAreaElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const nearBottomRef = useRef(true);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -875,6 +878,25 @@ const MessagesPageContent = () => {
     if (!activeId || activeId.startsWith("draft:")) return;
     axiosClient.post(`/messages/${activeId}/typing`, { typing }).catch(() => undefined);
   }, [activeId]);
+
+  useEffect(() => {
+    if (!composerExpanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.requestAnimationFrame(() => expandedComposerInputRef.current?.focus());
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setComposerExpanded(false);
+        window.setTimeout(() => composerInputRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [composerExpanded]);
 
   const handleTextChange = (value: string) => {
     setText(value);
@@ -1696,7 +1718,50 @@ const MessagesPageContent = () => {
     );
   };
 
-  const renderComposer = () => (
+  const renderComposer = () => {
+    if (composerExpanded) {
+      return createPortal(
+        <div className="chat-composer-expanded" role="dialog" aria-modal="true" aria-label="Write message">
+          <div className="chat-composer-expanded-top">
+            <button
+              type="button"
+              className="chat-composer-collapse"
+              onClick={() => {
+                setComposerExpanded(false);
+                window.setTimeout(() => composerInputRef.current?.focus(), 0);
+              }}
+              aria-label="Collapse message editor"
+              title="Collapse"
+            >
+              <FullscreenExitOutlinedIcon />
+            </button>
+          </div>
+          <form className="chat-composer-expanded-form" onSubmit={send}>
+            <textarea
+              ref={expandedComposerInputRef}
+              className="chat-composer-expanded-input"
+              value={text}
+              onChange={(event) => handleTextChange(event.target.value)}
+              maxLength={1000}
+              placeholder={editTarget ? "Edit message..." : "Message..."}
+              aria-label="Message"
+            />
+            <div className="chat-composer-expanded-bottom">
+              <button
+                type="submit"
+                className="chat-composer-expanded-send"
+                disabled={!text.trim() || savingEdit}
+                aria-label={editTarget ? "Save edited message" : "Send message"}
+              >
+                <SendOutlinedIcon />
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
+      );
+    }
+    return (
     <div className="chat-composer-dock">
       {replyTarget || editTarget ? (
         <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
@@ -1732,6 +1797,15 @@ const MessagesPageContent = () => {
           </button>
         ) : null}
         <button
+          type="button"
+          className="chat-composer-expand"
+          onClick={() => setComposerExpanded(true)}
+          aria-label="Expand message editor"
+          title="Expand"
+        >
+          <FullscreenOutlinedIcon />
+        </button>
+        <button
           type={text.trim() || editTarget ? "submit" : "button"}
           className="chat-send-button"
           disabled={savingEdit}
@@ -1742,7 +1816,8 @@ const MessagesPageContent = () => {
         </button>
       </form>
     </div>
-  );
+    );
+  };
 
   return (
     <main className={`private-page messages-page ${selectedId ? "conversation-selected" : ""}`} aria-label="SMAJ PI HUB Messages">
