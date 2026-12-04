@@ -88,7 +88,7 @@ test("WhatsApp-style message dropdown (v) exposes Reply, Copy, Edit, Delete and 
   }
 });
 
-test("Long-press selection action sheet exposes Reply, Copy, Edit, Delete, and Cancel on 390px mobile viewport", async () => {
+test("Long-press selection shows top-right 3-dot dropdown with Reply, Copy, Edit, Delete, and Cancel on 390px mobile viewport", async () => {
   const indexCss = readCss("src/index.css");
   const messagesCss = readCss("src/pages/private/MessagesInbox.css");
 
@@ -107,32 +107,39 @@ test("Long-press selection action sheet exposes Reply, Copy, Edit, Delete, and C
           </style>
         </head>
         <body>
-          <div class="chat-panel" style="display:grid;height:100vh;">
+          <div class="chat-panel chat-panel-fullscreen" style="display:flex;flex-direction:column;height:100vh;">
+            <header style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--smaj-card);border-bottom:1px solid var(--smaj-border);">
+              <strong>Bob</strong>
+              <div class="chat-header-actions" style="display:flex;align-items:center;gap:6px;">
+                <span class="chat-selection-pill">1 selected <button type="button" aria-label="Clear selection">×</button></span>
+                <button type="button" aria-label="More options" aria-expanded="true">⋮</button>
+                <div class="chat-more-menu" role="menu" aria-label="Selected message actions">
+                  <button type="button" role="menuitem">Reply</button>
+                  <button type="button" role="menuitem">Copy</button>
+                  <button type="button" role="menuitem">Edit</button>
+                  <button type="button" role="menuitem" class="danger">Delete for me</button>
+                  <button type="button" role="menuitem" class="danger">Delete for everyone</button>
+                  <button type="button" role="menuitem">Cancel</button>
+                </div>
+              </div>
+            </header>
             <div class="chat-messages" style="padding:14px;display:grid;gap:12px;">
               <article class="selected" data-message-id="m1">
                 <p>Can we meet at 5pm?</p>
                 <small class="chat-message-meta"><time>10:15 PM</time></small>
               </article>
             </div>
-            <div class="chat-action-sheet chat-selection-sheet" role="dialog" aria-modal="true" aria-label="Selected messages">
-              <strong>1 selected</strong>
-              <button type="button">Reply</button>
-              <button type="button">Copy</button>
-              <button type="button">Edit</button>
-              <button type="button">Delete for me</button>
-              <button type="button" class="chat-delete-everyone">Delete for everyone</button>
-              <button type="button">Cancel</button>
-            </div>
           </div>
         </body>
       </html>
     `);
 
-    const items = await page.locator(".chat-selection-sheet button").allTextContents();
+    const items = await page.locator('.chat-more-menu [role="menuitem"]').allTextContents();
     assert.deepEqual(items, ["Reply", "Copy", "Edit", "Delete for me", "Delete for everyone", "Cancel"]);
-    assert.equal(await page.locator('.chat-selection-sheet button:has-text("Reply")').isVisible(), true);
-    if (process.env.LONG_PRESS_SCREENSHOT) {
-      await page.screenshot({ path: process.env.LONG_PRESS_SCREENSHOT });
+    assert.equal(await page.locator(".chat-selection-pill").isVisible(), true);
+    assert.equal(await page.locator('.chat-more-menu button:has-text("Reply")').isVisible(), true);
+    if (process.env.TOP_3DOT_SCREENSHOT) {
+      await page.screenshot({ path: process.env.TOP_3DOT_SCREENSHOT });
     }
   } finally {
     await browser.close();
