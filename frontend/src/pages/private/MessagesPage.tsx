@@ -206,7 +206,6 @@ const MessagesPageContent = () => {
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const chatPanelRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
-  const expandedComposerInputRef = useRef<HTMLTextAreaElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const nearBottomRef = useRef(true);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -878,17 +877,13 @@ const MessagesPageContent = () => {
     axiosClient.post(`/messages/${activeId}/typing`, { typing }).catch(() => undefined);
   }, [activeId]);
 
-  const composerSelection = useRef({ start: 0, end: 0 });
   const toggleComposer = (expanded: boolean) => {
-    const input = expanded ? composerInputRef.current : expandedComposerInputRef.current;
-    if (input) {
-      composerSelection.current = { start: input.selectionStart, end: input.selectionEnd };
-      input.blur();
-    }
+    const input = composerInputRef.current;
+    const start = input?.selectionStart ?? 0;
+    const end = input?.selectionEnd ?? start;
     flushSync(() => setComposerExpanded(expanded));
-    const next = expanded ? expandedComposerInputRef.current : composerInputRef.current;
-    next?.setSelectionRange(composerSelection.current.start, composerSelection.current.end);
-    // Do not open the Android keyboard during a portal transition. The editor is immediately editable on tap.
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange(start, end);
   };
 
   useEffect(() => {
@@ -907,6 +902,11 @@ const MessagesPageContent = () => {
     const input = composerInputRef.current;
     if (!input) return;
     const resize = () => {
+      if (composerExpanded) {
+        input.style.removeProperty("height");
+        input.style.removeProperty("overflow-y");
+        return;
+      }
       input.style.setProperty("height", "0px", "important");
       const height = input.scrollHeight;
       const limit = Math.max(40, Math.min(180, (window.visualViewport?.height ?? window.innerHeight) * 0.35));
@@ -1741,46 +1741,8 @@ const MessagesPageContent = () => {
   };
 
   const renderComposer = () => {
-    const expandedEditor = composerExpanded ? createPortal(
-        <div className="chat-composer-expanded" role="dialog" aria-modal="true" aria-label="Write message">
-          <div className="chat-composer-expanded-top">
-            <button
-              type="button"
-              className="chat-composer-collapse"
-              onClick={() => toggleComposer(false)}
-              aria-label="Collapse message editor"
-              title="Collapse"
-            >
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20l6-6m-6 0h6v6M20 4l-6 6m0-6v6h6" /></svg>
-            </button>
-          </div>
-          <form className="chat-composer-expanded-form" onSubmit={send}>
-            <textarea
-              ref={expandedComposerInputRef}
-              className="chat-composer-expanded-input"
-              value={text}
-              onChange={(event) => handleTextChange(event.target.value)}
-              maxLength={1000}
-              placeholder={editTarget ? "Edit message..." : "Message..."}
-              aria-label="Message"
-            />
-            <div className="chat-composer-expanded-bottom">
-              <button
-                type="submit"
-                className="chat-composer-expanded-send"
-                disabled={!text.trim() || savingEdit}
-                aria-label={editTarget ? "Save edited message" : "Send message"}
-              >
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg>
-              </button>
-            </div>
-          </form>
-        </div>,
-        document.body
-      ) : null;
     return (
-    <>
-    <div className="chat-composer-dock" aria-hidden={composerExpanded}>
+    <div className={`chat-composer-dock${composerExpanded ? " is-expanded" : ""}`}>
       {replyTarget || editTarget ? (
         <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
           <div>
@@ -1819,11 +1781,13 @@ const MessagesPageContent = () => {
         <button
           type="button"
           className="chat-composer-expand"
-          onClick={() => toggleComposer(true)}
-          aria-label="Expand message editor"
-          title="Expand"
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => toggleComposer(!composerExpanded)}
+          aria-label={composerExpanded ? "Collapse message editor" : "Expand message editor"}
+          aria-expanded={composerExpanded}
+          title={composerExpanded ? "Collapse" : "Expand"}
         >
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14l-6 6m0-6v6h6M14 10l6-6m-6 0h6v6" /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={composerExpanded ? "M4 20l6-6m-6 0h6v6M20 4l-6 6m0-6v6h6" : "M10 14l-6 6m0-6v6h6M14 10l6-6m-6 0h6v6"} /></svg>
         </button>
         <button
           type={text.trim() || editTarget ? "submit" : "button"}
@@ -1832,13 +1796,11 @@ const MessagesPageContent = () => {
           onClick={text.trim() || editTarget ? undefined : startVoiceRecording}
           aria-label={editTarget ? "Save edited message" : text.trim() ? "Send" : "Record voice note"}
         >
-          {text.trim() || editTarget ? <SendOutlinedIcon /> : <MicNoneOutlinedIcon />}
+          {text.trim() || editTarget ? (composerExpanded ? <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg> : <SendOutlinedIcon />) : <MicNoneOutlinedIcon />}
         </button>
         </div>
       </form>
     </div>
-    {expandedEditor}
-    </>
     );
   };
 
