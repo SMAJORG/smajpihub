@@ -145,3 +145,65 @@ test("Long-press selection shows top-right 3-dot dropdown with Reply, Copy, Edit
     await browser.close();
   }
 });
+
+test("Long-press shows WhatsApp-style emoji reaction bar and renders selected reaction in bottom-right corner of message", async () => {
+  const indexCss = readCss("src/index.css");
+  const messagesCss = readCss("src/pages/private/MessagesInbox.css");
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <style>${indexCss}</style>
+          <style>${messagesCss}</style>
+          <style>
+            body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, sans-serif; --smaj-card: #fff; --smaj-text: #0f172a; --smaj-text-secondary: #64748b; --smaj-border: #e2e8f0; --smaj-primary: #6d28d9; --smaj-secondary-bg: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <div class="chat-panel" style="display:grid;height:100vh;">
+            <div class="chat-messages" style="padding:72px 14px 14px;display:grid;gap:18px;align-content:start;">
+              <article class="selected" id="msg-selected" data-message-id="m1">
+                <div class="chat-reaction-bar" role="toolbar" aria-label="React to message">
+                  <button type="button">👍</button>
+                  <button type="button" class="active">❤️</button>
+                  <button type="button">😂</button>
+                  <button type="button">😮</button>
+                  <button type="button">😢</button>
+                  <button type="button">🙏</button>
+                </div>
+                <p>Can we meet at 5pm?</p>
+                <small class="chat-message-meta"><time>10:15 PM</time></small>
+              </article>
+              <article class="mine has-reactions" id="msg-reacted" data-message-id="m2">
+                <p>Yes, 5pm works great!</p>
+                <small class="chat-message-meta"><time>10:16 PM</time></small>
+                <div class="chat-message-reactions" aria-label="Message reactions">
+                  <button type="button" class="mine"><span>❤️</span><b>2</b></button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+
+    const emojis = await page.locator(".chat-reaction-bar button").allTextContents();
+    assert.deepEqual(emojis, ["👍", "❤️", "😂", "😮", "😢", "🙏"]);
+    assert.equal(await page.locator(".chat-reaction-bar").isVisible(), true);
+    const bubbleBox = await page.locator("#msg-reacted").boundingBox();
+    const reactionBox = await page.locator("#msg-reacted .chat-message-reactions").boundingBox();
+    assert.ok(bubbleBox && reactionBox, "reaction badge must be visible");
+    assert.ok(reactionBox.x + reactionBox.width / 2 > bubbleBox.x + bubbleBox.width / 2, "reaction badge must sit at the right corner of the message");
+    assert.ok(reactionBox.y + reactionBox.height >= bubbleBox.y + bubbleBox.height, "reaction badge must sit at the bottom corner of the message");
+    if (process.env.REACTIONS_SCREENSHOT) {
+      await page.screenshot({ path: process.env.REACTIONS_SCREENSHOT });
+    }
+  } finally {
+    await browser.close();
+  }
+});

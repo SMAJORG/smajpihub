@@ -1029,3 +1029,75 @@
 .chat-more-menu button.danger {
   color: var(--smaj-danger, var(--smaj-primary)) !important;
 }
+
+/* WhatsApp-style long-press emoji reaction bar & bottom-right corner reaction pill */
+.chat-messages article.has-reactions {
+  margin-bottom: 14px;
+}
+.chat-reaction-bar {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--smaj-card);
+  border: 1px solid var(--smaj-border);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+}
+.chat-messages article.mine .chat-reaction-bar {
+  left: auto;
+  right: 0;
+}
+.chat-reaction-bar button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.chat-reaction-bar button.active,
+.chat-reaction-bar button:hover {
+  background: var(--smaj-secondary-bg);
+}
+.chat-message-reactions {
+  position: absolute;
+  right: 8px;
+  bottom: -13px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--smaj-card);
+  border: 1px solid var(--smaj-border);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+}
+.chat-message-reactions button {
+  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--smaj-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.chat-message-reactions button b {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--smaj-text-secondary);
+}
