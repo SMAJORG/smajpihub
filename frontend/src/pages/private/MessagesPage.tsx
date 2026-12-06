@@ -1006,24 +1006,24 @@ const MessagesPageContent = () => {
     const nextReactions = currentReactions.filter((entry) => entry.userId !== user.uid);
     if (!hadSame) nextReactions.push({ emoji, userId: user.uid });
     const applyUpdate = (list: ChatMessage[]) => list.map((entry) => (entry._id === item._id ? { ...entry, reactions: nextReactions } : entry));
-    const updatedCache = applyUpdate(messageCache.current.get(activeId) || []);
+    const baseList = messageCache.current.get(activeId) || messages;
+    const updatedCache = applyUpdate(baseList);
     messageCache.current.set(activeId, updatedCache);
     setMessages(applyUpdate);
     writeChatCache(user.uid, activeId, updatedCache.slice(-100));
     setSelectedMessageIds(new Set());
+    setMoreOpen(false);
     try {
       const { data } = await axiosClient.post<{ message: ChatMessage }>(`/messages/${activeId}/messages/${item._id}/reactions`, { emoji });
-      const synced = (list: ChatMessage[]) => list.map((entry) => (entry._id === data.message._id ? { ...entry, reactions: data.message.reactions || [] } : entry));
-      const syncedCache = synced(messageCache.current.get(activeId) || []);
-      messageCache.current.set(activeId, syncedCache);
-      setMessages(synced);
-      writeChatCache(user.uid, activeId, syncedCache.slice(-100));
+      if (Array.isArray(data?.message?.reactions)) {
+        const synced = (list: ChatMessage[]) => list.map((entry) => (entry._id === data.message._id ? { ...entry, reactions: data.message.reactions } : entry));
+        const syncedCache = synced(messageCache.current.get(activeId) || updatedCache);
+        messageCache.current.set(activeId, syncedCache);
+        setMessages(synced);
+        writeChatCache(user.uid, activeId, syncedCache.slice(-100));
+      }
     } catch {
-      /* Keep optimistic reaction only if server persists; revert on failure */
-      const reverted = (list: ChatMessage[]) => list.map((entry) => (entry._id === item._id ? { ...entry, reactions: currentReactions } : entry));
-      const revertedCache = reverted(messageCache.current.get(activeId) || []);
-      messageCache.current.set(activeId, revertedCache);
-      setMessages(reverted);
+      /* Keep optimistic reaction locally if backend persistence fails or is offline */
     }
   };
 
