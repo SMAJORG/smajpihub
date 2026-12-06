@@ -995,3 +995,18 @@
   .settings-compact .settings-group-body { padding-left: 6px; padding-right: 6px; }
   .settings-page.settings-compact .settings-group-copy > small { line-height: 1.35; }
 }
+
+/* Android Settings has no bottom navigation: end the scroll content at its footer. */
+html[data-native-app="android"] .private-content:has(.settings-page.settings-compact) {
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+}
+html[data-native-app="android"] .settings-page.settings-compact {
+  min-height: 0 !important;
+  height: auto !important;
+  align-content: start;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}
+html[data-native-app="android"] .settings-page.settings-compact .settings-signout-footer > p {
+  margin-bottom: 0;
+}
