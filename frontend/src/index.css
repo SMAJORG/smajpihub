@@ -23623,3 +23623,10 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
     min-height: 440px;
   }
 }
+
+/* New Android builds reserve the system status-bar inset in the native WebView. */
+@media (max-width: 1023px) {
+  html[data-native-app="android"].smaj-native-status-inset .mobile-home-shell .private-header {
+    top: 0 !important;
+  }
+}

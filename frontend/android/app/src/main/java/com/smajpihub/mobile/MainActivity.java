@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SmajGalleryPlugin.class);
         registerPlugin(SmajUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
+        installStatusBarInset();
         showStartupLoader();
         configureTransparentStatusBar();
         bridge.getWebView().setWebChromeClient(new SmajWebChromeClient(bridge));
@@ -72,7 +73,7 @@ public class MainActivity extends BridgeActivity {
                 hideStartupLoader();
                 return;
             }
-            bridge.getWebView().evaluateJavascript("(function(){var r=document.getElementById('root');return document.readyState !== 'loading' && !!(r && r.firstElementChild);})()", result -> {
+            bridge.getWebView().evaluateJavascript("(function(){document.documentElement.classList.add('smaj-native-status-inset');var r=document.getElementById('root');return document.readyState !== 'loading' && !!(r && r.firstElementChild);})()", result -> {
                 if (startupLoader == null) return;
                 if ("true".equals(result)) {
                     bridge.getWebView().postVisualStateCallback(1L, new android.webkit.WebView.VisualStateCallback() {
@@ -91,6 +92,23 @@ public class MainActivity extends BridgeActivity {
             startupLoader = null;
             configureTransparentStatusBar();
         }
+    }
+    private void installStatusBarInset() {
+        View web = bridge.getWebView();
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(web, (view, insets) -> {
+            int top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
+            android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params instanceof android.view.ViewGroup.MarginLayoutParams) {
+                android.view.ViewGroup.MarginLayoutParams margins = (android.view.ViewGroup.MarginLayoutParams) params;
+                int desired = top > 0 ? top + dp(4) : 0;
+                if (margins.topMargin != desired) {
+                    margins.topMargin = desired;
+                    view.setLayoutParams(margins);
+                }
+            }
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(web);
     }
     private void configureTransparentStatusBar() {
         Window window = getWindow();
