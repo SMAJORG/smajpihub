@@ -27,10 +27,12 @@ export const conversationHistoryVersion = (conversation: {
   lastMessage?: unknown;
   updatedAt?: unknown;
   readUpdatedAt?: unknown;
+  messageUpdatedAt?: unknown;
 }) =>
   JSON.stringify([
     conversation.lastMessageId,
     conversation.lastMessage,
     conversation.updatedAt,
     conversation.readUpdatedAt,
+    conversation.messageUpdatedAt,
   ]);

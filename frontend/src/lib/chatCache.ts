@@ -31,16 +31,22 @@ export function writeChatCache(uid: string | undefined, key: string, value: unkn
     return false;
   }
 }
-export function mergeChatMessages(previous: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
+export function mergeChatMessages(
+  previous: ChatMessage[],
+  incoming: ChatMessage[],
+  reactionSource: ChatMessage[] = previous,
+): ChatMessage[] {
+  const cachedReactions = new Map(
+    reactionSource
+      .filter(item => item.reactions?.length)
+      .map(item => [item._id, item.reactions!]),
+  );
   const confirmed = new Set(incoming.map(item => item.clientMessageId).filter(Boolean));
   const items = new Map(previous.filter(item => !item.clientMessageId || !confirmed.has(item.clientMessageId)).map(item => [item._id, item]));
   incoming.forEach(item => {
     const existing = items.get(item._id);
-    if (item.reactions === undefined && existing?.reactions?.length) {
-      items.set(item._id, { ...item, reactions: existing.reactions });
-    } else {
-      items.set(item._id, item);
-    }
+    const preserved = item.reactions === undefined ? (existing?.reactions ?? cachedReactions.get(item._id)) : undefined;
+    items.set(item._id, preserved?.length ? { ...item, reactions: preserved } : item);
   });
   return [...items.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a._id.localeCompare(b._id));
 }
