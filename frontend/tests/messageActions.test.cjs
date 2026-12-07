@@ -269,6 +269,79 @@ test("Swiping left or right on a message bubble shows swipe-reply hint and selec
   }
 });
 
+test("Selection header keeps avatar and username on one line, shows Share icon, and prevents reaction bar overlap on 390px mobile viewport", async () => {
+  const indexCss = readCss("src/index.css");
+  const messagesCss = readCss("src/pages/private/MessagesInbox.css");
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <style>${indexCss}</style>
+          <style>${messagesCss}</style>
+          <style>
+            body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; --smaj-card: #1e293b; --smaj-text: #f8fafc; --smaj-text-secondary: #94a3b8; --smaj-border: #334155; --smaj-primary: #7c3aed; --smaj-secondary-bg: #0f172a; }
+          </style>
+        </head>
+        <body>
+          <div class="chat-panel chat-panel-fullscreen" style="display:flex;flex-direction:column;height:100vh;">
+            <header class="has-selection" style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--smaj-card);border-bottom:1px solid var(--smaj-border);">
+              <button type="button" class="chat-mobile-back" aria-label="Back">←</button>
+              <div class="chat-person">
+                <span class="conversation-avatar" style="width:40px;height:40px;border-radius:50%;background:#6d28d9;display:inline-block;"></span>
+                <div>
+                  <strong class="conversation-name">Saleh Mala Ajimi Very Long Name</strong>
+                  <small>Online</small>
+                </div>
+              </div>
+              <div class="chat-header-actions" style="display:flex;align-items:center;gap:4px;">
+                <span class="chat-selection-pill">1 selected <button type="button" aria-label="Clear selection">×</button></span>
+                <button type="button" class="chat-header-share-btn" aria-label="Share message">↗</button>
+                <button type="button" aria-label="More options">⋮</button>
+              </div>
+            </header>
+            <div class="chat-messages" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+              <article class="mine" id="msg-above" data-message-id="m0">
+                <p>Is there any other issue that needs fixing</p>
+                <small class="chat-message-meta"><time>19:54</time></small>
+              </article>
+              <article class="selected has-reaction-bar" id="msg-selected" data-message-id="m1">
+                <div class="chat-reaction-bar" role="toolbar" aria-label="React to message">
+                  <button type="button">👍</button>
+                  <button type="button" class="active">❤️</button>
+                  <button type="button">😂</button>
+                  <button type="button">😮</button>
+                  <button type="button">😢</button>
+                  <button type="button">🙏</button>
+                </div>
+                <p>Yes of course in this section also if you long press any message</p>
+                <small class="chat-message-meta"><time>19:55</time></small>
+              </article>
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+
+    const nameBox = await page.locator(".conversation-name").boundingBox();
+    assert.ok(nameBox && nameBox.height <= 26, `conversation name must stay single-line (height=${nameBox?.height})`);
+    assert.equal(await page.locator(".chat-header-share-btn").isVisible(), true);
+    const aboveBox = await page.locator("#msg-above").boundingBox();
+    const barBox = await page.locator(".chat-reaction-bar").boundingBox();
+    assert.ok(aboveBox && barBox, "above bubble and reaction bar must both be visible");
+    assert.ok(barBox.y >= aboveBox.y + aboveBox.height, "reaction bar must not overlap message bubble above");
+    if (process.env.HEADER_FIX_SCREENSHOT) {
+      await page.screenshot({ path: process.env.HEADER_FIX_SCREENSHOT });
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("mergeChatMessages preserves local reactions across history refreshes when server messages omit reactions", async () => {
   const cacheSrc = fs.readFileSync(path.join(frontendRoot, "src/lib/chatCache.ts"), "utf8");
   assert.match(cacheSrc, /reactionSource:\s*ChatMessage\[\]\s*=\s*previous/);
