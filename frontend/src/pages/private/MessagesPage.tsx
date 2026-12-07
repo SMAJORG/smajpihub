@@ -503,7 +503,7 @@ const MessagesPageContent = () => {
         const previous = messageCache.current.get(activeId) || [];
         const oldest = latest.messages[0]?._id;
         const retained = previous.filter(item => item.deliveryState || (oldest && item._id < oldest));
-        const merged = mergeChatMessages(retained, latest.messages);
+        const merged = mergeChatMessages(retained, latest.messages, previous);
         messageCache.current.set(activeId, merged);
         writeChatCache(user?.uid, activeId, merged.slice(-100));
         setMessages(merged); setLoadedMessageId(activeId); setLoadingMessages(false); setConnectionState("live");
@@ -517,7 +517,7 @@ const MessagesPageContent = () => {
       const history = messageCache.current.get(activeId) || [];
       const oldest = data.messages?.[0]?._id;
       const retained = history.filter(item => item.deliveryState || (oldest && item._id < oldest));
-      const merged = mergeChatMessages(retained, data.messages || []);
+      const merged = mergeChatMessages(retained, data.messages || [], history);
       messageCache.current.set(activeId, merged);
       writeChatCache(user?.uid, activeId, merged.slice(-100));
       if (activeIdRef.current !== activeId) return;

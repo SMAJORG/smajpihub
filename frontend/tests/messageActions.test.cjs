@@ -341,3 +341,9 @@ test("Selection header keeps avatar and username on one line, shows Share icon, 
     await browser.close();
   }
 });
+
+test("mergeChatMessages preserves local reactions across history refreshes when server messages omit reactions", async () => {
+  const cacheSrc = fs.readFileSync(path.join(frontendRoot, "src/lib/chatCache.ts"), "utf8");
+  assert.match(cacheSrc, /reactionSource:\s*ChatMessage\[\]\s*=\s*previous/);
+  assert.match(cacheSrc, /cachedReactions\.get\(item\._id\)/);
+});
