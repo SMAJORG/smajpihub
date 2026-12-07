@@ -34,7 +34,14 @@ export function writeChatCache(uid: string | undefined, key: string, value: unkn
 export function mergeChatMessages(previous: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   const confirmed = new Set(incoming.map(item => item.clientMessageId).filter(Boolean));
   const items = new Map(previous.filter(item => !item.clientMessageId || !confirmed.has(item.clientMessageId)).map(item => [item._id, item]));
-  incoming.forEach(item => items.set(item._id, item));
+  incoming.forEach(item => {
+    const existing = items.get(item._id);
+    if (item.reactions === undefined && existing?.reactions?.length) {
+      items.set(item._id, { ...item, reactions: existing.reactions });
+    } else {
+      items.set(item._id, item);
+    }
+  });
   return [...items.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a._id.localeCompare(b._id));
 }
 export function chatLink(recipient: { uid: string; displayName?: string; avatar?: string }, product?: { _id: string; title?: string; image?: string }) {
