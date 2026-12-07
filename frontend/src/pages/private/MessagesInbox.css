@@ -1068,8 +1068,59 @@
 }
 
 /* WhatsApp-style long-press emoji reaction bar & bottom-right corner reaction pill */
+.chat-messages article.has-reaction-bar {
+  margin-top: 52px;
+  transition: margin-top 0.16s ease-out;
+}
 .chat-messages article.has-reactions {
   margin-bottom: 14px;
+}
+
+/* Keep chat header avatar & username single-line even when selection pill + share icon are active */
+.chat-panel > header .chat-person,
+.chat-panel.chat-panel-fullscreen > header .chat-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.chat-panel > header .chat-person .conversation-avatar,
+.chat-panel.chat-panel-fullscreen > header .chat-person .conversation-avatar {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+}
+.chat-panel > header .chat-person > div,
+.chat-panel.chat-panel-fullscreen > header .chat-person > div {
+  display: block !important;
+  min-width: 0 !important;
+  flex: 1 1 0 !important;
+  overflow: hidden !important;
+}
+.chat-panel > header .conversation-name,
+.chat-panel.chat-panel-fullscreen > header .conversation-name {
+  display: block !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.chat-panel > header .chat-person small,
+.chat-panel.chat-panel-fullscreen > header .chat-person small {
+  display: block !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.chat-panel > header.has-selection .chat-header-actions {
+  flex: 0 0 auto;
+}
+.chat-panel > header.has-selection .chat-selection-pill {
+  padding: 3px 7px;
+  font-size: 11px;
 }
 .chat-reaction-bar {
   position: absolute;

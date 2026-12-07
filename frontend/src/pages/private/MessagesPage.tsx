@@ -24,6 +24,7 @@ import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import ReplyOutlinedIcon from "@mui/icons-material/ReplyOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import SentimentSatisfiedAltOutlinedIcon from "@mui/icons-material/SentimentSatisfiedAltOutlined";
+import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import { axiosClient } from "../../lib/axiosClient";
@@ -999,6 +1000,26 @@ const MessagesPageContent = () => {
     };
   };
 
+  const shareMessageItem = async (item: ChatMessage) => {
+    if (item.deletedForEveryone) return;
+    setMenuMessageId(null);
+    const shareText = item.message?.trim() || formatReplyPreview(item);
+    const shareUrl = item.attachmentUrl || undefined;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "SMAJ Pi Hub",
+          text: shareText,
+          ...(shareUrl ? { url: shareUrl } : {}),
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      }
+    }
+    await copyMessageText({ ...item, message: shareUrl ? `${shareText}\n${shareUrl}` : shareText });
+  };
+
   const toggleMessageReaction = async (item: ChatMessage, emoji: string) => {
     if (!activeId || activeId.startsWith("draft:") || !user?.uid || item.deletedForEveryone || item.deliveryState) return;
     const currentReactions = item.reactions || [];
@@ -1741,7 +1762,7 @@ const MessagesPageContent = () => {
     const swipeReady = Math.abs(swipeOffset) >= 48;
     return (
       <article
-        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}${isSwiping ? " swiping" : ""}${groupedReactions.length ? " has-reactions" : ""}`}
+        className={`${isMine ? "mine" : ""}${item.messageType === "voice" ? " voice-bubble" : ""}${selectedMessageIds.has(item._id) ? " selected" : ""}${isMenuOpen ? " menu-open" : ""}${isSwiping ? " swiping" : ""}${isReactionTarget ? " has-reaction-bar" : ""}${groupedReactions.length ? " has-reactions" : ""}`}
         style={isSwiping ? { transform: `translateX(${swipeOffset}px)` } : undefined}
         key={item._id}
         data-message-id={item._id}
@@ -1832,6 +1853,7 @@ const MessagesPageContent = () => {
               <div className="chat-message-dropdown" role="menu" aria-label="Message actions">
                 {!item.deliveryState ? <button type="button" role="menuitem" onClick={() => startReplyToMessage(item)}>Reply</button> : null}
                 {canCopy ? <button type="button" role="menuitem" onClick={() => void copyMessageText(item)}>Copy</button> : null}
+                <button type="button" role="menuitem" onClick={() => void shareMessageItem(item)}>Share</button>
                 {canEdit ? <button type="button" role="menuitem" onClick={() => startEditMessage(item)}>Edit</button> : null}
                 {!item.deliveryState ? <button type="button" role="menuitem" className="danger" onClick={() => { setMenuMessageId(null); setDeleteTarget(item); }}>Delete</button> : null}
               </div>
@@ -1878,19 +1900,33 @@ const MessagesPageContent = () => {
         !single.deletedForEveryone &&
         Date.now() - new Date(single.createdAt).getTime() <= 15 * 60 * 1000,
     );
+    const canShare = Boolean(single && !single.deletedForEveryone);
     return (
       <div className="chat-header-actions">
         {selectedMessages.length ? (
-          <span className="chat-selection-pill">
-            {selectedMessages.length} selected
-            <button
-              type="button"
-              onClick={() => { setSelectedMessageIds(new Set()); setMoreOpen(false); }}
-              aria-label="Clear selection"
-            >
-              <CloseOutlinedIcon />
-            </button>
-          </span>
+          <>
+            <span className="chat-selection-pill">
+              {selectedMessages.length} selected
+              <button
+                type="button"
+                onClick={() => { setSelectedMessageIds(new Set()); setMoreOpen(false); }}
+                aria-label="Clear selection"
+              >
+                <CloseOutlinedIcon />
+              </button>
+            </span>
+            {canShare && single ? (
+              <button
+                type="button"
+                className="chat-header-share-btn"
+                onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); void shareMessageItem(single); }}
+                aria-label="Share message"
+                title="Share"
+              >
+                <ShareOutlinedIcon />
+              </button>
+            ) : null}
+          </>
         ) : (
           <button type="button" onClick={() => setReportOpen(true)} aria-label="Report conversation" title="Report conversation">
             <FlagOutlinedIcon />
@@ -1911,6 +1947,11 @@ const MessagesPageContent = () => {
                 {canCopy && single ? (
                   <button type="button" role="menuitem" disabled={deletingMessage} onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); void copyMessageText(single); }}>
                     Copy
+                  </button>
+                ) : null}
+                {canShare && single ? (
+                  <button type="button" role="menuitem" disabled={deletingMessage} onClick={() => { setMoreOpen(false); setSelectedMessageIds(new Set()); void shareMessageItem(single); }}>
+                    Share
                   </button>
                 ) : null}
                 {canEdit && single ? (
@@ -2088,7 +2129,7 @@ const MessagesPageContent = () => {
           <div key={activeId} ref={chatPanelRef} className="chat-panel chat-panel-fullscreen" role="dialog" aria-modal="true" aria-label="Chat">
             {active ? (
               <>
-                <header>
+                <header className={selectedMessages.length ? "has-selection" : undefined}>
                   <button className="chat-mobile-back" onClick={() => { saveChatViewport(); flushSync(() => setParams({}, { replace: true })); }} aria-label="Back to messages">
                     <ArrowBackOutlinedIcon />
                   </button>
@@ -2157,7 +2198,7 @@ const MessagesPageContent = () => {
           <div className="chat-panel chat-panel-inline">
             {active ? (
               <>
-                <header>
+                <header className={selectedMessages.length ? "has-selection" : undefined}>
                   <button className="chat-mobile-back" onClick={() => setParams({}, { replace: true })} aria-label="Back to messages">
                     <ArrowBackOutlinedIcon />
                   </button>
@@ -2279,7 +2320,7 @@ const MessagesPageContent = () => {
           <div className="messages-sheet-actions"><button type="button" onClick={() => setMessagingSheet(null)}>Cancel</button><button type="button" className="messages-save-button" disabled={!messagingPreferencesLoaded || loadingMessagingPreferences || savingMessagingPreferences} onClick={() => void saveMessagingPreferences()}>{loadingMessagingPreferences ? "Loading…" : savingMessagingPreferences ? "Saving…" : "Save"}</button></div>
         </section>
       </div> : null}
-      {imagePreview ? createPortal(<div className={`chat-image-viewer${imagePreviewFullscreen ? " chat-image-viewer-fullscreen" : ""}`} role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={() => { setImagePreview(null); setImagePreviewFullscreen(false); }}><div className="chat-image-viewer-actions" onClick={(event) => event.stopPropagation()}><button type="button" className="chat-image-viewer-back" onClick={() => { setImagePreview(null); setImagePreviewFullscreen(false); }} aria-label="Back to chat"><ArrowBackOutlinedIcon /></button><button type="button" className="chat-image-viewer-delete" onClick={() => { setDeleteTarget(imagePreview.message); setImagePreview(null); setImagePreviewFullscreen(false); }}>Delete</button><button type="button" onClick={() => setImagePreviewFullscreen((open) => !open)} aria-label={imagePreviewFullscreen ? "Exit fullscreen" : "Fullscreen"}><FullscreenOutlinedIcon /></button></div><img src={imagePreview.src} alt={imagePreview.caption || "Shared photo"} onClick={(event) => event.stopPropagation()} />{imagePreview.caption && imagePreview.caption !== "Photo" ? <p><ChatMessageText text={imagePreview.caption} /></p> : null}</div>, document.body) : null}
+      {imagePreview ? createPortal(<div className={`chat-image-viewer${imagePreviewFullscreen ? " chat-image-viewer-fullscreen" : ""}`} role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={() => { setImagePreview(null); setImagePreviewFullscreen(false); }}><div className="chat-image-viewer-actions" onClick={(event) => event.stopPropagation()}><button type="button" className="chat-image-viewer-back" onClick={() => { setImagePreview(null); setImagePreviewFullscreen(false); }} aria-label="Back to chat"><ArrowBackOutlinedIcon /></button><button type="button" onClick={() => void shareMessageItem(imagePreview.message)} aria-label="Share photo" title="Share"><ShareOutlinedIcon /></button><button type="button" className="chat-image-viewer-delete" onClick={() => { setDeleteTarget(imagePreview.message); setImagePreview(null); setImagePreviewFullscreen(false); }}>Delete</button><button type="button" onClick={() => setImagePreviewFullscreen((open) => !open)} aria-label={imagePreviewFullscreen ? "Exit fullscreen" : "Fullscreen"}><FullscreenOutlinedIcon /></button></div><img src={imagePreview.src} alt={imagePreview.caption || "Shared photo"} onClick={(event) => event.stopPropagation()} />{imagePreview.caption && imagePreview.caption !== "Photo" ? <p><ChatMessageText text={imagePreview.caption} /></p> : null}</div>, document.body) : null}
     </main>
   );
 };
