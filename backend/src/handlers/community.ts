@@ -198,6 +198,20 @@ const guestCommunityIdentity = async (req: Request) => {
   }
   return String(session.guestCommunityId);
 };
+const allowGuestCommunityAction = async (req: Request, action: string, limit: number, windowMs = 60_000) => {
+  const session = req.session as any;
+  const now = Date.now();
+  const buckets = session.guestCommunityRateLimits || {};
+  const recent = Array.isArray(buckets[action])
+    ? buckets[action].filter((timestamp: number) => Number.isFinite(timestamp) && timestamp > now - windowMs)
+    : [];
+  if (recent.length >= limit) return false;
+  recent.push(now);
+  buckets[action] = recent;
+  session.guestCommunityRateLimits = buckets;
+  await new Promise<void>((resolve, reject) => session.save((error: unknown) => error ? reject(error) : resolve()));
+  return true;
+};
 const setCommunityPreference = async (
   locals: Record<string, any>,
   userId: string,
@@ -666,6 +680,7 @@ export default function mountCommunityEndpoints(router: Router) {
     if (!result || !await canViewPost(req, result.post, viewer)) return res.status(404).json({ error: "post_unavailable" });
     if (typeof req.body?.saved !== "boolean") return res.status(400).json({ error: "invalid_saved_state" });
     const userId = viewer?.uid || await guestCommunityIdentity(req);
+    if (!viewer && !await allowGuestCommunityAction(req, "save", 30)) return res.status(429).json({ error: "guest_action_rate_limited" });
     await setCommunityPreference(req.app.locals, userId, "saved_post", String(result.post._id), req.body.saved);
     return res.json({ saved: req.body.saved });
   });
@@ -683,6 +698,7 @@ export default function mountCommunityEndpoints(router: Router) {
     const viewer = await resolveCurrentUser(req);
     const result = await getPublicPost(req, req.params.id);
     if (!result || !await canViewPost(req, result.post, viewer)) return res.status(404).json({ error: "post_unavailable" });
+    if (!viewer && !await allowGuestCommunityAction(req, "share", 10)) return res.status(429).json({ error: "guest_action_rate_limited" });
     await req.app.locals.communityPostCollection.updateOne(
       { _id: result.post._id, status: "published" },
       { $inc: { shareCount: 1 } },
@@ -873,6 +889,7 @@ export default function mountCommunityEndpoints(router: Router) {
     const result = await getPublicPost(req, req.params.id);
     if (!result) return res.status(404).json({ error: "post_unavailable" });
     const userId = user?.uid || await guestCommunityIdentity(req);
+    if (!user && !await allowGuestCommunityAction(req, "like", 30)) return res.status(429).json({ error: "guest_action_rate_limited" });
     const postId = String(result.post._id);
     const existing = await req.app.locals.communityLikeCollection.findOne({ postId, userId });
     const saved = await saveCommunityReaction(req.app.locals, result.post, userId, existing?.reaction === "like" || (existing && !existing.reaction) ? null : "like");
@@ -895,6 +912,7 @@ export default function mountCommunityEndpoints(router: Router) {
     const result = await getPublicPost(req, req.params.id);
     if (!result) return res.status(404).json({ error: "post_unavailable" });
     const userId = user?.uid || await guestCommunityIdentity(req);
+    if (!user && !await allowGuestCommunityAction(req, "reaction", 30)) return res.status(429).json({ error: "guest_action_rate_limited" });
     const requested = req.body?.reaction;
     if (requested !== null && !["like", "love", "celebrate", "support", "insightful"].includes(String(requested))) {
       return res.status(400).json({ error: "invalid_reaction" });
