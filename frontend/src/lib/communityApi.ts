@@ -110,6 +110,7 @@ export type CommunityComment = {
   parentId?: string | null;
   author: { uid: string; displayName: string; avatar: string; activeAvatarFrame?: AvatarFrameId | null };
   createdAt: string;
+  isGuest?: boolean;
 };
 export type PublicProfileResponse = {
   profile: CommunityIdentity;
