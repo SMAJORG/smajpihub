@@ -36,14 +36,27 @@ const PublicSharedPostPage = () => {
     <section className="public-shared-content">
       {unavailable ? <div className="public-shared-state"><h1>Post unavailable</h1><p>This post may have been deleted, restricted, or is no longer public.</p></div> : null}
       {post ? <div className="public-shared-post-wrap" onClickCapture={event => {
+        if (isAuthenticated) return;
         const target = event.target as HTMLElement;
-        const action = target.closest(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button");
-        const requiresLogin = Boolean(action && action.matches(".community-feed-action, .community-follow-button, .community-post-options-list button, .community-comment-send, .community-post-poll button"));
-        if (requiresLogin && !isAuthenticated) {
-          event.preventDefault(); event.stopPropagation(); setLoginOpen(true);
+        const button = target.closest("button");
+        if (!button) return;
+        const label = button.getAttribute("aria-label") || "";
+        const text = button.textContent || "";
+        const guestAction = button.classList.contains("community-feed-like")
+          || label.startsWith("Comments")
+          || label === "Share post"
+          || button.classList.contains("community-comment-send")
+          || /^(Save post|Remove from saved posts|Share via)$/.test(text.trim());
+        const protectedAction = button.classList.contains("community-follow-button")
+          || button.classList.contains("community-comment-reply-button")
+          || button.closest(".community-post-poll")
+          || button.closest(".community-post-options-list") && !guestAction
+          || button.classList.contains("community-feed-action") && !guestAction;
+        if (protectedAction) {
+          event.preventDefault();
+          event.stopPropagation();
+          setLoginOpen(true);
         }
-      }} onFocusCapture={event => {
-        if (!isAuthenticated && (event.target as HTMLElement).matches("input, textarea, select")) setLoginOpen(true);
       }}>
         <CommunityFeedPostCard post={post} viewerId={user?.uid} />
       </div> : null}
@@ -63,7 +76,7 @@ const PublicSharedPostPage = () => {
       <section className="public-shared-login" role="dialog" aria-modal="true" aria-labelledby="public-shared-login-title" onClick={event => event.stopPropagation()}>
         <button type="button" aria-label="Close login prompt" onClick={() => setLoginOpen(false)}><CloseOutlinedIcon /></button>
         <h2 id="public-shared-login-title">Login with Pi</h2>
-        <p>Sign in to like, comment, repost, follow, or bookmark this post.</p>
+        <p>Sign in to repost, follow people, vote in polls, or use other protected features.</p>
         <a href={loginHref}>Continue with Pi</a>
       </section>
     </div> : null}
