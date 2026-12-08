@@ -13,7 +13,7 @@ const PublicSharedPostPage = () => {
   const { isAuthenticated, user } = useAuthContext();
   const [post, setPost] = useState<CommunityPost | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [popupOpen, setPopupOpen] = useState(true);
+  const [popupOpen, setPopupOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
 
   useEffect(() => {
