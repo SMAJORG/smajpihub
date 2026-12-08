@@ -13,6 +13,7 @@ import {
   reportCommunityPost,
   recordCommunityPostShare,
   repostCommunityPost,
+  setCommunityPostSaved,
   toggleCommunityLike,
   voteOnCommunityPoll,
   type CommunityComment,
@@ -28,6 +29,7 @@ const when = (value: string) => {
 
 export default function CommunityPostCard({ post, viewerId, viewerAvatarFrame, onChange }: Props) {
   const [liked, setLiked] = useState(post.likedByMe);
+  const [saved, setSaved] = useState(post.savedByMe === true);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
   const [commentCount, setCommentCount] = useState(post.commentCount || 0);
   const [repostCount, setRepostCount] = useState(post.repostCount || 0);
@@ -54,6 +56,7 @@ export default function CommunityPostCard({ post, viewerId, viewerAvatarFrame, o
 
   useEffect(() => {
     setLiked(post.likedByMe);
+    setSaved(post.savedByMe === true);
     setLikeCount(post.likeCount || 0);
     setCommentCount(post.commentCount || 0);
     setRepostCount(post.repostCount || 0);
@@ -71,6 +74,22 @@ export default function CommunityPostCard({ post, viewerId, viewerAvatarFrame, o
       showFeedback(result.liked ? "Post liked." : "Like removed.", "success");
     } catch {
       showFeedback("Like could not be saved. Please try again.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleSaved = async () => {
+    if (busy) return;
+    const next = !saved;
+    setSaved(next);
+    setBusy(true);
+    try {
+      await setCommunityPostSaved(post._id, next);
+      showFeedback(next ? "Post saved." : "Post removed from saved posts.", "success");
+    } catch {
+      setSaved(!next);
+      showFeedback("Post could not be saved. Please try again.", "error");
     } finally {
       setBusy(false);
     }
@@ -251,6 +270,7 @@ export default function CommunityPostCard({ post, viewerId, viewerAvatarFrame, o
       <div className="community-post-counts"><span>{likeCount} likes</span><span>{commentCount} comments</span><span>{repostCount} reposts</span></div>
       <div className="community-post-actions">
         <button type="button" aria-pressed={liked} disabled={busy} onClick={() => void toggleLike()}>{liked ? "Liked" : "Like"}</button>
+        <button type="button" aria-pressed={saved} disabled={busy} onClick={() => void toggleSaved()}>{saved ? "Saved" : "Save"}</button>
         <button type="button" disabled={busy || post.canComment === false} onClick={() => void toggleComments()}>{post.canComment === false ? "Comments restricted" : commentsOpen ? "Hide comments" : "Comment"}</button>
         <button type="button" disabled={busy} onClick={() => void repost()}>Repost</button>
         <button type="button" disabled={busy} onClick={() => void share()}>Share</button>
@@ -269,15 +289,15 @@ export default function CommunityPostCard({ post, viewerId, viewerAvatarFrame, o
       {commentsOpen ? <section className="community-comments" aria-label="Comments">
         {commentsLoading && !commentsLoaded ? <CommunitySkeleton variant="comments" count={3} /> : null}
         {comments.map(comment => <article className="community-comment" key={comment._id}>
-          <Link to={`/people/${encodeURIComponent(comment.author.uid)}`} aria-label={`View ${comment.author.displayName}'s public profile`}>
+          {comment.isGuest ? <UserAvatarFrame name="Guest" image="" frame={null} size={34} /> : <Link to={`/people/${encodeURIComponent(comment.author.uid)}`} aria-label={`View ${comment.author.displayName}'s public profile`}>
             <UserAvatarFrame
               name={comment.author.displayName}
               image={comment.author.avatar}
               frame={comment.author.uid === viewerId && viewerAvatarFrame !== undefined ? viewerAvatarFrame : comment.author.activeAvatarFrame}
               size={34}
             />
-          </Link>
-          <div><Link className="community-comment-author" to={`/people/${encodeURIComponent(comment.author.uid)}`}>{comment.author.displayName}</Link><p>{comment.content}</p><small>{when(comment.createdAt)}</small></div>
+          </Link>}
+          <div>{comment.isGuest ? <strong className="community-comment-author">Guest</strong> : <Link className="community-comment-author" to={`/people/${encodeURIComponent(comment.author.uid)}`}>{comment.author.displayName}</Link>}<p>{comment.content}</p><small>{when(comment.createdAt)}</small></div>
         </article>)}
         {commentsLoaded && !comments.length ? <p className="community-empty-comments">Be the first to comment.</p> : null}
         <form onSubmit={event => void submitComment(event)}>
