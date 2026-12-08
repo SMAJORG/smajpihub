@@ -599,7 +599,7 @@ export default function mountCommunityEndpoints(router: Router) {
       ...(post.document ? { document: { name: String(post.document.name || "").slice(0, 120), url: String(post.document.url || "") } } : {}),
       likedByMe: req.session?.guestCommunityId ? Boolean(await req.app.locals.communityLikeCollection.findOne({ postId: String(post._id), userId: req.session.guestCommunityId })) : false,
       savedByMe: req.session?.guestCommunityId ? Boolean(await req.app.locals.communityPreferenceCollection.findOne({ userId: req.session.guestCommunityId, kind: "saved_post", targetId: String(post._id) })) : false,
-      canComment: (post.commentPolicy || "everyone") === "everyone',
+      canComment: (post.commentPolicy || "everyone") === "everyone",
     } });
   });
   router.get("/posts/scheduled", async (req: Request, res: Response) => {
@@ -979,7 +979,7 @@ export default function mountCommunityEndpoints(router: Router) {
     const recipientId = parentId
       ? String((await req.app.locals.communityCommentCollection.findOne({ _id: new ObjectId(parentId) }))?.authorId || "")
       : String(result.post.authorId);
-    if (recipientId) await createNotification(req.app, {
+    if (user && recipientId) await createNotification(req.app, {
       userId: recipientId,
       actorId: user.uid,
       type: parentId ? "community_reply" : "community_comment",
@@ -990,7 +990,7 @@ export default function mountCommunityEndpoints(router: Router) {
       actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
       dedupeKey: `community:comment:${String(inserted.insertedId)}`,
     });
-    const mentioned = await mentionedUsers(req.app.locals, content, user.uid);
+    const mentioned = user ? await mentionedUsers(req.app.locals, content, user.uid) : [];
     await Promise.all(mentioned.map((target: Record<string, any>) => createNotification(req.app, {
       userId: target.uid,
       actorId: user.uid,
@@ -1002,8 +1002,14 @@ export default function mountCommunityEndpoints(router: Router) {
       actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
       dedupeKey: `community:mention:comment:${String(inserted.insertedId)}:${target.uid}`,
     })));
-    const eligibleFrames = await getEligibleAvatarFrames(req.app.locals, user);
-    return res.status(201).json({ comment: { ...comment, _id: String(inserted.insertedId), author: { uid: user.uid, displayName: displayName(user), avatar: user.avatar || "", activeAvatarFrame: resolveAvatarFrame(user, eligibleFrames) } } });
+    const eligibleFrames = user ? await getEligibleAvatarFrames(req.app.locals, user) : [];
+    return res.status(201).json({ comment: {
+      ...comment, _id: String(inserted.insertedId),
+      author: user
+        ? { uid: user.uid, displayName: displayName(user), avatar: user.avatar || "", activeAvatarFrame: resolveAvatarFrame(user, eligibleFrames) }
+        : { uid: "guest", displayName: "Guest", avatar: "", activeAvatarFrame: null },
+      ...(!user ? { isGuest: true } : {}),
+    } });
   });
 
   router.post("/posts/:id/repost", async (req: Request, res: Response) => {
