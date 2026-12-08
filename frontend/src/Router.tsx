@@ -89,6 +89,7 @@ import {
   AdminProductsPage,
   AdminReportsPage,
   AdminSettingsPage,
+  AdminSeasonalIconsPage,
   AdminUsersPage,
   AdminUniversitiesPage,
   AdminCoursesPage,
@@ -1503,6 +1504,10 @@ export const router = createBrowserRouter([
         </AdminLayout>
       </ProtectedRoute>
     ),
+  },
+  {
+    path: "/admin/seasonal-icons",
+    element: <ProtectedRoute><AdminLayout><AdminSeasonalIconsPage /></AdminLayout></ProtectedRoute>,
   },
   {
     path: "/admin/settings",

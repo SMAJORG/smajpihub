@@ -1,3 +1,4 @@
+import { effectiveIcon } from "./services/seasonalIcons";
 import { saveTestnetWalletConsent } from "./handlers/testnetWalletConsent";
 import { startWelcomeDelivery } from "./services/welcomeMessages";
 import { allowsTestnetSandboxOrigin, guardTestnetSandboxIdentity } from "./services/testnetCors";
@@ -321,6 +322,13 @@ app.get("/site-content", async (req, res) => {
   } catch { return res.status(503).json({message:"Home content is temporarily unavailable."}); }
 });
 
+app.get("/seasonal-icon", async (req,res) => {
+  res.setHeader("Cache-Control","no-store");
+  try {
+    const config = await req.app.locals.siteContentCollection.findOne({_id:"seasonal-icons"});
+    return res.json({icon:effectiveIcon(config)});
+  } catch { return res.status(503).json({message:"Icon configuration unavailable"}); }
+});
 const adminRouter = express.Router();
 mountAdminEndpoints(adminRouter);
 app.use("/admin", adminRouter);

@@ -28,7 +28,7 @@ const configuredAdminNavigation: AdminNavGroup[] = [
   { number: 23, label: "Partners", icon: "users", items: items(["All Partners", "Ambassadors", "Applications", "Approved Partners", "Businesses", "NGOs", "Universities", "Healthcare Providers", "Restaurants"], { Ambassadors: "/admin/ambassadors", Applications: "/admin/ambassadors" }) },
   { number: 24, label: "Developers & API", icon: "system", items: items(["API Dashboard", "Developers", "Applications", "API Keys", "API Usage", "Webhooks", "Integration Logs", "Documentation"]) },
   { number: 25, label: "Analytics", icon: "overview", items: items(["Platform Analytics", "User Growth", "Active Users", "Countries", "Services Usage", "Pi Transaction Volume", "Conversion", "Revenue / Fees", "Growth Reports"], { "Platform Analytics": "/admin/analytics" }) },
-  { number: 26, label: "System", icon: "system", items: items(["Admin Team", "Roles & Permissions", "Audit Logs", "Pi Network Integration", "Payment Configuration", "Verification Settings", "AI Settings", "API Settings", "Storage", "Security", "System Health", "Feature Flags", "Localization", "General Settings"], { "General Settings": "/admin/settings" }) },
+  { number: 26, label: "System", icon: "system", items: items(["Admin Team", "Roles & Permissions", "Audit Logs", "Pi Network Integration", "Payment Configuration", "Verification Settings", "AI Settings", "API Settings", "Storage", "Security", "System Health", "Feature Flags", "Localization", "General Settings", "Seasonal Icons"], { "General Settings": "/admin/settings", "Seasonal Icons": "/admin/seasonal-icons" }) },
 ];
 
 const routeSlug = (value: string) => value.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

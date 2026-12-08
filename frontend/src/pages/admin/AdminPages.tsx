@@ -742,3 +742,19 @@ export const AdminCoursesPage = () => {
     </main>
   );
 };
+
+export const AdminSeasonalIconsPage = () => {
+  const [icon,setIcon] = useState("christmas");
+  const [start,setStart] = useState("");
+  const [end,setEnd] = useState("");
+  const [active,setActive] = useState("");
+  const [message,setMessage] = useState("");
+  const [busy,setBusy] = useState(false);
+  const local = (v?: string) => v ? new Date(Date.parse(v)-new Date(v).getTimezoneOffset()*60000).toISOString().slice(0,16) : "";
+  useEffect(() => { axiosClient.get("/admin/seasonal-icons").then(({data})=>{setIcon(data.config.icon);setStart(local(data.config.startAt));setEnd(local(data.config.endAt));setActive(data.active);}).catch(()=>setMessage("Unable to load configuration")); },[]);
+  const save = async (reset=false) => {
+    setBusy(true);setMessage("");
+    try { const {data}=await axiosClient.put("/admin/seasonal-icons",{icon:reset?"original":icon,startAt:!reset&&start?new Date(start).toISOString():null,endAt:!reset&&end?new Date(end).toISOString():null});setActive(data.active);if(reset){setIcon("original");setStart("");setEnd("");}setMessage("Saved successfully"); } catch {setMessage("Unable to save. Check the schedule and try again.");} finally {setBusy(false);}
+  };
+  return <main className="private-page"><Head title="Seasonal Icons" description="Manage the Android launcher icon and seasonal schedule."/><div className="private-state"><p>Active: {active || "Loading…"}</p><label>Icon <select value={icon} onChange={e=>setIcon(e.target.value)}>{["original","christmas","new_year","ramadan","eid"].map(v=><option key={v} value={v}>{v.replace("_"," ")}</option>)}</select></label><label>Start (optional) <input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)}/></label><label>End (optional) <input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)}/></label><button className="private-primary-button" disabled={busy} onClick={()=>void save()}>Save</button><button disabled={busy} onClick={()=>void save(true)}>Reset to original</button><p role="status">{message}</p></div></main>;
+};
