@@ -132,44 +132,12 @@ const establishAuthSession = async (req: Request, currentUser: any, device: Devi
       { sessionKey: previousDevice }, { $set: { active: false, revokedAt: new Date() } },
     );
   }
-  const guestCommunityId = (req.session as any).guestCommunityId as string | undefined;
   await regenerateSession(req);
-  if (guestCommunityId) (req.session as any).guestCommunityId = guestCommunityId;
   req.session.cookie.maxAge = SESSION_TTL_MS;
   delete (req.session as any).currentUser;
   delete (req.session as any).accessToken;
   delete (req.session as any).piUser;
   req.session.user = nextUser;
-  if (guestCommunityId && typeof currentUser.uid === "string") {
-    const locals = req.app.locals;
-    const savedPosts = await locals.communityPreferenceCollection?.find({ userId: guestCommunityId, kind: "saved_post" }).toArray() || [];
-    for (const saved of savedPosts) {
-      await locals.communityPreferenceCollection.updateOne(
-        { userId: currentUser.uid, kind: "saved_post", targetId: String(saved.targetId) },
-        { $setOnInsert: { userId: currentUser.uid, kind: "saved_post", targetId: String(saved.targetId), createdAt: saved.createdAt || new Date() } },
-        { upsert: true },
-      );
-    }
-    if (savedPosts.length) await locals.communityPreferenceCollection.deleteMany({ userId: guestCommunityId, kind: "saved_post" });
-    const guestLikes = await locals.communityLikeCollection?.find({ userId: guestCommunityId }).toArray() || [];
-    for (const like of guestLikes) {
-      await locals.communityLikeCollection.updateOne(
-        { postId: String(like.postId), userId: currentUser.uid },
-        { $setOnInsert: { postId: String(like.postId), userId: currentUser.uid, reaction: like.reaction || "like", createdAt: like.createdAt || new Date() } },
-        { upsert: true },
-      );
-      await locals.communityLikeCollection.deleteOne({ _id: like._id });
-    }
-    for (const postId of [...new Set(guestLikes.map((like: Record<string, any>) => String(like.postId)))]) {
-      const reactions = await locals.communityLikeCollection.find({ postId }).toArray();
-      const reactionCounts: Record<string, number> = { like: 0, love: 0, celebrate: 0, support: 0, insightful: 0 };
-      reactions.forEach((reaction: Record<string, any>) => {
-        const kind = ["like", "love", "celebrate", "support", "insightful"].includes(reaction.reaction) ? reaction.reaction : "like";
-        reactionCounts[kind] += 1;
-      });
-      await locals.communityPostCollection.updateOne({ _id: new ObjectId(String(postId)) }, { $set: { likeCount: reactions.length, reactionCounts } });
-    }
-  }
   await saveSession(req);
   await ensureDeviceSession(req, currentUser.uid, device);
   await saveSession(req);

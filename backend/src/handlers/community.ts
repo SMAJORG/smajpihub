@@ -190,28 +190,6 @@ const parsePostInput = (body: Record<string, any>) => {
   };
 };
 const serialize = (record: Record<string, any>) => ({ ...record, _id: String(record._id) });
-const guestCommunityIdentity = async (req: Request) => {
-  const session = req.session as any;
-  if (!session.guestCommunityId) {
-    session.guestCommunityId = `guest:${createHash("sha256").update(String(req.sessionID || "")).digest("hex")}`;
-    await new Promise<void>((resolve, reject) => session.save((error: unknown) => error ? reject(error) : resolve()));
-  }
-  return String(session.guestCommunityId);
-};
-const allowGuestCommunityAction = async (req: Request, action: string, limit: number, windowMs = 60_000) => {
-  const session = req.session as any;
-  const now = Date.now();
-  const buckets = session.guestCommunityRateLimits || {};
-  const recent = Array.isArray(buckets[action])
-    ? buckets[action].filter((timestamp: number) => Number.isFinite(timestamp) && timestamp > now - windowMs)
-    : [];
-  if (recent.length >= limit) return false;
-  recent.push(now);
-  buckets[action] = recent;
-  session.guestCommunityRateLimits = buckets;
-  await new Promise<void>((resolve, reject) => session.save((error: unknown) => error ? reject(error) : resolve()));
-  return true;
-};
 const setCommunityPreference = async (
   locals: Record<string, any>,
   userId: string,
@@ -240,7 +218,7 @@ const canViewPost = async (req: Request, post: Record<string, any>, viewer: Reco
   return Boolean(await req.app.locals.communityFollowCollection.findOne({ followerId: viewer.uid, followingId: post.authorId }));
 };
 const canCommentOnPost = async (req: Request, post: Record<string, any>, viewer: Record<string, any> | null) => {
-  if (!viewer) return (post.audience || "everyone") === "everyone" && (post.commentPolicy || "everyone") === "everyone";
+  if (!viewer) return false;
   if (post.authorId === viewer.uid) return true;
   const policy = post.commentPolicy || "everyone";
   if (policy === "everyone") return true;
@@ -592,8 +570,6 @@ export default function mountCommunityEndpoints(router: Router) {
       } catch { return []; }
     }) : [];
     const identity = await publicIdentity(req.app.locals, author);
-    const viewer = await resolveCurrentUser(req);
-    const interactionUserId = viewer?.uid || (req.session as any).guestCommunityId;
     return res.json({ post: {
       _id: String(post._id), authorId: String(post.authorId),
       author: { uid: identity.uid, username: identity.username, piUsername: identity.piUsername,
@@ -613,9 +589,7 @@ export default function mountCommunityEndpoints(router: Router) {
       ...(post.celebration ? { celebration: String(post.celebration).slice(0, 80) } : {}),
       ...(post.job ? { job: { id: String(post.job.id || "").slice(0, 128), title: String(post.job.title || "").slice(0, 120), company: String(post.job.company || "").slice(0, 120), location: String(post.job.location || "").slice(0, 120) } } : {}),
       ...(post.document ? { document: { name: String(post.document.name || "").slice(0, 120), url: String(post.document.url || "") } } : {}),
-      likedByMe: interactionUserId ? Boolean(await req.app.locals.communityLikeCollection.findOne({ postId: String(post._id), userId: interactionUserId })) : false,
-      savedByMe: interactionUserId ? Boolean(await req.app.locals.communityPreferenceCollection.findOne({ userId: interactionUserId, kind: "saved_post", targetId: String(post._id) })) : false,
-      canComment: viewer?.uid === post.authorId || (post.commentPolicy || "everyone") === "everyone" || (Boolean(viewer) && (post.commentPolicy || "everyone") === "followers" && Boolean(await req.app.locals.communityFollowCollection.findOne({ followerId: viewer!.uid, followingId: post.authorId }))),
+      likedByMe: false, savedByMe: false, canComment: true,
     } });
   });
   router.get("/posts/scheduled", async (req: Request, res: Response) => {
@@ -676,12 +650,11 @@ export default function mountCommunityEndpoints(router: Router) {
 
   router.post("/posts/:id/save", async (req: Request, res: Response) => {
     const viewer = await resolveCurrentUser(req);
+    if (!viewer) return res.status(401).json({ error: "unauthorized" });
+    if (typeof req.body?.saved !== "boolean") return res.status(400).json({ error: "invalid_saved_state" });
     const result = await getPublicPost(req, req.params.id);
     if (!result || !await canViewPost(req, result.post, viewer)) return res.status(404).json({ error: "post_unavailable" });
-    if (typeof req.body?.saved !== "boolean") return res.status(400).json({ error: "invalid_saved_state" });
-    const userId = viewer?.uid || await guestCommunityIdentity(req);
-    if (!viewer && !await allowGuestCommunityAction(req, "save", 30)) return res.status(429).json({ error: "guest_action_rate_limited" });
-    await setCommunityPreference(req.app.locals, userId, "saved_post", String(result.post._id), req.body.saved);
+    await setCommunityPreference(req.app.locals, viewer.uid, "saved_post", String(result.post._id), req.body.saved);
     return res.json({ saved: req.body.saved });
   });
 
@@ -696,9 +669,9 @@ export default function mountCommunityEndpoints(router: Router) {
 
   router.post("/posts/:id/share", async (req: Request, res: Response) => {
     const viewer = await resolveCurrentUser(req);
+    if (!viewer) return res.status(401).json({ error: "unauthorized" });
     const result = await getPublicPost(req, req.params.id);
     if (!result || !await canViewPost(req, result.post, viewer)) return res.status(404).json({ error: "post_unavailable" });
-    if (!viewer && !await allowGuestCommunityAction(req, "share", 10)) return res.status(429).json({ error: "guest_action_rate_limited" });
     await req.app.locals.communityPostCollection.updateOne(
       { _id: result.post._id, status: "published" },
       { $inc: { shareCount: 1 } },
@@ -886,14 +859,13 @@ export default function mountCommunityEndpoints(router: Router) {
 
   router.post("/posts/:id/like", async (req: Request, res: Response) => {
     const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
     const result = await getPublicPost(req, req.params.id);
     if (!result) return res.status(404).json({ error: "post_unavailable" });
-    const userId = user?.uid || await guestCommunityIdentity(req);
-    if (!user && !await allowGuestCommunityAction(req, "like", 30)) return res.status(429).json({ error: "guest_action_rate_limited" });
     const postId = String(result.post._id);
-    const existing = await req.app.locals.communityLikeCollection.findOne({ postId, userId });
-    const saved = await saveCommunityReaction(req.app.locals, result.post, userId, existing?.reaction === "like" || (existing && !existing.reaction) ? null : "like");
-    if (user && !existing && saved.myReaction) await createNotification(req.app, {
+    const existing = await req.app.locals.communityLikeCollection.findOne({ postId, userId: user.uid });
+    const saved = await saveCommunityReaction(req.app.locals, result.post, user.uid, existing?.reaction === "like" || (existing && !existing.reaction) ? null : "like");
+    if (!existing && saved.myReaction) await createNotification(req.app, {
       userId: result.post.authorId,
       actorId: user.uid,
       type: "community_reaction",
@@ -909,18 +881,17 @@ export default function mountCommunityEndpoints(router: Router) {
 
   router.post("/posts/:id/reaction", async (req: Request, res: Response) => {
     const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
     const result = await getPublicPost(req, req.params.id);
     if (!result) return res.status(404).json({ error: "post_unavailable" });
-    const userId = user?.uid || await guestCommunityIdentity(req);
-    if (!user && !await allowGuestCommunityAction(req, "reaction", 30)) return res.status(429).json({ error: "guest_action_rate_limited" });
     const requested = req.body?.reaction;
     if (requested !== null && !["like", "love", "celebrate", "support", "insightful"].includes(String(requested))) {
       return res.status(400).json({ error: "invalid_reaction" });
     }
     const postId = String(result.post._id);
-    const existing = await req.app.locals.communityLikeCollection.findOne({ postId, userId });
-    const saved = await saveCommunityReaction(req.app.locals, result.post, userId, requested === null ? null : String(requested));
-    if (user && !existing && saved.myReaction) await createNotification(req.app, {
+    const existing = await req.app.locals.communityLikeCollection.findOne({ postId, userId: user.uid });
+    const saved = await saveCommunityReaction(req.app.locals, result.post, user.uid, requested === null ? null : String(requested));
+    if (!existing && saved.myReaction) await createNotification(req.app, {
       userId: result.post.authorId,
       actorId: user.uid,
       type: "community_reaction",
@@ -939,19 +910,13 @@ export default function mountCommunityEndpoints(router: Router) {
     if (!result) return res.status(404).json({ error: "post_unavailable" });
     if (!await canCommentOnPost(req, result.post, result.viewer)) return res.status(403).json({ error: "comments_unavailable" });
     const comments = await req.app.locals.communityCommentCollection.find({ postId: String(result.post._id), status: "visible" }).sort({ createdAt: 1 }).limit(100).toArray();
-    const memberComments = comments.filter((comment: Record<string, any>) => comment.guest !== true);
-    const authors = memberComments.length
-      ? await req.app.locals.userCollection.find({ uid: { $in: [...new Set(memberComments.map((comment: Record<string, any>) => comment.authorId))] }, blocked: { $ne: true }, publicProfile: { $ne: false } }).toArray()
+    const authors = comments.length
+      ? await req.app.locals.userCollection.find({ uid: { $in: [...new Set(comments.map((comment: Record<string, any>) => comment.authorId))] }, blocked: { $ne: true }, publicProfile: { $ne: false } }).toArray()
       : [];
     const authorsById = new Map<string, Record<string, any>>(authors.filter(isPublic).map((author: Record<string, any>) => [String(author.uid), author]));
-    const visibleComments = comments.filter((comment: Record<string, any>) => comment.guest === true || authorsById.has(comment.authorId));
+    const visibleComments = comments.filter((comment: Record<string, any>) => authorsById.has(comment.authorId));
     const eligibilityByUser = await getEligibleAvatarFramesForUsers(req.app.locals, [...authorsById.values()]);
     return res.json({ comments: await Promise.all(visibleComments.map(async (comment: Record<string, any>) => {
-      if (comment.guest === true) return {
-        ...serialize(comment),
-        author: { uid: "guest", displayName: "Guest", avatar: "", activeAvatarFrame: null },
-        isGuest: true,
-      };
       const author = authorsById.get(comment.authorId)!;
       const eligibleFrames = eligibilityByUser.get(String(author.uid)) || [];
       return {
@@ -968,15 +933,12 @@ export default function mountCommunityEndpoints(router: Router) {
 
   router.post("/posts/:id/comments", async (req: Request, res: Response) => {
     const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
     const result = await getPublicPost(req, req.params.id);
     if (!result) return res.status(404).json({ error: "post_unavailable" });
     if (!await canCommentOnPost(req, result.post, user)) return res.status(403).json({ error: "comments_unavailable" });
     const content = String(req.body?.content || "").trim();
     if (!content || content.length > MAX_COMMENT_TEXT) return res.status(400).json({ error: "invalid_comment", message: "Comments must contain 1–1,000 characters." });
-    const linkCount = (content.match(/https?:\/\/\S+/gi) || []).length;
-    if (linkCount > 2 || /(.)\1{12,}/u.test(content)) {
-      return res.status(422).json({ error: "comment_moderation_rejected", message: "Please remove excessive links or repeated text before publishing." });
-    }
     const requestedParentId = String(req.body?.parentId || "").trim();
     let parentId: string | undefined;
     if (requestedParentId) {
@@ -989,21 +951,16 @@ export default function mountCommunityEndpoints(router: Router) {
       if (!parent || parent.parentId) return res.status(400).json({ error: "invalid_reply_target" });
       parentId = String(parent._id);
     }
-    const authorId = user?.uid || await guestCommunityIdentity(req);
-    const recentComments = await req.app.locals.communityCommentCollection.countDocuments({ authorId, createdAt: { $gte: new Date(Date.now() - 60_000) } });
-    if (recentComments >= (user ? 10 : 4)) return res.status(429).json({ error: "comment_rate_limited", message: "Please wait before posting another comment." });
-    const duplicate = await req.app.locals.communityCommentCollection.findOne({
-      postId: String(result.post._id), authorId, content, createdAt: { $gte: new Date(Date.now() - 5 * 60_000) },
-    });
-    if (duplicate) return res.status(409).json({ error: "duplicate_comment", message: "This comment was already posted." });
-    const comment = { postId: String(result.post._id), authorId, ...(user ? {} : { guest: true }), ...(parentId ? { parentId } : {}), content, status: "visible", createdAt: new Date() };
+    const recentComments = await req.app.locals.communityCommentCollection.countDocuments({ authorId: user.uid, createdAt: { $gte: new Date(Date.now() - 60_000) } });
+    if (recentComments >= 10) return res.status(429).json({ error: "comment_rate_limited", message: "Please wait before posting another comment." });
+    const comment = { postId: String(result.post._id), authorId: user.uid, ...(parentId ? { parentId } : {}), content, status: "visible", createdAt: new Date() };
     const inserted = await req.app.locals.communityCommentCollection.insertOne(comment);
     await req.app.locals.communityPostCollection.updateOne({ _id: result.post._id }, { $inc: { commentCount: 1 } });
     const postId = String(result.post._id);
     const recipientId = parentId
       ? String((await req.app.locals.communityCommentCollection.findOne({ _id: new ObjectId(parentId) }))?.authorId || "")
       : String(result.post.authorId);
-    if (user && recipientId) await createNotification(req.app, {
+    if (recipientId) await createNotification(req.app, {
       userId: recipientId,
       actorId: user.uid,
       type: parentId ? "community_reply" : "community_comment",
@@ -1014,28 +971,20 @@ export default function mountCommunityEndpoints(router: Router) {
       actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
       dedupeKey: `community:comment:${String(inserted.insertedId)}`,
     });
-    if (user) {
-      const mentioned = await mentionedUsers(req.app.locals, content, user.uid);
-      await Promise.all(mentioned.map((target: Record<string, any>) => createNotification(req.app, {
-        userId: target.uid,
-        actorId: user.uid,
-        type: "community_mention",
-        title: "You were mentioned",
-        action: "mentioned you in a comment.",
-        message: `${displayName(user)} mentioned you in a comment.`,
-        relatedId: postId,
-        actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
-        dedupeKey: `community:mention:comment:${String(inserted.insertedId)}:${target.uid}`,
-      })));
-    }
-    const eligibleFrames = user ? await getEligibleAvatarFrames(req.app.locals, user) : [];
-    return res.status(201).json({ comment: {
-      ...comment, _id: String(inserted.insertedId),
-      author: user
-        ? { uid: user.uid, displayName: displayName(user), avatar: user.avatar || "", activeAvatarFrame: resolveAvatarFrame(user, eligibleFrames) }
-        : { uid: "guest", displayName: "Guest", avatar: "", activeAvatarFrame: null },
-      ...(!user ? { isGuest: true } : {}),
-    } });
+    const mentioned = await mentionedUsers(req.app.locals, content, user.uid);
+    await Promise.all(mentioned.map((target: Record<string, any>) => createNotification(req.app, {
+      userId: target.uid,
+      actorId: user.uid,
+      type: "community_mention",
+      title: "You were mentioned",
+      action: "mentioned you in a comment.",
+      message: `${displayName(user)} mentioned you in a comment.`,
+      relatedId: postId,
+      actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
+      dedupeKey: `community:mention:comment:${String(inserted.insertedId)}:${target.uid}`,
+    })));
+    const eligibleFrames = await getEligibleAvatarFrames(req.app.locals, user);
+    return res.status(201).json({ comment: { ...comment, _id: String(inserted.insertedId), author: { uid: user.uid, displayName: displayName(user), avatar: user.avatar || "", activeAvatarFrame: resolveAvatarFrame(user, eligibleFrames) } } });
   });
 
   router.post("/posts/:id/repost", async (req: Request, res: Response) => {

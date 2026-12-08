@@ -398,11 +398,11 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
 
   const renderComment = (comment: CommunityComment, isReply = false) => (
     <article className={`community-comment${isReply ? " community-comment-reply" : ""}`} key={comment._id}>
-      {comment.isGuest ? <UserAvatarFrame name="Guest" image="" frame={null} size={34} /> : <Link to={`/people/${encodeURIComponent(comment.author.uid)}`} aria-label={`View ${comment.author.displayName}'s public profile`}>
+      <Link to={`/people/${encodeURIComponent(comment.author.uid)}`} aria-label={`View ${comment.author.displayName}'s public profile`}>
         <UserAvatarFrame name={comment.author.displayName} image={comment.author.avatar} frame={comment.author.uid === viewerId && viewerAvatarFrame !== undefined ? viewerAvatarFrame : comment.author.activeAvatarFrame} size={34} />
-      </Link>}
+      </Link>
       <div>
-        {comment.isGuest ? <strong className="community-comment-author">Guest</strong> : <Link className="community-comment-author" to={`/people/${encodeURIComponent(comment.author.uid)}`}>{comment.author.displayName}</Link>}
+        <Link className="community-comment-author" to={`/people/${encodeURIComponent(comment.author.uid)}`}>{comment.author.displayName}</Link>
         <p>{comment.content}</p>
         <small title={new Date(comment.createdAt).toLocaleString()}>{when(comment.createdAt)}</small>
         {viewerId && content.canComment !== false ? <button type="button" className="community-comment-reply-button" onClick={() => {
