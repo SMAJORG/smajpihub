@@ -56,15 +56,20 @@ const makeAccount = async (uid, values = {}) => {
   return account;
 };
 
+const sessionCookies = new Map();
 const request = async (method, path, uid, body) => {
+  const sessionKey = uid || "guest";
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       ...(uid ? { "x-test-user": uid } : {}),
+      ...(sessionCookies.has(sessionKey) ? { cookie: sessionCookies.get(sessionKey) } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+  const setCookie = response.headers.get("set-cookie");
+  if (setCookie) sessionCookies.set(sessionKey, setCookie.split(";")[0]);
   return { response, data: await response.json() };
 };
 
@@ -293,6 +298,26 @@ test("community profiles, privacy, eligibility, engagement, and moderation", asy
   assert.equal(result.response.status, 201);
   assert.equal(result.data.comment.parentId, parentCommentId);
   assert.equal((await locals.communityCommentCollection.find({ postId }).toArray()).length, 2);
+
+  result = await request("GET", `/community/posts/${postId}/public`);
+  assert.equal(result.response.status, 200);
+  result = await request("POST", `/community/posts/${postId}/like`);
+  assert.deepEqual(result.data, { liked: true, likeCount: 1 });
+  result = await request("POST", `/community/posts/${postId}/like`);
+  assert.deepEqual(result.data, { liked: false, likeCount: 0 }, "guest likes are toggleable and not duplicated");
+  result = await request("POST", `/community/posts/${postId}/comments`, undefined, { content: "A guest comment" });
+  assert.equal(result.response.status, 201);
+  assert.equal(result.data.comment.author.displayName, "Guest");
+  assert.equal(result.data.comment.isGuest, true);
+  result = await request("GET", `/community/posts/${postId}/comments`);
+  assert.ok(result.data.comments.some(comment => comment.content === "A guest comment" && comment.isGuest));
+  result = await request("POST", `/community/posts/${postId}/save`, undefined, { saved: true });
+  assert.equal(result.data.saved, true);
+  result = await request("GET", `/community/posts/${postId}/public`);
+  assert.equal(result.data.post.savedByMe, true, "guest saved state persists in the session");
+  result = await request("POST", `/community/posts/${postId}/share`);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.data.shareCount, 1);
 
   result = await request("POST", `/community/posts/${postId}/repost`, viewer.uid);
   assert.equal(result.response.status, 201);
