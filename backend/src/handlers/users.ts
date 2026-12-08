@@ -167,7 +167,7 @@ const establishAuthSession = async (req: Request, currentUser: any, device: Devi
         const kind = ["like", "love", "celebrate", "support", "insightful"].includes(reaction.reaction) ? reaction.reaction : "like";
         reactionCounts[kind] += 1;
       });
-      await locals.communityPostCollection.updateOne({ _id: new ObjectId(postId) }, { $set: { likeCount: reactions.length, reactionCounts } });
+      await locals.communityPostCollection.updateOne({ _id: new ObjectId(String(postId)) }, { $set: { likeCount: reactions.length, reactionCounts } });
     }
   }
   await saveSession(req);
