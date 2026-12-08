@@ -992,18 +992,20 @@ export default function mountCommunityEndpoints(router: Router) {
       actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
       dedupeKey: `community:comment:${String(inserted.insertedId)}`,
     });
-    const mentioned = user ? await mentionedUsers(req.app.locals, content, user.uid) : [];
-    await Promise.all(mentioned.map((target: Record<string, any>) => createNotification(req.app, {
-      userId: target.uid,
-      actorId: user.uid,
-      type: "community_mention",
-      title: "You were mentioned",
-      action: "mentioned you in a comment.",
-      message: `${displayName(user)} mentioned you in a comment.`,
-      relatedId: postId,
-      actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
-      dedupeKey: `community:mention:comment:${String(inserted.insertedId)}:${target.uid}`,
-    })));
+    if (user) {
+      const mentioned = await mentionedUsers(req.app.locals, content, user.uid);
+      await Promise.all(mentioned.map((target: Record<string, any>) => createNotification(req.app, {
+        userId: target.uid,
+        actorId: user.uid,
+        type: "community_mention",
+        title: "You were mentioned",
+        action: "mentioned you in a comment.",
+        message: `${displayName(user)} mentioned you in a comment.`,
+        relatedId: postId,
+        actionUrl: `/community/feed?post=${encodeURIComponent(postId)}&comment=${encodeURIComponent(String(inserted.insertedId))}`,
+        dedupeKey: `community:mention:comment:${String(inserted.insertedId)}:${target.uid}`,
+      })));
+    }
     const eligibleFrames = user ? await getEligibleAvatarFrames(req.app.locals, user) : [];
     return res.status(201).json({ comment: {
       ...comment, _id: String(inserted.insertedId),
