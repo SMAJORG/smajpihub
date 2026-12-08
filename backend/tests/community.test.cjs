@@ -309,6 +309,11 @@ test("community profiles, privacy, eligibility, engagement, and moderation", asy
   assert.equal(result.response.status, 201);
   assert.equal(result.data.comment.author.displayName, "Guest");
   assert.equal(result.data.comment.isGuest, true);
+  const guestCommentId = result.data.comment._id;
+  result = await request("POST", `/community/posts/${postId}/comments`, undefined, { content: "A guest comment" });
+  assert.equal(result.response.status, 409, "duplicate guest comments are rejected");
+  result = await request("POST", `/community/posts/${postId}/comments`, undefined, { content: "aaaaaaaaaaaaa" });
+  assert.equal(result.response.status, 422, "obvious repeated-text spam is moderated");
   result = await request("GET", `/community/posts/${postId}/comments`);
   assert.ok(result.data.comments.some(comment => comment.content === "A guest comment" && comment.isGuest));
   result = await request("POST", `/community/posts/${postId}/save`, undefined, { saved: true });
