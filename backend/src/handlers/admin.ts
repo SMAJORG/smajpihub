@@ -818,11 +818,21 @@ export default function mountAdminEndpoints(router: Router) {
       ? await req.app.locals.communityPostCollection.find({ _id: { $in: communityPostIds } }).toArray()
       : [];
     const communityPostStatus = new Map(communityPosts.map((post: Record<string, any>) => [String(post._id), post.status]));
+    const communityCommentIds = [...new Set<string>(productReports
+      .filter((report: Record<string, any>) => report.targetType === "community_comment")
+      .map((report: Record<string, any>) => String(report.targetId)))]
+      .filter((id) => ObjectId.isValid(id))
+      .map((id) => new ObjectId(id));
+    const communityComments = communityCommentIds.length
+      ? await req.app.locals.communityCommentCollection.find({ _id: { $in: communityCommentIds } }).toArray()
+      : [];
+    const communityCommentStatus = new Map(communityComments.map((comment: Record<string, any>) => [String(comment._id), comment.status]));
     const reports = [
       ...productReports.map((report: Record<string, any>) => ({
         ...serialize(report),
-        source: report.targetType === "community_post" ? "community" : "marketplace",
-        ...(report.targetType === "community_post" ? { contentStatus: communityPostStatus.get(String(report.targetId)) || "deleted" } : {}),
+        source: ["community_post", "community_comment"].includes(report.targetType) ? "community" : "marketplace",
+        ...(report.targetType === "community_post" ? { contentKind: "post", contentStatus: communityPostStatus.get(String(report.targetId)) || "deleted" } : {}),
+        ...(report.targetType === "community_comment" ? { contentKind: "comment", contentStatus: communityCommentStatus.get(String(report.targetId)) || "deleted" } : {}),
       })),
       ...supportRequests.map((request: Record<string, any>) => ({
         ...serialize(request),
@@ -860,6 +870,48 @@ export default function mountAdminEndpoints(router: Router) {
       $unset: req.body.status === "published" ? { hiddenAt: "", hiddenReason: "" } : {},
     });
     return res.status(200).json({ message: req.body.status === "published" ? "Community post restored." : "Community post removed." });
+  });
+
+  router.patch("/community/comments/:id/moderate", async (req, res) => {
+    if (!ObjectId.isValid(req.params.id) || !["visible", "hidden"].includes(req.body?.status)) {
+      return res.status(400).json({ error: "bad_request", message: "Choose visible or hidden for comment moderation." });
+    }
+    const comment = await req.app.locals.communityCommentCollection.findOne({ _id: new ObjectId(req.params.id) });
+    if (!comment) return res.status(404).json({ error: "not_found", message: "Community comment not found." });
+    const now = new Date();
+    const isHiding = req.body.status === "hidden";
+    if (comment.status === req.body.status) {
+      return res.status(200).json({ message: isHiding ? "Community comment is already hidden." : "Community comment is already visible." });
+    }
+    if (!isHiding && comment.parentId) {
+      const parent = await req.app.locals.communityCommentCollection.findOne({ _id: new ObjectId(comment.parentId) });
+      if (!parent || parent.status !== "visible") {
+        return res.status(409).json({ error: "parent_comment_hidden", message: "Restore the parent comment before restoring this reply." });
+      }
+    }
+    const commentUpdate = await req.app.locals.communityCommentCollection.updateOne(
+      { _id: comment._id, status: isHiding ? "visible" : "hidden" },
+      {
+        $set: { status: req.body.status, moderatedAt: now, moderatedBy: req.session.user?.userId, ...(isHiding ? { hiddenReason: "admin_moderation" } : {}) },
+        $unset: isHiding ? {} : { hiddenReason: "" },
+      },
+    );
+    if (!commentUpdate.modifiedCount) return res.status(409).json({ error: "comment_changed", message: "Comment changed while it was being moderated." });
+    const repliesUpdate = await req.app.locals.communityCommentCollection.updateMany(
+      { parentId: String(comment._id), status: isHiding ? "visible" : "hidden", ...(isHiding ? {} : { hiddenReason: "parent_moderated" }) },
+      {
+        $set: { status: req.body.status, moderatedAt: now, moderatedBy: req.session.user?.userId, ...(isHiding ? { hiddenReason: "parent_moderated" } : {}) },
+        $unset: isHiding ? {} : { hiddenReason: "" },
+      },
+    );
+    const changed = Number(commentUpdate.modifiedCount || 0) + Number(repliesUpdate.modifiedCount || 0);
+    if (changed && ObjectId.isValid(String(comment.postId))) {
+      await req.app.locals.communityPostCollection.updateOne(
+        { _id: new ObjectId(String(comment.postId)) },
+        { $inc: { commentCount: isHiding ? -changed : changed } },
+      );
+    }
+    return res.status(200).json({ message: isHiding ? "Community comment hidden." : "Community comment restored." });
   });
 
   router.patch("/support/:id/resolve", async (req, res) => {

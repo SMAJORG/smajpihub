@@ -639,13 +639,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/community/feed",
-    element: (
-      <ProtectedRoute>
-        <PrivateLayout>
-          <PrivateCommunityPage />
-        </PrivateLayout>
-      </ProtectedRoute>
-    ),
+    element: <PrivateLayout><PrivateCommunityPage /></PrivateLayout>,
   },
   {
     path: "/community/create",

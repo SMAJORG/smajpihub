@@ -136,6 +136,8 @@ export type CommunityConnectionsResponse = {
 
 export const getCommunityFeed = async (params: { scope?: "all" | "following"; authorId?: string; page?: number } = {}) =>
   (await axiosClient.get<{ posts: CommunityPost[]; hasMore: boolean }>("/community/feed", { params })).data;
+export const transferGuestCommunitySaves = async () =>
+  (await axiosClient.post<{ transferred: number }>("/community/guest/saves/transfer")).data.transferred;
 export const getPublicProfile = async (uid: string) =>
   (await axiosClient.get<PublicProfileResponse>(`/community/profiles/${encodeURIComponent(uid)}`)).data;
 export const getCommunityConnections = async (uid: string, relation: CommunityConnectionRelation, page = 1) =>
@@ -181,6 +183,8 @@ export const repostCommunityPost = async (postId: string) =>
   (await axiosClient.post<{ post: CommunityPost }>(`/community/posts/${encodeURIComponent(postId)}/repost`)).data.post;
 export const reportCommunityPost = async (postId: string, reason: string) =>
   axiosClient.post(`/community/posts/${encodeURIComponent(postId)}/report`, { reason });
+export const reportCommunityComment = async (postId: string, commentId: string, reason: string) =>
+  axiosClient.post(`/community/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/report`, { reason });
 export const deleteCommunityPost = async (postId: string) =>
   axiosClient.delete(`/community/posts/${encodeURIComponent(postId)}`);
 export const updateCommunityPost = async (postId: string, content: string) =>
