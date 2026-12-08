@@ -125,6 +125,7 @@ public class MainActivity extends BridgeActivity {
     }
     @Override public void onResume() {
         super.onResume();
+        SeasonalIcons.sync(this);
         configureTransparentStatusBar();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
