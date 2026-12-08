@@ -578,6 +578,8 @@ export default function mountCommunityEndpoints(router: Router) {
       } catch { return []; }
     }) : [];
     const identity = await publicIdentity(req.app.locals, author);
+    const viewer = await resolveCurrentUser(req);
+    const interactionUserId = viewer?.uid || (req.session as any).guestCommunityId;
     return res.json({ post: {
       _id: String(post._id), authorId: String(post.authorId),
       author: { uid: identity.uid, username: identity.username, piUsername: identity.piUsername,
@@ -597,9 +599,9 @@ export default function mountCommunityEndpoints(router: Router) {
       ...(post.celebration ? { celebration: String(post.celebration).slice(0, 80) } : {}),
       ...(post.job ? { job: { id: String(post.job.id || "").slice(0, 128), title: String(post.job.title || "").slice(0, 120), company: String(post.job.company || "").slice(0, 120), location: String(post.job.location || "").slice(0, 120) } } : {}),
       ...(post.document ? { document: { name: String(post.document.name || "").slice(0, 120), url: String(post.document.url || "") } } : {}),
-      likedByMe: req.session?.guestCommunityId ? Boolean(await req.app.locals.communityLikeCollection.findOne({ postId: String(post._id), userId: req.session.guestCommunityId })) : false,
-      savedByMe: req.session?.guestCommunityId ? Boolean(await req.app.locals.communityPreferenceCollection.findOne({ userId: req.session.guestCommunityId, kind: "saved_post", targetId: String(post._id) })) : false,
-      canComment: (post.commentPolicy || "everyone") === "everyone",
+      likedByMe: interactionUserId ? Boolean(await req.app.locals.communityLikeCollection.findOne({ postId: String(post._id), userId: interactionUserId })) : false,
+      savedByMe: interactionUserId ? Boolean(await req.app.locals.communityPreferenceCollection.findOne({ userId: interactionUserId, kind: "saved_post", targetId: String(post._id) })) : false,
+      canComment: viewer?.uid === post.authorId || (post.commentPolicy || "everyone") === "everyone" || (Boolean(viewer) && (post.commentPolicy || "everyone") === "followers" && Boolean(await req.app.locals.communityFollowCollection.findOne({ followerId: viewer!.uid, followingId: post.authorId }))),
     } });
   });
   router.get("/posts/scheduled", async (req: Request, res: Response) => {
