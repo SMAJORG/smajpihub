@@ -974,7 +974,7 @@ export default function mountCommunityEndpoints(router: Router) {
     const content = String(req.body?.content || "").trim();
     if (!content || content.length > MAX_COMMENT_TEXT) return res.status(400).json({ error: "invalid_comment", message: "Comments must contain 1–1,000 characters." });
     const linkCount = (content.match(/https?:\/\/\S+/gi) || []).length;
-    if (linkCount > 2 || /(.)\\1{12,}/u.test(content)) {
+    if (linkCount > 2 || /(.)\1{12,}/u.test(content)) {
       return res.status(422).json({ error: "comment_moderation_rejected", message: "Please remove excessive links or repeated text before publishing." });
     }
     const requestedParentId = String(req.body?.parentId || "").trim();
