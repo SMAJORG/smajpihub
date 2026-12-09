@@ -1,3 +1,4 @@
+import { icons, effectiveIcon } from "../services/seasonalIcons";
 import { testnetA2UHandler, testnetA2UPreflightHandler, testnetDashboardHandler, testnetRecipientsHandler, testnetReconcileHandler } from "./testnetA2U";
 import { testnetAdminLogin, testnetAdminLogout } from "../services/testnetAdminAuth";
 import { parseSiteContent } from "../services/siteContent";
@@ -123,6 +124,19 @@ export default function mountAdminEndpoints(router: Router) {
   router.use(async (req, res, next) => { if (await requireAdmin(req, res)) next(); });
 
 
+  router.get("/seasonal-icons", async (req,res) => {
+    const config = await req.app.locals.siteContentCollection.findOne({_id:"seasonal-icons"});
+    return res.json({config:config || {icon:"christmas"}, active:effectiveIcon(config)});
+  });
+  router.put("/seasonal-icons", async (req,res) => {
+    const {icon,startAt,endAt} = req.body || {};
+    if (!icons.includes(icon) || (startAt && !Number.isFinite(Date.parse(startAt))) || (endAt && (!Number.isFinite(Date.parse(endAt)) || Date.parse(endAt) <= Math.max(Date.now(),startAt ? Date.parse(startAt) : 0)))) return res.status(400).json({message:"Invalid icon or schedule"});
+    const collection = req.app.locals.siteContentCollection;
+    const previous = effectiveIcon(await collection.findOne({_id:"seasonal-icons"}));
+    const config = {icon,startAt:startAt ? new Date(startAt).toISOString() : null,endAt:endAt ? new Date(endAt).toISOString() : null,previous,updatedAt:new Date(),updatedBy:String((await resolveCurrentUser(req))?._id || "")};
+    await collection.updateOne({_id:"seasonal-icons"},{$set:config},{upsert:true});
+    return res.json({config,active:effectiveIcon(config)});
+  });
   router.get("/site-content", async (req,res) => {
     if (!req.app.locals.siteContentCollection) return res.status(503).json({message:"Home content storage is starting."});
     const document=await req.app.locals.siteContentCollection.findOne({_id:"home"});

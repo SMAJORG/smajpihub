@@ -499,8 +499,12 @@ export default function mountMessageEndpoints(router: Router) {
       const hasImageData = imageDataPattern.test(attachmentDataUrl) && attachmentDataUrl.length <= MAX_MESSAGE_IMAGE_BYTES;
       if (!hasImageUrl && !hasImageData) return res.status(400).json({ error: "bad_request", message: "Photo must be a valid uploaded image." });
     }
-    if (messageType === "document" && (!documentDataPattern.test(attachmentDataUrl) || attachmentDataUrl.length > MAX_MESSAGE_DOCUMENT_BYTES)) {
-      return res.status(400).json({ error: "bad_request", message: "Document must be a valid file under 3.5MB." });
+    if (messageType === "document") {
+      const hasCloudinaryVideoUrl = attachmentMimeType.startsWith("video/") && /^https:\/\/res\.cloudinary\.com\/.+\/video\/upload\//i.test(attachmentUrl);
+      const hasDocumentData = documentDataPattern.test(attachmentDataUrl) && attachmentDataUrl.length <= MAX_MESSAGE_DOCUMENT_BYTES;
+      if (!hasCloudinaryVideoUrl && !hasDocumentData) {
+        return res.status(400).json({ error: "bad_request", message: "Document must be a valid file under 3.5MB." });
+      }
     }
     if (req.params.recipientId) {
       conversation = await directConversation(req, user, req.params.recipientId, false);
@@ -532,17 +536,46 @@ export default function mountMessageEndpoints(router: Router) {
       await req.app.locals.conversationCollection.updateOne({ _id: conversation._id, lastMessageId: { $exists: false } }, { $set: { lastMessage: previous.message, lastMessageId: previous._id.toString(), updatedAt: previous.createdAt }, $addToSet: { unreadBy: receiverId }, $pull: { deletedBy: receiverId } });
       return res.json({ message: serialize(previous), conversation: (await enrichConversations(req, user, [conversation]))[0] });
     }
+    const replyToMessageId = String(req.body?.replyToMessageId || "").trim();
+    let replyTo: Record<string, any> | undefined;
+    if (replyToMessageId) {
+      if (!ObjectId.isValid(replyToMessageId)) return res.status(400).json({ error: "bad_request", message: "Invalid reply message id" });
+      const targetMessage = await req.app.locals.messageCollection.findOne({
+        _id: new ObjectId(replyToMessageId),
+        conversationId: conversation._id.toString(),
+        hiddenFor: { $ne: user.uid },
+      });
+      if (!targetMessage) return res.status(404).json({ error: "not_found", message: "Reply target message not found" });
+      const fallbackReplyText =
+        targetMessage.messageType === "voice"
+          ? "Voice message"
+          : targetMessage.messageType === "image"
+            ? "Photo"
+            : targetMessage.messageType === "document"
+              ? String(targetMessage.attachmentName || "Document")
+              : "Message";
+      replyTo = {
+        messageId: targetMessage._id.toString(),
+        senderId: targetMessage.senderId,
+        senderName: targetMessage.senderName || "User",
+        message: targetMessage.deletedForEveryone
+          ? "This message was deleted."
+          : (String(targetMessage.message || "").trim() || fallbackReplyText).slice(0, 240),
+        messageType: targetMessage.messageType || "text",
+      };
+    }
     const document = {
       conversationId: req.params.id,
       ...(clientMessageId ? { clientMessageId } : {}),
       ...productContext,
+      ...(replyTo ? { replyTo } : {}),
       senderId: user.uid,
       senderName: user.displayName || user.username,
       message: displayMessage,
       messageType,
       ...(messageType === "voice" ? { audioDataUrl, audioMimeType, audioDurationSeconds } : {}),
       ...(messageType === "image" ? { attachmentUrl, ...(attachmentDataUrl ? { attachmentDataUrl } : {}), attachmentName, attachmentMimeType, attachmentSize } : {}),
-      ...(messageType === "document" ? { attachmentDataUrl, attachmentName, attachmentMimeType, attachmentSize } : {}),
+      ...(messageType === "document" ? { ...(attachmentUrl ? { attachmentUrl } : {}), ...(attachmentDataUrl ? { attachmentDataUrl } : {}), attachmentName, attachmentMimeType, attachmentSize } : {}),
       createdAt: new Date(),
     };
     let result;
@@ -626,6 +659,50 @@ export default function mountMessageEndpoints(router: Router) {
       }
     }
     return res.status(201).json({ message: serialize({ ...document, _id: result.insertedId }), conversation: (await enrichConversations(req, user, [{ ...conversation, lastMessage: document.message, lastMessageId: result.insertedId.toString(), updatedAt: document.createdAt }]))[0] });
+  });
+
+  router.patch("/:id/messages/:messageId", async (req, res) => {
+    if (!ObjectId.isValid(req.params.id) || !ObjectId.isValid(req.params.messageId)) return res.status(400).json({ error: "bad_request", message: "Invalid message id" });
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
+    const conversation = await req.app.locals.conversationCollection.findOne({ _id: new ObjectId(req.params.id), participants: user.uid });
+    if (!conversation) return res.status(404).json({ error: "not_found", message: "Conversation not found" });
+    const message = await req.app.locals.messageCollection.findOne({ _id: new ObjectId(req.params.messageId), conversationId: req.params.id });
+    if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
+    if (message.senderId !== user.uid) return res.status(403).json({ error: "forbidden", message: "Only the sender can edit this message." });
+    if (message.deletedForEveryone) return res.status(400).json({ error: "bad_request", message: "Deleted messages cannot be edited." });
+    if (message.messageType === "voice") return res.status(400).json({ error: "bad_request", message: "Voice messages cannot be edited." });
+    const nextText = String(req.body?.message || "").trim();
+    if (!nextText || nextText.length > 1000) return res.status(400).json({ error: "bad_request", message: "Message must be 1-1000 characters" });
+    const editedAt = new Date();
+    await req.app.locals.messageCollection.updateOne({ _id: message._id }, { $set: { message: nextText, editedAt } });
+    const isLatest = conversation.lastMessageId === req.params.messageId || conversation.lastMessage === message.message;
+    await req.app.locals.conversationCollection.updateOne(
+      { _id: conversation._id },
+      { $set: { ...(isLatest ? { lastMessage: nextText } : {}), messageUpdatedAt: editedAt } },
+    );
+    return res.status(200).json({ message: serialize({ ...message, message: nextText, editedAt }) });
+  });
+
+  router.post("/:id/messages/:messageId/reactions", async (req, res) => {
+    if (!ObjectId.isValid(req.params.id) || !ObjectId.isValid(req.params.messageId)) return res.status(400).json({ error: "bad_request", message: "Invalid message id" });
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
+    const conversation = await req.app.locals.conversationCollection.findOne({ _id: new ObjectId(req.params.id), participants: user.uid });
+    if (!conversation) return res.status(404).json({ error: "not_found", message: "Conversation not found" });
+    const message = await req.app.locals.messageCollection.findOne({ _id: new ObjectId(req.params.messageId), conversationId: req.params.id, hiddenFor: { $ne: user.uid } });
+    if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
+    if (message.deletedForEveryone) return res.status(400).json({ error: "bad_request", message: "Deleted messages cannot be reacted to." });
+    const emoji = String(req.body?.emoji || "").trim();
+    if (!emoji || emoji.length > 16) return res.status(400).json({ error: "bad_request", message: "Emoji must be 1-16 characters" });
+    const currentReactions: Array<{ emoji: string; userId: string }> = Array.isArray(message.reactions) ? message.reactions : [];
+    const hadSame = currentReactions.some((item) => item.userId === user.uid && item.emoji === emoji);
+    const nextReactions = currentReactions.filter((item) => item.userId !== user.uid);
+    if (!hadSame) nextReactions.push({ emoji, userId: user.uid });
+    const messageUpdatedAt = new Date();
+    await req.app.locals.messageCollection.updateOne({ _id: message._id }, { $set: { reactions: nextReactions } });
+    await req.app.locals.conversationCollection.updateOne({ _id: conversation._id }, { $set: { messageUpdatedAt } });
+    return res.status(200).json({ message: serialize({ ...message, reactions: nextReactions }) });
   });
 
   router.delete("/:id/messages/:messageId", async (req, res) => {

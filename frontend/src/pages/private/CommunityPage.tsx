@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import ChatOutlinedIcon from "@mui/icons-material/ChatOutlined";
@@ -13,7 +14,6 @@ import {
   getCommunityFeed,
   searchCommunityPeople,
   transferGuestCommunitySaves,
-  toggleCommunityFollow,
   type CommunityPersonSearchResult,
   type CommunityPost,
 } from "../../lib/communityApi";
@@ -46,7 +46,33 @@ const CommunityPage = () => {
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [peopleError, setPeopleError] = useState("");
   const [peopleSearchedQuery, setPeopleSearchedQuery] = useState("");
-  const [followBusyUid, setFollowBusyUid] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [removeRecent, setRemoveRecent] = useState<string | null>(null);
+  const historyKey = "smaj-community-search:" + (user?.uid || "guest");
+  const holdTimer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try { const value = JSON.parse(localStorage.getItem(historyKey) || "[]"); setRecent(Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []); } catch { setRecent([]); }
+  }, [historyKey]);
+  const updateRecent = (next: string[]) => {
+    setRecent(next);
+    try { localStorage.setItem(historyKey, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  };
+  const saveSearch = (value: string) => {
+    const term = value.trim();
+    if (term) updateRecent([term, ...recent.filter(item => item.toLowerCase() !== term.toLowerCase())].slice(0, 30));
+  };
+  const closeSearch = () => { setSearchOpen(false); setSearchText(""); setRemoveRecent(null); };
+  useEffect(() => {
+    if (!searchOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setSearchOpen(false); setSearchText(""); setRemoveRecent(null); } };
+    window.addEventListener("keydown", escape);
+    return () => { document.body.style.overflow = previous; window.removeEventListener("keydown", escape); window.clearTimeout(holdTimer.current); };
+  }, [searchOpen]);
   const [feeds, setFeeds] = useState<FeedSnapshots>(() => ({
     all: readCommunityFeedCache(user?.uid, "all")?.snapshot || (incomingPublishedPost
       ? { posts: [incomingPublishedPost], hasMore: false, page: 1, loaded: true }
@@ -302,27 +328,7 @@ const CommunityPage = () => {
     };
   }, [normalizedSearchQuery]);
 
-  const togglePersonFollow = async (person: CommunityPersonSearchResult) => {
-    if (followBusyUid || person.uid === user?.uid) return;
-    setFollowBusyUid(person.uid);
-    try {
-      const following = await toggleCommunityFollow(person.uid);
-      setPeopleResults(current => current.map(item => (item.uid === person.uid ? { ...item, following } : item)));
-    } catch {
-      showFeedback("Follow status could not be changed. Please try again.", "error");
-    } finally {
-      setFollowBusyUid(null);
-    }
-  };
-
-  const filteredPosts = useMemo(() => posts.filter(post => {
-    const search = normalizedSearchQuery.toLocaleLowerCase();
-    if (!search) return true;
-    const target = post.originalPost || post;
-    return `${target.content} ${target.author.displayName} ${target.author.username} ${target.author.piUsername}`
-      .toLocaleLowerCase()
-      .includes(search);
-  }), [posts, normalizedSearchQuery]);
+  const filteredPosts = posts;
   const videoItems = useMemo<CommunityVideoItem[]>(() => filteredPosts.flatMap(post => {
     const target = post.originalPost ? { ...post, ...post.originalPost } as CommunityPost : post;
     return target.media.filter(media => media.type === "video").map(media => ({
@@ -372,16 +378,9 @@ const CommunityPage = () => {
           >
             <UserAvatarFrame name={user?.displayName || user?.username || "Pi user"} image={user?.avatar} frame={user?.activeAvatarFrame} size={42} />
           </Link>
-          <label className="community-search">
-            <SearchOutlinedIcon aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search people and posts in community"
-              placeholder="Search people and posts"
-              value={searchText}
-              onChange={event => setSearchText(event.target.value)}
-            />
-          </label>
+          <button type="button" className="community-search community-search-launch" onClick={() => { setSearchText(""); setSearchOpen(true); }} aria-label="Open community search">
+            <SearchOutlinedIcon aria-hidden="true" /><span>Search community</span>
+          </button>
           {user?.uid ? <button
             className="community-header-action"
             type="button"
@@ -406,81 +405,13 @@ const CommunityPage = () => {
         </nav>
       </div>
       <section className="community-feed" aria-label="Community posts" aria-busy={loading}>
-        {normalizedSearchQuery ? (
-          <section className="community-people-results" aria-label="People matching your search">
-            <div className="community-people-head">
-              <h2>People</h2>
-              {peopleLoading
-                ? <span>Searching…</span>
-                : <span>{peopleResults.length} {peopleResults.length === 1 ? "person" : "people"}</span>}
-            </div>
-            {peopleError ? <p className="community-people-status" role="alert">{peopleError}</p> : null}
-            {!peopleError && peopleResults.length ? (
-              <div className="community-people-list">
-                {peopleResults.map(person => {
-                  const handle = person.piUsername || person.username || person.uid;
-                  const isSelf = person.uid === user?.uid;
-                  return (
-                    <article className="community-people-card" key={person.uid}>
-                      <Link className="community-people-identity" to={`/people/${encodeURIComponent(person.uid)}`}>
-                        <UserAvatarFrame
-                          name={person.displayName}
-                          image={person.avatar}
-                          frame={isSelf ? user?.activeAvatarFrame : person.activeAvatarFrame}
-                          size={44}
-                        />
-                        <div className="community-people-meta">
-                          <strong>
-                            <span>{person.displayName}</span>
-                            <TrustBadge userId={person.uid} />
-                          </strong>
-                          <small>@{handle}{person.country ? ` · ${person.country}` : ""}</small>
-                        </div>
-                      </Link>
-                      {user?.uid && !isSelf ? (
-                        <div className="community-people-actions">
-                          <button
-                            type="button"
-                            className={`community-people-follow${person.following ? " following" : ""}`}
-                            disabled={followBusyUid === person.uid}
-                            onClick={() => void togglePersonFollow(person)}
-                          >
-                            {person.following ? "Following" : "Follow"}
-                          </button>
-                          {user?.uid && person.allowContact !== false ? (
-                            <Link
-                              className="community-people-message"
-                              to={`/messages?${new URLSearchParams({
-                                recipient: person.uid,
-                                name: person.displayName,
-                                avatar: person.avatar || "",
-                              })}`}
-                            >
-                              Message
-                            </Link>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </article>
-                  );
-                })}
-              </div>
-            ) : !peopleLoading && !peopleError && peopleSearchedQuery === normalizedSearchQuery ? (
-              <p className="community-people-status">No registered people matched “{trimmedSearch}”.</p>
-            ) : null}
-          </section>
-        ) : null}
         {!activeFeed.loaded && !filteredPosts.length && !error ? <p className="community-feed-loading" role="status">Loading community posts…</p> : null}
         {!error && !filteredPosts.length && activeFeed.loaded ? (
-          normalizedSearchQuery && (peopleLoading || peopleResults.length > 0) ? (
-            peopleResults.length > 0 ? <p className="community-search-empty-posts">No community posts matched “{trimmedSearch}”.</p> : null
-          ) : (
-            <div className="private-state compact">
-              <h2>{trimmedSearch ? "No matching people or posts" : scope === "following" ? "No posts from people you follow" : "No community posts yet"}</h2>
-              <p>{trimmedSearch ? "Try another name, @username, or keyword." : scope === "following" ? "Follow people from Search or their public profiles to see their posts here." : "Be the first to share something with the community."}</p>
-              {scope === "following" && !trimmedSearch ? <Link to="/search">Search people</Link> : null}
-            </div>
-          )
+          <div className="private-state compact">
+            <h2>{scope === "following" ? "No posts from people you follow" : "No community posts yet"}</h2>
+            <p>{scope === "following" ? "Follow people from Search or their public profiles to see their posts here." : "Be the first to share something with the community."}</p>
+            {scope === "following" ? <Link to="/search">Search people</Link> : null}
+          </div>
         ) : null}
         {filteredPosts.map(post => <CommunityFeedPostCard
           key={post._id}
@@ -501,6 +432,31 @@ const CommunityPage = () => {
         onClose={closeVideo}
         onChange={refreshFeed}
       /> : null}
+      {searchOpen ? createPortal(
+        <section className="community-dedicated-search" role="dialog" aria-modal="true" aria-label="Community search">
+          <form className="community-dedicated-search-header" onSubmit={event => { event.preventDefault(); saveSearch(searchText); searchInput.current?.blur(); }}>
+            <label className="community-search">
+              <SearchOutlinedIcon aria-hidden="true" />
+              <input ref={searchInput} autoFocus type="text" inputMode="search" enterKeyHint="search" aria-label="Search people" placeholder="Search community" value={searchText} onChange={event => setSearchText(event.target.value)} />
+              {searchText ? <button type="button" aria-label="Clear search" onClick={() => { setSearchText(""); searchInput.current?.focus(); }}>×</button> : null}
+            </label>
+            <button type="button" onClick={closeSearch}>Cancel</button>
+          </form>
+          <div className="community-dedicated-search-body">
+            {!trimmedSearch ? <>
+              <div className="community-dedicated-recent-head"><h2>Recent</h2>{recent.length ? <button type="button" aria-label="Clear recent searches" onClick={() => setRemoveRecent("")}>×</button> : null}</div>
+              {recent.map(term => <button key={term} type="button" className="community-dedicated-recent" onPointerDown={() => { held.current = false; holdTimer.current = window.setTimeout(() => { held.current = true; setRemoveRecent(term); }, 550); }} onPointerUp={() => window.clearTimeout(holdTimer.current)} onPointerCancel={() => window.clearTimeout(holdTimer.current)} onPointerLeave={() => window.clearTimeout(holdTimer.current)} onContextMenu={event => { event.preventDefault(); window.clearTimeout(holdTimer.current); held.current = true; setRemoveRecent(term); }} onClick={() => { if (held.current) { held.current = false; return; } setSearchText(term); saveSearch(term); }}><span>{term}</span><span aria-hidden="true">↖</span></button>)}
+              {!recent.length ? <p className="community-people-status">No recent searches</p> : null}
+            </> : <>
+              {peopleLoading || peopleSearchedQuery !== normalizedSearchQuery ? <p className="community-people-status" role="status">Searching…</p> : peopleError ? <p className="community-people-status" role="alert">{peopleError}</p> : peopleResults.length ? peopleResults.map(person => <div key={person.uid} className="community-dedicated-result"><Link className="community-dedicated-person community-people-identity" to={`/people/${encodeURIComponent(person.uid)}`} onClick={() => { saveSearch(searchText); closeSearch(); }}>
+                <UserAvatarFrame name={person.displayName} image={person.avatar} frame={person.uid === user?.uid ? user?.activeAvatarFrame : person.activeAvatarFrame} size={44} />
+                <div className="community-people-meta"><strong><span title={person.displayName}>{person.displayName}</span><TrustBadge userId={person.uid} /></strong><small>@{person.piUsername || person.username || person.uid}</small></div>
+              </Link>{person.uid !== user?.uid ? <Link className="community-dedicated-message" aria-label={`Message ${person.displayName}`} to={`/messages?${new URLSearchParams({ recipient: person.uid, name: person.displayName, avatar: person.avatar || "" })}`} onClick={() => { saveSearch(searchText); closeSearch(); }}><ChatOutlinedIcon /></Link> : null}</div>) : <p className="community-people-status">No matching people</p>}
+            </>}
+          </div>
+          {removeRecent !== null ? <div className="community-dedicated-sheet-backdrop" onClick={() => setRemoveRecent(null)}><div className="community-dedicated-sheet" role="dialog" aria-label="Remove recent search" onClick={event => event.stopPropagation()}><strong>{removeRecent || "Clear all recent searches?"}</strong><button type="button" onClick={() => { updateRecent(removeRecent ? recent.filter(term => term !== removeRecent) : []); setRemoveRecent(null); }}>{removeRecent ? "Remove from recent searches" : "Clear all"}</button><button type="button" onClick={() => setRemoveRecent(null)}>Cancel</button></div></div> : null}
+        </section>, document.body
+      ) : null}
     </main>
   );
 };

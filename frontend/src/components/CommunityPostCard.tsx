@@ -217,7 +217,7 @@ export default function CommunityPostCard({ post, viewerId, viewerAvatarFrame, o
           />
         </Link>
         <div>
-          <Link to={`/people/${encodeURIComponent(author.uid)}`} className="community-post-author-name">{author.displayName}<TrustBadge userId={author.uid} /></Link>
+          <Link to={`/people/${encodeURIComponent(author.uid)}`} className="community-post-author-name"><span className="community-post-author-name-text">{author.displayName}</span><TrustBadge userId={author.uid} /></Link>
           <span>@{author.piUsername || author.username} · {when(content.createdAt || post.createdAt)}</span>
         </div>
         {viewerId === post.authorId ? <button type="button" className="community-post-delete" disabled={busy} onClick={() => void removePost()} aria-label="Delete post">Delete</button>

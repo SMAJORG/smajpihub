@@ -29,9 +29,9 @@ const isHttpsUrl = (value: string) => /^https:\/\/[^\s]+$/i.test(value);
 const isBase64Pdf = (value: unknown): value is string =>
   typeof value === "string" && /^data:application\/pdf;base64,/i.test(value);
 
-const fetchUpload = async (url: string, body: URLSearchParams) => {
+const fetchUpload = async (url: string, body: URLSearchParams, timeoutMs = 110_000) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 110_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { method: "POST", body, signal: controller.signal });
   } catch (error) {
@@ -112,7 +112,7 @@ export const uploadVideoToCloudinary = async (video: string, purpose = "communit
   params.set("upload_preset", env.cloudinary_upload_preset);
   params.set("filename_override", sanitizeAssetName(originalName, purpose));
   params.set("folder", `${env.cloudinary_folder}/${safePurpose(purpose)}`);
-  const response = await fetchUpload(`https://api.cloudinary.com/v1_1/${env.cloudinary_cloud_name}/video/upload`, params);
+  const response = await fetchUpload(`https://api.cloudinary.com/v1_1/${env.cloudinary_cloud_name}/video/upload`, params, 300_000);
   if (!response.ok) throw Object.assign(new Error(`Media storage rejected the video upload (HTTP ${response.status}).`), { statusCode: 502 });
   const data = (await response.json()) as CloudinaryResponse;
   if (!data.secure_url || !data.secure_url.startsWith("https://res.cloudinary.com/")) {

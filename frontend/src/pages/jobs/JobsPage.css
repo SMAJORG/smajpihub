@@ -98,11 +98,14 @@
 }
 .jobs-preference-chips button {
   padding: 9px 12px;
-  border: 1px solid #d9e3de;
+  border: 1px solid var(--smaj-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--smaj-card);
+  color: var(--smaj-text);
+  font: inherit;
   font-weight: 750;
   white-space: nowrap;
+  cursor: pointer;
 }
 .jobs-recommendation-note {
   margin-top: 14px;
@@ -152,7 +155,8 @@
   width: 100%;
   border: 0;
   outline: 0;
-  background: #fff !important;
+  color: inherit;
+  background: transparent;
   -webkit-appearance: none;
   font: inherit;
 }
@@ -5358,3 +5362,306 @@
 }
 
 .jobs-brand{display:inline-flex;align-items:center;gap:8px}.jobs-brand img{width:36px;height:36px;display:block;object-fit:contain}.jobs-brand span{color:var(--ink);font-size:21px;vertical-align:initial}@media(max-width:700px){.jobs-brand img{width:32px;height:32px}.jobs-brand span{font-size:18px}}
+
+/* Consistent dark and light theme support across SMAJ Jobs */
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page {
+  --ink: var(--smaj-text);
+  --muted: var(--smaj-text-secondary);
+  --green: var(--smaj-primary);
+  color: var(--smaj-text);
+  background: var(--smaj-bg);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-home-dashboard,
+  .jobs-employer-home,
+  .jobs-my-jobs-page,
+  .jobs-profile-overview,
+  .jobs-messages-page,
+  .jobs-directory
+) {
+  background: var(--smaj-bg);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-header,
+  .jobs-header > nav,
+  .jobs-mobile-nav,
+  .jobs-search-sheet,
+  .jobs-preference-sheet,
+  .jobs-quick-search,
+  .jobs-preferences,
+  .jobs-role-onboarding,
+  .jobs-role-onboarding button,
+  .jobs-hub-link,
+  .jobs-menu-button,
+  .jobs-notification,
+  .jobs-header-search,
+  .jobs-workspace-switch,
+  .jobs-hero form,
+  .jobs-multi-select,
+  .job-card,
+  .job-card > button,
+  .jobs-categories > div > a,
+  .jobs-results-layout > aside,
+  .jobs-results-layout aside button,
+  .jobs-company-search,
+  .company-grid > a,
+  .workspace-empty,
+  .job-detail-actions button + button,
+  .jobs-settings-page,
+  .jobs-settings-page > nav a,
+  .jobs-settings-page > nav button,
+  .jobs-employer-suggestions > button,
+  .jobs-employer-contact-form,
+  .jobs-employer-contact-form footer,
+  .jobs-employer-title-form,
+  .jobs-employer-title-form footer,
+  .jobs-employer-title-form footer button,
+  .jobs-title-suggestions,
+  .jobs-title-suggestions button,
+  .jobs-employer-location-form,
+  .jobs-employer-location-form footer,
+  .jobs-employer-location-form footer button,
+  .jobs-location-type-options > button.active,
+  .jobs-employer-step-form,
+  .jobs-employer-step-form footer,
+  .jobs-employer-step-form footer button,
+  .jobs-post-option-stack > button.active,
+  .jobs-hires-control button,
+  .jobs-pill-row button.active,
+  .jobs-rate-select,
+  .jobs-sponsor-plans > button,
+  .job-form footer button,
+  .jobs-avatar-confirm-sheet,
+  .jobs-avatar-confirm-sheet > div a,
+  .job-application-profile,
+  .jobs-application-list article,
+  .jobs-activity-page,
+  .jobs-activity-periods button,
+  .jobs-cv-document,
+  .jobs-cv-menu > div,
+  .jobs-messages-heading > button,
+  .jobs-message-filter-menu,
+  .jobs-message-list > button,
+  .jobs-chat-panel,
+  .jobs-chat-thread article,
+  .jobs-candidate-card,
+  .jobs-candidate-profile-back,
+  .jobs-candidate-profile-page > header,
+  .jobs-candidate-toolbar,
+  .jobs-candidate-filter,
+  .jobs-candidate-filter-row select,
+  .jobs-payments-page,
+  .jobs-payments-summary article,
+  .jobs-payment-card,
+  .jobs-billing-plans > article,
+  .jobs-company-workspace,
+  .jobs-company-register-form,
+  .jobs-company-toolbar label,
+  .jobs-company-manage-card,
+  .jobs-company-empty-state,
+  .jobs-salary-record,
+  .jobs-company-directory-tools > button,
+  .jobs-my-jobs-header,
+  .jobs-my-jobs-header a,
+  .jobs-my-job-card,
+  .jobs-update-status-button,
+  .jobs-application-update-card button,
+  .jobs-bottom-sheet,
+  .jobs-profile-summary-card,
+  .jobs-profile-card-grid article,
+  .jobs-profile-editor,
+  .jobs-profile-editor header > button,
+  .jobs-profile-pending-card button,
+  .jobs-chat-compose
+) {
+  background: var(--smaj-card);
+  color: var(--smaj-text);
+  border-color: var(--smaj-border);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page .jobs-quick-search label + label {
+  border-left-color: var(--smaj-border);
+  border-top-color: var(--smaj-border);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-recommendation-note,
+  .jobs-visible-details,
+  .job-skills span,
+  .jobs-location-type-options > button,
+  .jobs-post-option-stack > button,
+  .jobs-pill-row button,
+  .jobs-description-help,
+  .job-add-company,
+  .job-application-form,
+  .jobs-trust-section,
+  .jobs-chat-thread,
+  .jobs-cv-preview,
+  .jobs-candidate-card-skills span,
+  .jobs-candidate-profile-skills span,
+  .jobs-candidate-profile-experience article,
+  .jobs-candidate-toolbar > label,
+  .jobs-candidate-interviews > p,
+  .jobs-candidate-interviews li,
+  .jobs-schedule-interview,
+  .jobs-earning-card.hired,
+  .jobs-earning-card.pending,
+  .jobs-verification-panel-head > button,
+  .jobs-offer-panel,
+  .jobs-my-jobs-header a b,
+  .jobs-application-update-card,
+  .jobs-withdraw-sheet div
+) {
+  background: var(--smaj-input);
+  color: var(--smaj-text);
+  border-color: var(--smaj-border);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-quick-search input,
+  .jobs-hero input,
+  .jobs-header-search input,
+  .jobs-search-sheet > header input,
+  .jobs-multi-select-entry input,
+  .jobs-preference-sheet input,
+  .jobs-preference-sheet select,
+  .jobs-block-employers input,
+  .jobs-employer-search-card input,
+  .jobs-employer-contact-form select,
+  .jobs-title-suggest-wrap input,
+  .jobs-sponsor-step select,
+  .job-form textarea,
+  .jobs-profile-editor textarea,
+  .jobs-cv-menu select,
+  .jobs-cv-visibility select,
+  .jobs-company-toolbar select,
+  .jobs-schedule-interview input,
+  .jobs-company-search input,
+  .jobs-chat-compose input,
+  .jobs-profile-editor input,
+  .jobs-profile-editor select
+) {
+  background: var(--smaj-input);
+  color: var(--smaj-text);
+  border-color: var(--smaj-border);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page .jobs-quick-search input {
+  background: transparent;
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-quick-search input,
+  .jobs-hero input,
+  .jobs-header-search input,
+  .jobs-search-sheet > header input
+)::placeholder {
+  color: var(--smaj-text-secondary);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-section h2,
+  .jobs-recommended h2,
+  .jobs-preferences h2,
+  .jobs-brand span,
+  .jobs-header nav a.active,
+  .jobs-categories > div > a b,
+  .jobs-settings-page > header h1,
+  .jobs-results-layout aside b,
+  .jobs-my-jobs-header a b,
+  .jobs-my-jobs-list > h2,
+  .jobs-my-job-card h2,
+  .jobs-my-job-card p,
+  .jobs-my-job-menu,
+  .jobs-my-jobs-empty h2,
+  .jobs-bottom-sheet header h2,
+  .jobs-bottom-sheet > button,
+  .jobs-application-update-card button:first-child,
+  .jobs-profile-summary-card h2,
+  .jobs-profile-card-grid h3,
+  .jobs-profile-editor header h1,
+  .jobs-activity-total b,
+  .jobs-message-filter-menu button
+) {
+  color: var(--smaj-text);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-mobile-nav a,
+  .jobs-header nav a,
+  .jobs-workspace-switch button,
+  .jobs-role-onboarding button span,
+  .job-card-top span,
+  .jobs-categories small,
+  .jobs-quick-search svg,
+  .jobs-settings-page small,
+  .jobs-results-layout aside button,
+  .jobs-my-job-card small,
+  .jobs-my-jobs-empty p,
+  .jobs-page-heading > p,
+  .jobs-profile-intro,
+  .jobs-profile-intro p,
+  .jobs-profile-completion,
+  .jobs-profile-card-grid p,
+  .jobs-profile-editor header p,
+  .jobs-profile-editor label,
+  .jobs-activity-total,
+  .jobs-activity-page > footer,
+  .jobs-cv-preview > span,
+  .jobs-message-list small,
+  .jobs-chat-panel header small,
+  .jobs-chat-start,
+  .jobs-message-loading
+) {
+  color: var(--smaj-text-secondary);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-mobile-nav a.active,
+  .jobs-section > header > a,
+  .jobs-categories > div > a > span,
+  .jobs-kicker,
+  .jobs-update-status-button,
+  .jobs-my-jobs-empty button,
+  .jobs-withdraw-sheet > button:not(.danger),
+  .jobs-profile-card-grid article > a,
+  .jobs-profile-card-grid article > button,
+  .jobs-cv-menu summary,
+  .jobs-profile-pending-card button
+) {
+  color: var(--smaj-primary);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-my-jobs-header a.active,
+  .jobs-my-jobs-empty a,
+  .jobs-chat-thread article.mine,
+  .jobs-chat-compose button
+) {
+  background: var(--smaj-primary);
+  border-color: var(--smaj-primary);
+  color: #fff; /* theme-color-exception: white text on primary action/active tab */
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-mobile-nav a.active svg,
+  .jobs-results-layout aside button.active,
+  .jobs-message-filter-menu button.active,
+  .jobs-multi-select-chips button,
+  .jobs-company-status,
+  .jobs-company-manage-card footer a
+) {
+  background: var(--primary-soft);
+  color: var(--smaj-primary);
+}
+
+:is(:root[data-theme="dark"], html[data-private-theme="dark"]) .jobs-page :is(
+  .jobs-salary-actions button.secondary,
+  .jobs-payment-actions button.secondary
+) {
+  background: var(--smaj-card);
+  color: var(--smaj-primary);
+  border-color: var(--smaj-primary);
+}

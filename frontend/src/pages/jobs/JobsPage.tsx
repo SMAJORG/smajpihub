@@ -1424,8 +1424,16 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       } else {
         const data = new FormData(form);
         const name = String(data.get("companyName") || "").trim();
+        const rawWebsite = String(data.get("companyWebsite") || "").trim();
+        const website = rawWebsite && !/^https?:\/\//i.test(rawWebsite) ? `https://${rawWebsite}` : rawWebsite;
         await enrollEmployer();
-        const company = await createJobCompany({ name, field: "Other", website: String(data.get("companyWebsite") || "") });
+        const company = await createJobCompany({
+          name,
+          field: "Other",
+          website,
+          location: user?.country || "Global",
+          description: `${name} hiring on SMAJ PI HUB Jobs.`,
+        });
         setEmployerCompanies(current => [...current, company]);
         setCompanies(current => [...current, company]);
         setPostCompanyId(company.id);
@@ -3522,7 +3530,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 </label>
                 <label>
                   Company website (optional)
-                  <input name="companyWebsite" type="url" placeholder="https://www.example.com" value={postContactDraft.companyWebsite} onChange={event => setPostContactDraft(current => ({ ...current, companyWebsite: event.target.value }))} />
+                  <input name="companyWebsite" type="text" inputMode="url" placeholder="https://www.example.com" value={postContactDraft.companyWebsite} onChange={event => setPostContactDraft(current => ({ ...current, companyWebsite: event.target.value }))} />
                 </label>
                 <label>
                   First name *
@@ -3577,6 +3585,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                     provided. Your agreement to this is not required to obtain any product or service.
                   </span>
                 </label>
+                {actionMessage ? <p className="jobs-status error" role="alert">{actionMessage}</p> : null}
                 <footer>
                   <button type="submit" disabled={!isStepValid || contactSubmitting} aria-busy={contactSubmitting}>
                     {contactSubmitting ? "Saving…" : <>Continue <ArrowForwardRoundedIcon /></>}

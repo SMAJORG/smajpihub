@@ -117,7 +117,10 @@ const Header = () => {
   const selectTheme = (theme: "light" | "dark") => {
     setMobileThemeMode(theme);
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.privateTheme = theme;
     window.localStorage.setItem("smaj_public_theme", theme);
+    window.localStorage.setItem("smaj_private_theme_mode", theme);
+    window.dispatchEvent(new CustomEvent("smaj:theme-change", { detail: theme }));
   };
   const language = (i18n.language || i18n.resolvedLanguage || "en").split("-")[0].toLowerCase();
   const selectLanguage = (nextLanguage: string) => {
@@ -126,7 +129,16 @@ const Header = () => {
   };
   useEffect(() => {
     document.documentElement.dataset.theme = mobileThemeMode;
+    document.documentElement.dataset.privateTheme = mobileThemeMode;
   }, [mobileThemeMode]);
+  useEffect(() => {
+    const onThemeChange = (event: Event) => {
+      const theme = (event as CustomEvent<"light" | "dark">).detail;
+      if (theme === "light" || theme === "dark") setMobileThemeMode(theme);
+    };
+    window.addEventListener("smaj:theme-change", onThemeChange);
+    return () => window.removeEventListener("smaj:theme-change", onThemeChange);
+  }, []);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setIsMobileMenuOpen(false);

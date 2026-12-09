@@ -147,10 +147,12 @@ const PrivateLayout = ({ children, fullScreen }: PrivateLayoutProps) => {
   const unreadCountRequest = useRef(0);
   const [streamDownloadCount, setStreamDownloadCount] = useState(0);
   const [communityChromeHidden, setCommunityChromeHidden] = useState(false);
-  const [communityHeaderHidden, setCommunityHeaderHidden] = useState(false);
   const [communityVideoViewerOpen, setCommunityVideoViewerOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<"light" | "dark">(() => window.localStorage.getItem("smaj_private_theme_mode") === "dark" ? "dark" : "light");
+  const [themeMode, setThemeMode] = useState<"light" | "dark">(() => {
+    const saved = window.localStorage.getItem("smaj_private_theme_mode") || window.localStorage.getItem("smaj_public_theme");
+    return saved === "dark" ? "dark" : "light";
+  });
   const [showSignOut, setShowSignOut] = useState(false);
   const [headerSearch, setHeaderSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -383,184 +385,44 @@ const PrivateLayout = ({ children, fullScreen }: PrivateLayoutProps) => {
       return;
     }
     if (communityVideoViewerOpen) return;
-
     const feed = document.querySelector<HTMLElement>(".community-private-shell .community-feed");
-    if (!feed) return;
-    const rootScroller = document.scrollingElement as HTMLElement | null;
-    if (!rootScroller) return;
-    const canScrollVertically = (element: HTMLElement) => {
-      const overflowY = window.getComputedStyle(element).overflowY;
-      if (overflowY !== "auto" && overflowY !== "scroll") return false;
-      return element.scrollHeight > element.clientHeight + 2;
-    };
-    let scroller = rootScroller;
-    for (let element = feed.parentElement; element; element = element.parentElement) {
-      if (canScrollVertically(element)) {
-        scroller = element;
-        break;
-      }
+    const root = document.scrollingElement as HTMLElement | null;
+    if (!feed || !root) return;
+    let scroller: HTMLElement = root;
+    for (let node = feed.parentElement; node && node !== root; node = node.parentElement) {
+      if (/^(auto|scroll)$/.test(window.getComputedStyle(node).overflowY)) { scroller = node; break; }
     }
-    const isRootScroller = scroller === rootScroller;
-    const getScrollPosition = () => isRootScroller ? window.scrollY || rootScroller.scrollTop : scroller.scrollTop;
-    const canScrollFeed = () => Boolean(feed.querySelector(".community-feed-post"))
-      && scroller.scrollHeight > scroller.clientHeight + 2;
-
-    setCommunityChromeHidden(false);
-    let animationFrame = 0;
-    let previousPosition = getScrollPosition();
-    let accumulatedDelta = 0;
-    let previousDirection = 0;
-    const updateChrome = () => {
-      animationFrame = 0;
-      const position = getScrollPosition();
-      const delta = position - previousPosition;
-      previousPosition = position;
-      if (!canScrollFeed() || position <= 8) {
-        setCommunityChromeHidden(false);
-        accumulatedDelta = 0;
-        previousDirection = 0;
-        return;
-      }
-      if (!delta) return;
-      const direction = delta > 0 ? 1 : -1;
-      if (direction < 0) {
-        setCommunityChromeHidden(false);
-        accumulatedDelta = 0;
-        previousDirection = direction;
-        return;
-      }
-      if (direction !== previousDirection) {
-        previousDirection = direction;
-        accumulatedDelta = delta;
-      } else {
-        accumulatedDelta += delta;
-      }
-      if (accumulatedDelta >= 10) {
-        setCommunityChromeHidden(true);
-        accumulatedDelta = 0;
-      }
+    const read = (node: HTMLElement) => Math.max(0, Math.min(node.scrollTop, Math.max(0, node.scrollHeight - node.clientHeight)));
+    let previous = read(scroller);
+    let distance = 0;
+    let direction = 0;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const position = read(scroller);
+      const delta = position - previous;
+      previous = position;
+      if (position <= 2) { setCommunityChromeHidden(false); distance = 0; direction = 0; return; }
+      if (Math.abs(delta) < 0.5) return;
+      const nextDirection = Math.sign(delta);
+      if (nextDirection !== direction) { direction = nextDirection; distance = 0; }
+      distance += Math.abs(delta);
+      if (distance >= 8) { setCommunityChromeHidden(direction > 0); distance = 0; }
     };
-    const scheduleUpdate = () => {
-      if (!animationFrame) animationFrame = window.requestAnimationFrame(updateChrome);
-    };
-    const resetPosition = () => {
-      previousPosition = getScrollPosition();
-      accumulatedDelta = 0;
-      previousDirection = 0;
-      if (!canScrollFeed()) setCommunityChromeHidden(false);
-    };
-    const resetAfterFeedChange = resetPosition;
-
-    const onScroll = () => scheduleUpdate();
-    const onResize = () => {
-      if (animationFrame) window.cancelAnimationFrame(animationFrame);
-      animationFrame = 0;
-      resetPosition();
-    };
-    const scrollTarget: Window | HTMLElement = isRootScroller ? window : scroller;
-    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
-    const mutationObserver = new MutationObserver(resetAfterFeedChange);
-    mutationObserver.observe(feed, { childList: true, subtree: true });
-    scheduleUpdate();
-
-    return () => {
-      scrollTarget.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      mutationObserver.disconnect();
-      if (animationFrame) window.cancelAnimationFrame(animationFrame);
-    };
-  }, [isCommunityFeed, communityVideoViewerOpen]);
-
-  useEffect(() => {
-    if (!isCommunityFeed || communityVideoViewerOpen) {
-      setCommunityHeaderHidden(false);
-      return;
-    }
-
-    const feed = document.querySelector<HTMLElement>(".community-private-shell .community-feed");
-    const rootScroller = document.scrollingElement as HTMLElement | null;
-    if (!feed || !rootScroller) return;
-
-    const canScrollVertically = (element: HTMLElement) => {
-      const overflowY = window.getComputedStyle(element).overflowY;
-      return (overflowY === "auto" || overflowY === "scroll")
-        && element.scrollHeight > element.clientHeight + 2;
-    };
-    const findScrollContainer = () => {
-      for (let element: HTMLElement | null = feed; element && element !== rootScroller; element = element.parentElement) {
-        if (canScrollVertically(element)) return element;
-      }
-      return rootScroller;
-    };
-
-    let scroller = findScrollContainer();
-    const isRootScroller = () => scroller === rootScroller;
-    const getScrollPosition = () => isRootScroller()
-      ? window.scrollY || rootScroller.scrollTop
-      : scroller.scrollTop;
-    let previousPosition = getScrollPosition();
-    let accumulatedDownwardDelta = 0;
-    let animationFrame = 0;
-
-    if (previousPosition <= 8) setCommunityHeaderHidden(false);
-
-    const updateHeader = () => {
-      animationFrame = 0;
-      const position = getScrollPosition();
-      const delta = position - previousPosition;
-      previousPosition = position;
-
-      if (position <= 8) {
-        setCommunityHeaderHidden(false);
-        accumulatedDownwardDelta = 0;
-        return;
-      }
-      if (delta < 0) {
-        setCommunityHeaderHidden(false);
-        accumulatedDownwardDelta = 0;
-      } else if (delta > 0) {
-        accumulatedDownwardDelta += delta;
-        if (accumulatedDownwardDelta >= 12) {
-          setCommunityHeaderHidden(true);
-          accumulatedDownwardDelta = 0;
-        }
-      }
-    };
-    const scheduleUpdate = () => {
-      if (!animationFrame) animationFrame = window.requestAnimationFrame(updateHeader);
-    };
-    const selectScrollContainer = (event: Event) => {
+    const onScroll = (event: Event) => {
       const target = event.target;
-      if (target instanceof HTMLElement) {
-        if (target !== feed && !target.contains(feed)) return;
-        scroller = canScrollVertically(target) ? target : findScrollContainer();
-      } else {
-        scroller = findScrollContainer();
-      }
-      scheduleUpdate();
+      const node = target instanceof HTMLElement ? target : root;
+      if (!node.contains(feed) && node !== feed) return;
+      if (node !== scroller) { scroller = node; previous = read(node); distance = 0; direction = 0; }
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
-    const resetScrollBaseline = () => {
-      scroller = findScrollContainer();
-      previousPosition = getScrollPosition();
-      accumulatedDownwardDelta = 0;
-      if (previousPosition <= 8) setCommunityHeaderHidden(false);
-    };
-    const onResize = () => {
-      resetScrollBaseline();
-    };
-    const mutationObserver = new MutationObserver(resetScrollBaseline);
-
-    document.addEventListener("scroll", selectScrollContainer, { capture: true, passive: true });
-    window.addEventListener("scroll", selectScrollContainer, { passive: true });
+    const onResize = () => { previous = read(scroller); distance = 0; direction = 0; };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("resize", onResize, { passive: true });
-    mutationObserver.observe(feed, { childList: true, subtree: true });
     return () => {
-      document.removeEventListener("scroll", selectScrollContainer, true);
-      window.removeEventListener("scroll", selectScrollContainer);
+      document.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
-      mutationObserver.disconnect();
-      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      if (frame) window.cancelAnimationFrame(frame);
     };
   }, [isCommunityFeed, communityVideoViewerOpen]);
 
@@ -585,7 +447,7 @@ const PrivateLayout = ({ children, fullScreen }: PrivateLayoutProps) => {
   }, [isStreamShell]);
 
   return (
-    <div className={`private-shell ${isStoreShell ? "store-private-shell" : ""} ${isStreamShell ? "stream-private-shell" : ""} ${isStreamImmersive ? "stream-title-immersive-shell" : ""} ${location.pathname === "/dashboard" ? "mobile-home-shell" : ""} ${isDashboardDiscovery ? "mobile-discovery-shell" : ""} ${location.pathname === "/categories" ? "mobile-category-shell" : ""} ${isHeaderHiddenPage ? "hide-mobile-header" : ""} ${isCommunityFeed ? `community-private-shell${communityChromeHidden ? " community-chrome-hidden" : ""}${communityHeaderHidden ? " community-header-hidden" : ""}${communityVideoViewerOpen ? " community-video-open" : ""}` : ""} ${fullScreen ? "full-screen-page" : ""}`}>
+    <div className={`private-shell ${isStoreShell ? "store-private-shell" : ""} ${isStreamShell ? "stream-private-shell" : ""} ${isStreamImmersive ? "stream-title-immersive-shell" : ""} ${location.pathname === "/dashboard" ? "mobile-home-shell" : ""} ${isDashboardDiscovery ? "mobile-discovery-shell" : ""} ${location.pathname === "/categories" ? "mobile-category-shell" : ""} ${isHeaderHiddenPage ? "hide-mobile-header" : ""} ${isCommunityFeed ? `community-private-shell${communityChromeHidden ? " community-chrome-hidden" : ""}${communityVideoViewerOpen ? " community-video-open" : ""}` : ""} ${fullScreen ? "full-screen-page" : ""}`}>
       <ServiceLaunchGate />
       {fullScreen ? null : (
         <header className="private-header">

@@ -60,8 +60,9 @@ export default function mountUploadEndpoints(router: Router) {
       const user = await resolveCurrentUser(req);
       if (!user) return res.status(401).json({ error: "authentication_required" });
       const video = String(req.body?.video || req.body?.dataUrl || "");
+      const purpose = safePurpose(req.body?.purpose || "community-post");
       const name = String(req.body?.name || "community-video").slice(0, 120);
-      const upload = await uploadVideoToCloudinary(video, "community-post", name);
+      const upload = await uploadVideoToCloudinary(video, purpose, name);
       return res.status(201).json(upload);
     } catch (err: any) {
       if ([400, 413, 502, 503, 504].includes(err?.statusCode)) return res.status(err.statusCode).json({ error: "video_upload_failed", message: err.message });

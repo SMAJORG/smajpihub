@@ -13,6 +13,7 @@ import VolumeOffOutlinedIcon from "@mui/icons-material/VolumeOffOutlined";
 import VolumeUpOutlinedIcon from "@mui/icons-material/VolumeUpOutlined";
 import CommunityCaptionTrack from "./CommunityCaptionTrack";
 import UserAvatarFrame from "./UserAvatarFrame";
+import TrustBadge from "./TrustBadge";
 import CommunityShareFallback from "./CommunityShareFallback";
 import { communityPostUrl, openCommunityNativeShare } from "./communityNativeShare";
 import {
@@ -313,8 +314,11 @@ export default function CommunityVideoViewer({ items, index, viewerId, returnLab
         <Link to={`/people/${encodeURIComponent(current.author.uid)}`} onClick={closeViewer}>
           <UserAvatarFrame name={current.author.displayName} image={current.author.avatar} frame={current.author.activeAvatarFrame} size={44} />
         </Link>
-        <span>
-          <Link to={`/people/${encodeURIComponent(current.author.uid)}`} onClick={closeViewer}>{current.author.displayName}</Link>
+        <span className="community-video-viewer-author-details">
+          <span className="community-video-viewer-author-name-row">
+            <Link className="community-video-viewer-author-name" to={`/people/${encodeURIComponent(current.author.uid)}`} onClick={closeViewer}>{current.author.displayName}</Link>
+            <TrustBadge userId={current.author.uid} />
+          </span>
           {current.author.headline ? <small>{current.author.headline}</small> : null}
         </span>
       </div>

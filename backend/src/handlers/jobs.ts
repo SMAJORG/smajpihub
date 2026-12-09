@@ -533,10 +533,10 @@ export default function mountJobsEndpoints(router: Router) {
     const field = String(req.body?.field || "").trim().slice(0, 100);
     const location = String(req.body?.location || "").trim().slice(0, 160);
     const description = String(req.body?.description || "").trim().slice(0, 1200);
-    if (name.length < 2 || !field || !location || !description)
+    if (name.length < 2 || !field)
       return res.status(400).json({
         error: "invalid_company",
-        message: "Company name, industry, location, and company description are required.",
+        message: "Company name and industry are required.",
       });
     const requestId = String(req.body?.requestId || "").trim().slice(0, 80);
     const ownerId = userId(user);
