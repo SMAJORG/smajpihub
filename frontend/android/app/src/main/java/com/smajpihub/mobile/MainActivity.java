@@ -97,12 +97,15 @@ public class MainActivity extends BridgeActivity {
         View web = bridge.getWebView();
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(web, (view, insets) -> {
             int top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
+            int imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
             android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
             if (params instanceof android.view.ViewGroup.MarginLayoutParams) {
                 android.view.ViewGroup.MarginLayoutParams margins = (android.view.ViewGroup.MarginLayoutParams) params;
-                int desired = top > 0 ? top + dp(4) : 0;
-                if (margins.topMargin != desired) {
-                    margins.topMargin = desired;
+                int desiredTop = top > 0 ? top + dp(4) : 0;
+                int desiredBottom = Math.max(0, imeBottom);
+                if (margins.topMargin != desiredTop || margins.bottomMargin != desiredBottom) {
+                    margins.topMargin = desiredTop;
+                    margins.bottomMargin = desiredBottom;
                     view.setLayoutParams(margins);
                 }
             }
