@@ -240,14 +240,25 @@ const MessagesPageContent = () => {
         if (messages && nearBottomRef.current) messages.scrollTop = messages.scrollHeight;
       });
     };
+    let focusTimerA: number | undefined;
+    let focusTimerB: number | undefined;
+    const handleFocusIn = () => {
+      updateChatViewport();
+      focusTimerA = window.setTimeout(updateChatViewport, 120);
+      focusTimerB = window.setTimeout(updateChatViewport, 300);
+    };
     updateChatViewport();
     viewport?.addEventListener("resize", updateChatViewport);
     viewport?.addEventListener("scroll", updateChatViewport);
     window.addEventListener("resize", updateChatViewport);
+    document.addEventListener("focusin", handleFocusIn);
     return () => {
+      if (focusTimerA) window.clearTimeout(focusTimerA);
+      if (focusTimerB) window.clearTimeout(focusTimerB);
       viewport?.removeEventListener("resize", updateChatViewport);
       viewport?.removeEventListener("scroll", updateChatViewport);
       window.removeEventListener("resize", updateChatViewport);
+      document.removeEventListener("focusin", handleFocusIn);
       document.documentElement.style.removeProperty("--chat-viewport-height");
       document.documentElement.style.removeProperty("--chat-viewport-top");
     };

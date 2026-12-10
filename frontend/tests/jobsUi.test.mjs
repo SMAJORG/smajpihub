@@ -13,7 +13,7 @@ const companyForm = page.slice(companyFormStart, page.indexOf("</form>", company
 
 assert.match(page, /Loading live opportunities/);
 assert.match(page, /loading && kind !== "home"/);
-assert.match(page, /kind !== "post" \? <nav className="jobs-mobile-nav">/);
+assert.match(page, /kind !== "post" && kind !== "job" \? <nav className="jobs-mobile-nav">/);
 assert.match(page, /limited offline catalog/);
 assert.match(page, /URLSearchParams/);
 assert.match(api, /location\?: string/);
@@ -26,7 +26,7 @@ assert.match(page, /Submit company for review/);
 assert.match(page, /jobs-company-tabs/);
 assert.match(page, /My Companies/);
 assert.match(page, /Company Directory/);
-assert.match(backend, /Company name, industry, location, and company description are required/);
+assert.match(backend, /Company name and industry are required/);
 assert.match(page, /moderationFeedback/);
 assert.match(page, /changes_requested/);
 assert.match(backend, /moderationStatus === "changes_requested"/);
@@ -51,7 +51,7 @@ assert.match(styles, /\.jobs-company-register-form > \.jobs-company-country-pick
 assert.match(styles, /\.jobs-company-country-options \{/);
 assert.match(styles, /@media \(max-width: 700px\)[\s\S]*?\.jobs-company-register-form/);
 assert.match(backendIndex, /partialFilterExpression: \{ requestId: \{ \$type: "string" \} \}/);
-assert.match(backend, /Company name, industry, location, and company description are required/);
+assert.match(backend, /Company name and industry are required/);
 assert.match(backend, /moderationStatus === "changes_requested"/);
 assert.match(page, /Review uses your existing SMAJ Jobs profile/);
 assert.match(page, /Verified Professional/);
