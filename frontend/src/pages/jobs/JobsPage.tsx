@@ -1835,15 +1835,17 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="jobs-page">
-        <JobsHeader
-          query={query}
-          onQueryChange={setQuery}
-          workspaceMode={activeWorkspaceMode}
-          onWorkspaceModeChange={mode => {
-            if (mode === activeWorkspaceMode) return;
-            setWorkspaceSwitchingTo(mode);
-          }}
-        />
+        {kind !== "job" ? (
+          <JobsHeader
+            query={query}
+            onQueryChange={setQuery}
+            workspaceMode={activeWorkspaceMode}
+            onWorkspaceModeChange={mode => {
+              if (mode === activeWorkspaceMode) return;
+              setWorkspaceSwitchingTo(mode);
+            }}
+          />
+        ) : null}
         {workspaceSwitchingTo ? (
           <div className="jobs-workspace-switching" role="status" aria-live="polite">
             <i />
@@ -4855,7 +4857,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
             </div>
           </section>
         )}
-        {kind !== "post" ? <nav className="jobs-mobile-nav">
+        {kind !== "post" && kind !== "job" ? <nav className="jobs-mobile-nav">
           <NavLink end to="/services/jobs">
             <HomeRoundedIcon />
             <span>Home</span>
