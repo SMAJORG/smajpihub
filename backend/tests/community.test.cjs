@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { after, test } = require("node:test");
 const express = require("express");
 const session = require("express-session");
+const cookieParser = require("cookie-parser");
 const { ObjectId } = require("mongodb");
 const { createMemoryCollections } = require("../build/services/memoryDatabase");
 const { publishDueCommunityPosts } = require("../build/services/communityScheduler");
@@ -11,6 +12,7 @@ const mountUserEndpoints = require("../build/handlers/users").default;
 const { getEligibleAvatarFrames, resolveAvatarFrame } = require("../build/services/avatarFrames");
 
 const app = express();
+app.set("trust proxy", 1);
 const locals = createMemoryCollections();
 app.locals = { ...app.locals, ...locals };
 const accounts = new Map();
@@ -18,6 +20,7 @@ let server;
 let baseUrl;
 
 app.use(express.json());
+app.use(cookieParser());
 app.use(session({ secret: "community-test-session", resave: false, saveUninitialized: true }));
 app.use((req, _res, next) => {
   const account = accounts.get(req.get("x-test-user"));
@@ -56,11 +59,13 @@ const makeAccount = async (uid, values = {}) => {
   return account;
 };
 
-const request = async (method, path, uid, body) => {
+const request = async (method, path, uid, body, cookie, forwardedProto) => {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       ...(uid ? { "x-test-user": uid } : {}),
+      ...(cookie ? { cookie } : {}),
+      ...(forwardedProto ? { "x-forwarded-proto": forwardedProto } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -307,6 +312,8 @@ test("community profiles, privacy, eligibility, engagement, and moderation", asy
   await request("POST", `/community/posts/${postId}/report`, otherViewer.uid, { reason: "Spam" });
   await request("POST", `/community/posts/${postId}/report`, thirdViewer.uid, { reason: "Spam" });
   assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(postId) })).status, "hidden");
+  result = await request("POST", `/community/posts/${postId}/like`, null);
+  assert.equal(result.response.status, 404, "guest interactions cannot bypass post moderation");
   result = await request("GET", "/community/feed", viewer.uid);
   assert.ok(!result.data.posts.some(post => post._id === postId || post._id === repostId));
   result = await request("PATCH", `/admin/community/posts/${postId}/moderate`, admin.uid, { status: "published" });
@@ -419,6 +426,126 @@ test("community profiles, privacy, eligibility, engagement, and moderation", asy
     media: [{ type: "image", url: "https://res.cloudinary.com/demo/image/upload/menu.jpg" }],
   });
   const menuPostId = menuPost.data.post._id;
+  const commentsClosedPost = await request("POST", "/community/posts", menuAuthor.uid, {
+    content: "No guest comments", audience: "everyone", commentPolicy: "nobody", media: [],
+  });
+  let guestFeed = await request("GET", "/community/feed", null, undefined, undefined, "https");
+  const guestSetCookie = guestFeed.response.headers.get("set-cookie") || "";
+  const guestCookieValue = guestSetCookie.match(/smaj_community_guest=([^;,]+)/)?.[1];
+  assert.ok(guestCookieValue, "anonymous feed access establishes a durable guest identity");
+  const guestCookieAttributes = guestSetCookie.slice(guestSetCookie.indexOf("smaj_community_guest="));
+  assert.match(guestCookieAttributes, /;\s*Path=\/(?:;|,)/i);
+  assert.match(guestCookieAttributes, /;\s*HttpOnly(?:;|,)/i);
+  assert.match(guestCookieAttributes, /;\s*Secure(?:;|,)/i);
+  assert.match(guestCookieAttributes, /;\s*SameSite=None(?:;|,)/i);
+  const guestCookie = `smaj_community_guest=${guestCookieValue}`;
+  result = await request("POST", `/community/posts/${menuPostId}/like`, null, undefined, guestCookie);
+  assert.deepEqual(result.data, { liked: true, likeCount: 1 });
+  result = await request("POST", `/community/posts/${menuPostId}/like`, null, undefined, guestCookie);
+  assert.deepEqual(result.data, { liked: false, likeCount: 0 });
+  result = await request("POST", `/community/posts/${menuPostId}/reaction`, null, { reaction: "love" }, guestCookie);
+  assert.equal(result.data.myReaction, "love");
+  result = await request("POST", `/community/posts/${menuPostId}/comments`, null, { content: "Guest comment" }, guestCookie);
+  assert.equal(result.response.status, 201);
+  assert.equal(result.data.comment.author.displayName, "Guest");
+  assert.equal(result.data.comment.authorId, "guest");
+  result = await request("GET", `/community/posts/${menuPostId}/comments`, null, undefined, guestCookie);
+  assert.equal(result.data.comments[0].author.displayName, "Guest");
+  assert.equal(result.data.comments[0].authorId, "guest");
+  result = await request("POST", `/community/posts/${menuPostId}/save`, null, { saved: true }, guestCookie);
+  assert.equal(result.data.saved, true);
+  result = await request("POST", `/community/posts/${menuPostId}/share`, null, undefined, guestCookie);
+  assert.equal(result.data.shareCount, 1);
+  guestFeed = await request("GET", "/community/feed", null, undefined, guestCookie);
+  const guestPost = guestFeed.data.posts.find(post => post._id === menuPostId);
+  assert.equal(guestPost.savedByMe, true);
+  assert.equal(guestPost.myReaction, "love");
+  assert.equal(guestPost.likeCount, 1);
+  assert.equal(guestPost.commentCount, 1);
+  const guestLike = await locals.communityLikeCollection.findOne({ postId: menuPostId });
+  assert.match(guestLike.userId, /^guest:[a-f0-9]{64}$/);
+  const guestComment = await locals.communityCommentCollection.findOne({ postId: menuPostId });
+  assert.match(guestComment.authorId, /^guest:[a-f0-9]{64}$/);
+  result = await request("POST", `/community/posts/${menuPostId}/comments/${guestComment._id}/report`, menuViewer.uid, { reason: "Spam or scam" });
+  assert.equal(result.response.status, 201, "signed-in users can report a guest comment for review");
+  result = await request("POST", `/community/posts/${menuPostId}/comments/${guestComment._id}/report`, menuViewer.uid, { reason: "Spam or scam" });
+  assert.equal(result.response.status, 409, "duplicate comment reports are rejected");
+  result = await request("GET", "/admin/reports", admin.uid);
+  const guestCommentReport = result.data.reports.find(report => report.targetType === "community_comment" && report.targetId === String(guestComment._id));
+  assert.equal(guestCommentReport.contentKind, "comment");
+  assert.equal(guestCommentReport.contentStatus, "visible");
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, menuViewer.uid, { status: "hidden" });
+  assert.equal(result.response.status, 403, "comment moderation is restricted to administrators");
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, admin.uid, { status: "hidden" });
+  assert.equal(result.response.status, 200);
+  assert.equal((await locals.communityCommentCollection.findOne({ _id: guestComment._id })).status, "hidden");
+  assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(menuPostId) })).commentCount, 0,
+    "hiding a guest comment updates the public comment count");
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, admin.uid, { status: "visible" });
+  assert.equal(result.response.status, 200);
+  assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(menuPostId) })).commentCount, 1,
+    "restoring a guest comment restores its public comment count");
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, admin.uid, { status: "hidden" });
+  assert.equal(result.response.status, 200);
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, admin.uid, { status: "visible" });
+  assert.equal(result.response.status, 200);
+  assert.equal(await locals.notificationCollection.countDocuments({ userId: menuAuthor.uid }), 0,
+    "anonymous reactions and comments do not generate identity-linked notifications");
+  result = await request("POST", `/community/posts/${limitedPost.data.post._id}/like`, null, undefined, guestCookie);
+  assert.equal(result.response.status, 404, "guests cannot engage with followers-only posts");
+  result = await request("POST", `/community/posts/${limitedPost.data.post._id}/comments`, null, { content: "Private comment" }, guestCookie);
+  assert.equal(result.response.status, 404);
+  result = await request("POST", `/community/posts/${commentsClosedPost.data.post._id}/comments`, null, { content: "Disallowed comment" }, guestCookie);
+  assert.equal(result.response.status, 403, "guest comments respect the post's comment policy");
+  result = await request("GET", "/community/feed", menuViewer.uid, undefined, guestCookie);
+  assert.equal(result.response.status, 200);
+  assert.equal(await locals.communityPreferenceCollection.countDocuments({
+    userId: menuViewer.uid, kind: "saved_post", targetId: menuPostId,
+  }), 0, "read-only feed requests do not transfer guest state");
+  result = await request("POST", "/community/guest/saves/transfer", menuViewer.uid, undefined, guestCookie);
+  assert.equal(result.data.transferred, 1);
+  assert.equal(await locals.communityPreferenceCollection.countDocuments({
+    userId: menuViewer.uid, kind: "saved_post", targetId: menuPostId,
+  }), 1, "guest saves transfer to the signed-in account");
+  assert.equal(await locals.communityPreferenceCollection.countDocuments({
+    userId: guestLike.userId, kind: "saved_post", targetId: menuPostId,
+  }), 0, "transferred saves are removed from the guest identity");
+  assert.equal(await locals.communityLikeCollection.countDocuments({ postId: menuPostId, userId: menuViewer.uid }), 0,
+    "guest likes are not transferred to the signed-in account");
+  result = await request("GET", "/community/feed", menuViewer.uid);
+  const guestActivityPost = result.data.posts.find(post => post._id === menuPostId);
+  assert.equal(guestActivityPost.savedByMe, true);
+  assert.equal(guestActivityPost.likeCount, 1);
+  assert.equal(guestActivityPost.commentCount, 1);
+  result = await request("POST", `/community/posts/${menuPostId}/comments`, null, {
+    content: "Guest reply", parentId: guestComment._id,
+  }, guestCookie);
+  assert.equal(result.response.status, 201);
+  assert.equal(result.data.comment.parentId, String(guestComment._id), "guests can reply to public comments");
+  assert.equal(result.data.comment.author.displayName, "Guest");
+  const guestReply = result.data.comment;
+  await request("POST", `/community/posts/${menuPostId}/comments`, null, { content: "Another guest comment" }, guestCookie);
+  result = await request("POST", `/community/posts/${menuPostId}/comments`, null, { content: "Cookie-rotated comment" });
+  assert.equal(result.response.status, 429, "guest comment limits also apply across cookies from the same IP");
+  assert.equal(result.response.headers.get("retry-after"), "60");
+  const guestCommentRateWindows = await locals.communityGuestRateLimitCollection.find({ action: "comment" }).toArray();
+  assert.equal(guestCommentRateWindows.reduce((count, window) => count + window.count, 0), 6);
+  assert.ok(guestCommentRateWindows.every(window => /^[a-f0-9]{64}$/.test(window.ipHash)));
+  assert.ok(guestCommentRateWindows.every(window => window.expiresAt instanceof Date));
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, admin.uid, { status: "hidden" });
+  assert.equal(result.response.status, 200);
+  assert.equal((await locals.communityCommentCollection.findOne({ _id: guestComment._id })).status, "hidden");
+  assert.equal((await locals.communityCommentCollection.findOne({ _id: new ObjectId(guestReply._id) })).status, "hidden");
+  result = await request("GET", `/community/posts/${menuPostId}/comments`, null, undefined, guestCookie);
+  assert.ok(!result.data.comments.some(comment => comment._id === String(guestComment._id)),
+    "moderated guest comments are omitted from public comment reads");
+  assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(menuPostId) })).commentCount, 1,
+    "hiding a guest comment also hides its replies and adjusts the count");
+  result = await request("PATCH", `/admin/community/comments/${guestComment._id}/moderate`, admin.uid, { status: "visible" });
+  assert.equal(result.response.status, 200);
+  result = await request("GET", `/community/posts/${menuPostId}/comments`, null, undefined, guestCookie);
+  assert.equal(result.data.comments.length, 3, "restoring a guest comment also restores its moderated replies");
+  assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(menuPostId) })).commentCount, 3);
   result = await request("POST", `/community/follow/${menuAuthor.uid}`, menuViewer.uid, { following: true });
   assert.equal(result.data.following, true);
   result = await request("POST", `/community/follow/${menuAuthor.uid}`, menuViewer.uid, { following: false });
@@ -435,8 +562,8 @@ test("community profiles, privacy, eligibility, engagement, and moderation", asy
   }), 0);
 
   result = await request("POST", `/community/posts/${menuPostId}/share`, menuViewer.uid);
-  assert.equal(result.data.shareCount, 1);
-  assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(menuPostId) })).shareCount, 1);
+  assert.equal(result.data.shareCount, 2);
+  assert.equal((await locals.communityPostCollection.findOne({ _id: new ObjectId(menuPostId) })).shareCount, 2);
 
   result = await request("PATCH", `/community/posts/${menuPostId}`, menuAuthor.uid, { content: "Edited menu actions post" });
   assert.equal(result.response.status, 200);

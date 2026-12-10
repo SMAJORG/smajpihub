@@ -489,6 +489,7 @@ const start = async () => {
       app.locals.communityCommentCollection = db.collection("community_comments");
       app.locals.communityFollowCollection = db.collection("community_follows");
       app.locals.communityPreferenceCollection = db.collection("community_preferences");
+      app.locals.communityGuestRateLimitCollection = db.collection("community_guest_rate_limits");
       app.locals.communityPollVoteCollection = db.collection("community_poll_votes");
       app.locals.favoriteCollection = db.collection("favorites");
       app.locals.reviewCollection = db.collection("reviews");
@@ -610,10 +611,16 @@ const start = async () => {
         app.locals.communityFollowCollection.createIndex({ followerId: 1, followingId: 1 }, { unique: true }),
         app.locals.communityFollowCollection.createIndex({ followingId: 1, createdAt: -1 }),
         app.locals.communityPreferenceCollection.createIndex({ userId: 1, kind: 1, targetId: 1 }, { unique: true }),
+        app.locals.communityGuestRateLimitCollection.createIndex({ ipHash: 1, action: 1, windowStart: 1 }, { unique: true }),
+        app.locals.communityGuestRateLimitCollection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         app.locals.communityPollVoteCollection.createIndex({ postId: 1, userId: 1 }, { unique: true }),
         app.locals.reportCollection.createIndex(
           { targetType: 1, targetId: 1, reportedBy: 1 },
           { unique: true, partialFilterExpression: { targetType: "community_post" } },
+        ),
+        app.locals.reportCollection.createIndex(
+          { targetId: 1, reportedBy: 1 },
+          { name: "community_comment_reporter_unique", unique: true, partialFilterExpression: { targetType: "community_comment" } },
         ),
         app.locals.productCollection.createIndex({
           sellerId: 1,

@@ -40,6 +40,7 @@ import {
   hideCommunityAuthor,
   markCommunityPostNotInterested,
   recordCommunityPostShare,
+  reportCommunityComment,
   reportCommunityPost,
   repostCommunityPost,
   setCommunityReaction,
@@ -213,6 +214,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
   const [replyTo, setReplyTo] = useState<CommunityComment | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState(reportReasons[0]);
+  const [commentReportId, setCommentReportId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuClosing, setMenuClosing] = useState(false);
   const [shareFallbackOpen, setShareFallbackOpen] = useState(false);
@@ -398,17 +400,26 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
 
   const renderComment = (comment: CommunityComment, isReply = false) => (
     <article className={`community-comment${isReply ? " community-comment-reply" : ""}`} key={comment._id}>
-      <Link to={`/people/${encodeURIComponent(comment.author.uid)}`} aria-label={`View ${comment.author.displayName}'s public profile`}>
-        <UserAvatarFrame name={comment.author.displayName} image={comment.author.avatar} frame={comment.author.uid === viewerId && viewerAvatarFrame !== undefined ? viewerAvatarFrame : comment.author.activeAvatarFrame} size={34} />
-      </Link>
+      {comment.author.uid
+        ? <Link to={`/people/${encodeURIComponent(comment.author.uid)}`} aria-label={`View ${comment.author.displayName}'s public profile`}>
+          <UserAvatarFrame name={comment.author.displayName} image={comment.author.avatar} frame={comment.author.uid === viewerId && viewerAvatarFrame !== undefined ? viewerAvatarFrame : comment.author.activeAvatarFrame} size={34} />
+        </Link>
+        : <UserAvatarFrame name={comment.author.displayName} image={comment.author.avatar} frame={comment.author.activeAvatarFrame} size={34} />}
       <div>
-        <Link className="community-comment-author" to={`/people/${encodeURIComponent(comment.author.uid)}`}>{comment.author.displayName}</Link>
+        {comment.author.uid
+          ? <Link className="community-comment-author" to={`/people/${encodeURIComponent(comment.author.uid)}`}>{comment.author.displayName}</Link>
+          : <strong className="community-comment-author">{comment.author.displayName}</strong>}
         <p>{comment.content}</p>
         <small title={new Date(comment.createdAt).toLocaleString()}>{when(comment.createdAt)}</small>
-        {viewerId && content.canComment !== false ? <button type="button" className="community-comment-reply-button" onClick={() => {
+        {content.canComment !== false ? <button type="button" className="community-comment-reply-button" onClick={() => {
           const parent = comment.parentId ? comments.find(item => item._id === comment.parentId) : comment;
           setReplyTo(parent || comment);
         }}><ReplyOutlinedIcon /> Reply</button> : null}
+        {viewerId && comment.author.uid !== viewerId ? <button type="button" className="community-comment-reply-button" onClick={() => setCommentReportId(current => current === comment._id ? null : comment._id)}><FlagOutlinedIcon /> Report comment</button> : null}
+        {commentReportId === comment._id ? <form className="community-report-form" onSubmit={event => void submitCommentReport(event, comment._id)}>
+          <label>Why are you reporting this comment?<select value={reportReason} onChange={event => setReportReason(event.target.value)}>{reportReasons.map(reason => <option key={reason}>{reason}</option>)}</select></label>
+          <button type="submit" disabled={busy}>Send report</button>
+        </form> : null}
       </div>
     </article>
   );
@@ -570,6 +581,24 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
     }
   };
 
+  const submitCommentReport = async (event: FormEvent, commentId: string) => {
+    event.preventDefault();
+    if (!viewerId || busy) return;
+    setBusy(true);
+    try {
+      await reportCommunityComment(content._id, commentId, reportReason);
+      setCommentReportId(null);
+      showFeedback("Comment report sent for review.", "success");
+    } catch (reason) {
+      showFeedback(reason && typeof reason === "object" && "response" in reason
+        && (reason as { response?: { status?: number } }).response?.status === 409
+        ? "You have already reported this comment."
+        : "Comment report could not be sent. Please try again.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const removePost = async () => {
     if (busy || !window.confirm("Delete this post? This cannot be undone.")) return;
     setBusy(true);
@@ -627,7 +656,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
             {author.headline ? <span className="community-feed-headline">{author.headline}</span> : null}
             <span className="community-feed-post-meta" title={new Date(content.createdAt || post.createdAt).toLocaleString()}>{when(content.createdAt || post.createdAt)} · <AudienceIcon audience={content.audience} /></span>
           </div>
-          {author.uid !== viewerId ? <button type="button" className={`community-follow-button${following ? " following" : ""}`} onClick={() => void followAuthor()} disabled={busy}>
+          {viewerId && author.uid !== viewerId ? <button type="button" className={`community-follow-button${following ? " following" : ""}`} onClick={() => void followAuthor()} disabled={busy}>
             {following ? "Following" : <><AddOutlinedIcon /> Follow</>}
           </button> : null}
         </>}
@@ -663,7 +692,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
               media={media}
               author={author}
               following={following}
-              canFollow={author.uid !== viewerId}
+              canFollow={Boolean(viewerId && author.uid !== viewerId)}
               onOpen={() => onOpenVideo?.(content, media)}
               onMore={openOptionsMenu}
               onDismiss={dismiss}
@@ -693,7 +722,7 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
           </div> : null}
         </div>
         <button type="button" className="community-feed-action" aria-label={`Comments, ${commentCount}`} disabled={busy || content.canComment === false} onClick={() => void toggleComments()}><ChatBubbleOutlineOutlinedIcon /> <span>{commentCount}</span></button>
-        <button type="button" className="community-feed-action" aria-label={`Repost, ${repostCount}`} disabled={busy} onClick={() => void repost()}><RepeatOutlinedIcon /> <span>{repostCount}</span></button>
+        <button type="button" className="community-feed-action" aria-label={`Repost, ${repostCount}`} disabled={busy || !viewerId} onClick={() => void repost()}><RepeatOutlinedIcon /> <span>{repostCount}</span></button>
         <button type="button" className="community-feed-action" aria-label="Share post" onClick={() => void share()}><ShareOutlinedIcon /></button>
         <div className="community-reaction-summary" aria-label="Reaction counts">
           {reactionOptions.filter(option => Number(counts[option.type] || 0) > 0).map(option => <span key={option.type} title={`${option.label}: ${counts[option.type]}`}><span aria-hidden="true">{option.emoji}</span>{counts[option.type]}</span>)}
@@ -732,7 +761,13 @@ function CommunityFeedPostCard({ post, viewerId, viewerAvatarFrame, onChange, on
         >
           <div className="community-post-options-handle" aria-hidden="true" />
           <div className="community-post-options-list">
-            {isOwnPost ? <>
+            {!viewerId ? <>
+              <button type="button" disabled={busy} onClick={() => closeOptionsMenu(() => void toggleSavedPost())}>
+                {saved ? <BookmarkOutlinedIcon /> : <BookmarkBorderOutlinedIcon />}
+                <span>{saved ? "Remove from saved posts" : "Save post"}</span>
+              </button>
+              <button type="button" disabled={busy} onClick={() => { closeOptionsMenu(); void share(); }}><IosShareOutlinedIcon /> <span>Share via</span></button>
+            </> : isOwnPost ? <>
               <button type="button" disabled={busy} onClick={() => closeOptionsMenu(() => {
                 setEditText(post.content || "");
                 setEditOpen(true);

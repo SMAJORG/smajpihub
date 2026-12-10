@@ -13,6 +13,7 @@ import { axiosClient } from "../../lib/axiosClient";
 import {
   getCommunityFeed,
   searchCommunityPeople,
+  transferGuestCommunitySaves,
   type CommunityPersonSearchResult,
   type CommunityPost,
 } from "../../lib/communityApi";
@@ -124,6 +125,13 @@ const CommunityPage = () => {
     if (!existing.loaded && !existing.posts.length) setLoading(true);
     setFeedError(null);
     try {
+      if (user?.uid && nextPage === 1) {
+        try {
+          await transferGuestCommunitySaves();
+        } catch (reason) {
+          console.error("Could not transfer guest community saves", reason);
+        }
+      }
       const result = nextPage === 1
         ? await getCachedCommunityFeed(user?.uid, scope, forceRefresh)
         : { ...await getCommunityFeed({ scope, page: nextPage }), page: nextPage, loaded: true };
@@ -141,7 +149,7 @@ const CommunityPage = () => {
       if (!existing.loaded && !existing.posts.length) {
         const message = reason && typeof reason === "object" && "response" in reason
           && (reason as { response?: { status?: number } }).response?.status === 401
-          ? "Sign in to view the community feed."
+          ? "Public community posts could not be loaded."
           : "Community posts could not be loaded. Please try again.";
         setFeedError({ scope, message });
         showFeedback(message, "error");
@@ -365,23 +373,23 @@ const CommunityPage = () => {
         <header className="community-feed-header">
           <Link
             className="community-feed-avatar"
-            to={user?.uid ? `/people/${encodeURIComponent(user.uid)}` : "/profile"}
-            aria-label="View your profile"
+            to={user?.uid ? `/people/${encodeURIComponent(user.uid)}` : "/home"}
+            aria-label={user?.uid ? "View your profile" : "SMAJ PI HUB home"}
           >
             <UserAvatarFrame name={user?.displayName || user?.username || "Pi user"} image={user?.avatar} frame={user?.activeAvatarFrame} size={42} />
           </Link>
           <button type="button" className="community-search community-search-launch" onClick={() => { setSearchText(""); setSearchOpen(true); }} aria-label="Open community search">
             <SearchOutlinedIcon aria-hidden="true" /><span>Search community</span>
           </button>
-          <button
+          {user?.uid ? <button
             className="community-header-action"
             type="button"
             aria-label="Create a post"
             onClick={() => navigate("/community/create")}
           >
             <AddOutlinedIcon />
-          </button>
-          <Link
+          </button> : null}
+          {user?.uid ? <Link
             className="community-header-action community-messages-action notification-icon"
             to="/messages"
             aria-label={unreadMessageCount ? `Messages, ${unreadMessageCount > 99 ? "99+" : unreadMessageCount} unread messages` : "Messages"}
@@ -389,11 +397,11 @@ const CommunityPage = () => {
           >
             <ChatOutlinedIcon />
             {unreadMessageCount ? <span className="community-message-badge">{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span> : null}
-          </Link>
+          </Link> : null}
         </header>
         <nav className="community-feed-tabs" aria-label="Community feed">
           <button type="button" className={scope === "all" ? "active" : ""} onClick={() => setScope("all")}>For you</button>
-          <button type="button" className={scope === "following" ? "active" : ""} onClick={() => setScope("following")}>Following</button>
+          <button type="button" className={scope === "following" ? "active" : ""} disabled={!user?.uid} onClick={() => setScope("following")}>Following</button>
         </nav>
       </div>
       <section className="community-feed" aria-label="Community posts" aria-busy={loading}>

@@ -242,6 +242,7 @@ export const createMemoryCollections = () => ({
   communityCommentCollection: new MemoryCollection(),
   communityFollowCollection: new MemoryCollection(),
   communityPreferenceCollection: new MemoryCollection(),
+  communityGuestRateLimitCollection: new MemoryCollection(),
   communityPollVoteCollection: new MemoryCollection(),
   favoriteCollection: new MemoryCollection(),
   reviewCollection: new MemoryCollection(),
