@@ -130,6 +130,9 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         SeasonalIcons.sync(this);
         configureTransparentStatusBar();
+        if (bridge != null && bridge.getWebView() != null) {
+            androidx.core.view.ViewCompat.requestApplyInsets(bridge.getWebView());
+        }
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);

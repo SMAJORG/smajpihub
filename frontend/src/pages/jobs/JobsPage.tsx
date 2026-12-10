@@ -509,7 +509,11 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   const isStepValid = useMemo(() => {
     switch (postStep) {
       case "contact":
-        return Boolean(postCompanyId || (postContactDraft.companyName.trim().length >= 2 && postContactDraft.firstName.trim() && postContactDraft.lastName.trim()));
+        return Boolean(
+          postCompanyId ||
+            employerCompanies.length ||
+            (postContactDraft.companyName.trim().length >= 2 && postContactDraft.firstName.trim() && postContactDraft.lastName.trim()),
+        );
       case "title":
         return postJobTitle.trim().length > 0;
       case "location":
