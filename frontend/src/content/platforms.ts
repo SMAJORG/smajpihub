@@ -2,7 +2,7 @@ export type PlatformDefinition = {
   name: string;
   routeSegment: string;
   description: string;
-  status: "Live" | "Coming Soon" | "In Progress";
+  status: "Live" | "Beta" | "Coming Soon" | "In Progress";
 };
 
 export const platformDefinitions: PlatformDefinition[] = [
@@ -29,7 +29,7 @@ export const platformDefinitions: PlatformDefinition[] = [
     name: "SMAJ PI Edu",
     routeSegment: "education",
     description: "Learn skills from trusted mentors.",
-    status: "Live",
+    status: "Beta",
   },
   {
     name: "SMAJ PI Transport",
