@@ -28,13 +28,15 @@ export const serviceCatalog: ServiceDefinition[] = [
   { slug: "token", name: "SMAJ Token", experience: "Earn more", description: "Rewards, loyalty, and ecosystem utility.", items: ["Rewards", "Loyalty", "Benefits", "Ecosystem utility"], atlasIndex: 14 },
 ];
 
-export type ServiceLaunchStatus = "live" | "in-progress" | "coming-soon";
+export type ServiceLaunchStatus = "live" | "beta" | "in-progress" | "coming-soon";
 
 const liveServiceSlugs = new Set(["store", "stream", "jobs", "events"]);
 
 export const getServiceLaunchStatus = (slug: string): ServiceLaunchStatus => {
   // The simulated exchange is not a released Mainnet service.
   if (slug === "swap") return "coming-soon";
+  // Education is available as a beta experience across every service directory.
+  if (slug === "education") return "beta";
   const configured = getSiteContent().services.find(service => service.slug === slug);
   if (configured) return configured.status;
   if (liveServiceSlugs.has(slug)) return "live";
@@ -44,7 +46,7 @@ export const getServiceLaunchStatus = (slug: string): ServiceLaunchStatus => {
 
 export const getServiceLaunchLabel = (slug: string) => {
   const status = getServiceLaunchStatus(slug);
-  return status === "live" ? "LIVE" : status === "coming-soon" ? "COMING SOON" : "IN PROGRESS";
+  return status === "live" ? "LIVE" : status === "beta" ? "BETA" : status === "coming-soon" ? "COMING SOON" : "IN PROGRESS";
 };
 export const serviceRoute = (slug: string) => `/services/${slug}`;
 
