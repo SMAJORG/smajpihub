@@ -104,6 +104,7 @@ export type JobsPageKind =
   | "my-earnings"
   | "payments-billing"
   | "job"
+  | "job-apply"
   | "company";
 
 type Job = JobsApiJob;
@@ -1189,7 +1190,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   const selectedCompanyJobs =
     fetchedCompany?.jobs || jobs.filter(job => selectedCompany && job.company === selectedCompany.name);
   useEffect(() => {
-    if (kind !== "job" || !id) {
+    if ((kind !== "job" && kind !== "job-apply") || !id) {
       setFetchedJob(null);
       return;
     }
@@ -1839,7 +1840,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="jobs-page">
-        {kind !== "job" ? (
+        {kind !== "job" && kind !== "job-apply" ? (
           <JobsHeader
             query={query}
             onQueryChange={setQuery}
@@ -2583,7 +2584,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                   {displayJobSalary(selectedJob)}
                 </strong>
                 <div className="job-detail-actions">
-                  <button onClick={() => setApplyOpen(value => !value)}>Apply now</button>
+                  <button type="button" onClick={() => navigate("/services/jobs/job/" + selectedJob.id + "/apply")}>Apply now</button>
                   <button onClick={() => saveJob(selectedJob.id)}>Save job</button>
                 </div>
                 {actionMessage ? <p className="jobs-action-message">{actionMessage}</p> : null}
@@ -2660,6 +2661,43 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 <span>Location</span>
                 <strong>{selectedJob.location}</strong>
               </aside>
+            </div>
+          </section>
+        ) : kind === "job-apply" && selectedJob ? (
+          <section className="job-application-fullscreen">
+            <header>
+              <button type="button" aria-label="Back to job details" onClick={() => navigate("/services/jobs/job/" + selectedJob.id)}>
+                <ArrowBackRoundedIcon />
+              </button>
+              <h1>Apply for this role</h1>
+            </header>
+            <div className="job-application-fullscreen-body">
+              <p className="jobs-kicker">{selectedJob.company} · VERIFIED</p>
+              <h2>{selectedJob.title}</h2>
+              <p className="job-application-location"><LocationOnOutlinedIcon /> {selectedJob.location} · {selectedJob.mode} · {selectedJob.type}</p>
+              <form className="job-application-form" onSubmit={submitApplication}>
+                <section className="job-application-profile" aria-label="Application profile and CV">
+                  <div>
+                    <span>Applying as</span>
+                    <strong>{user?.displayName || user?.username || "Your SMAJ PI profile"}<SmajVerifiedBadge userId={user?.uid} /></strong>
+                    <small>{[profile?.title, profile?.location].filter(Boolean).join(" · ") || "Complete your professional details before applying."}</small>
+                  </div>
+                  <div>
+                    <span>CV</span>
+                    <strong>{profile?.cv?.name || "No CV uploaded"}</strong>
+                    <small>{!profile?.cv ? "Add a CV to strengthen your application." : profile.cv.visibility === "applications" ? "This CV will be attached to your application." : profile.cv.visibility === "verified_employers" ? "This CV is shared only with verified employers." : "This CV is private and will not be attached."}</small>
+                  </div>
+                  <Link to="/services/jobs/profile">{profile?.cv ? "Review profile and CV" : "Add profile and CV"}</Link>
+                </section>
+                <label>
+                  Cover note
+                  <textarea value={applyNote} onChange={event => setApplyNote(event.target.value)} rows={6} minLength={20} required placeholder="Introduce yourself and explain why you are a strong match." />
+                </label>
+                {actionMessage ? <p className="jobs-action-message" role="status">{actionMessage}</p> : null}
+                <button type="submit" disabled={applicationSubmitting} aria-busy={applicationSubmitting}>
+                  {applicationSubmitting ? <><span className="jobs-submit-spinner" /> Submitting…</> : "Submit application"}
+                </button>
+              </form>
             </div>
           </section>
         ) : kind === "job" && detailLoading ? (
@@ -4861,7 +4899,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
             </div>
           </section>
         )}
-        {kind !== "post" && kind !== "job" ? <nav className="jobs-mobile-nav">
+        {kind !== "post" && kind !== "job" && kind !== "job-apply" ? <nav className="jobs-mobile-nav">
           <NavLink end to="/services/jobs">
             <HomeRoundedIcon />
             <span>Home</span>
