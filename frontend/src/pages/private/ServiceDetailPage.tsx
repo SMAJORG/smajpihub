@@ -35,13 +35,13 @@ const ServiceDetailPage = () => {
             <ArrowBackOutlinedIcon />
           </Link>
           <ServiceArt index={service.atlasIndex} />
-          <strong>{service.name}</strong>
+          <strong>{service.name}{service.slug === "education" ? " · BETA" : ""}</strong>
         </div>
         <label><SearchOutlinedIcon /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${service.name}`} /></label>
       </header>
       <section className="service-coming-hero">
         <ServiceArt index={service.atlasIndex} />
-        <p className="private-kicker">COMING SOON</p>
+        <p className="private-kicker">{service.slug === "education" ? "BETA" : "COMING SOON"}</p>
         <h1>{service.experience}</h1>
         <p>{service.description}</p>
         <p className="service-payment-rate">{formatPiRate()} across SMAJ services.</p>
