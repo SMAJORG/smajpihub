@@ -7,7 +7,6 @@ import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import MusicNoteOutlinedIcon from "@mui/icons-material/MusicNoteOutlined";
@@ -22,7 +21,7 @@ import InvitePromoCard from "../../components/InvitePromoCard";
 const quickLinks = [
   ["Profile", "/profile", PersonOutlineOutlinedIcon],
   ["Wallet", "/app/wallet", AccountBalanceWalletOutlinedIcon],
-  ["Safety", "/settings/preferences", ShieldOutlinedIcon],
+  ["Settings", "/settings/preferences", SettingsOutlinedIcon],
   ["Inbox", "/messages", InboxOutlinedIcon],
 ] as const;
 
