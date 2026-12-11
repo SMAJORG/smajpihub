@@ -539,6 +539,10 @@ export const router = createBrowserRouter([
     element: <JobsPage kind="job" />,
   },
   {
+    path: "/services/jobs/job/:id/apply",
+    element: <JobsPage kind="job-apply" />,
+  },
+  {
     path: "/services/jobs/company/:id",
     element: <JobsPage kind="company" />,
   },
