@@ -43,9 +43,9 @@ const orderedServices = [...serviceCatalog].sort((left, right) => {
 });
 const ServicesHubPage = () => {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "live" | "in-progress" | "coming-soon">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "live" | "beta" | "in-progress" | "coming-soon">("all");
   const [filterOpen, setFilterOpen] = useState(false);
-  const statusOptions = [{ value: "all", label: "All services" }, { value: "live", label: "Live" }, { value: "in-progress", label: "In progress" }, { value: "coming-soon", label: "Coming soon" }] as const;
+  const statusOptions = [{ value: "all", label: "All services" }, { value: "live", label: "Live" }, { value: "beta", label: "Beta" }, { value: "in-progress", label: "In progress" }, { value: "coming-soon", label: "Coming soon" }] as const;
   const mobileServices = orderedServices.filter(service => statusFilter === "all" || getServiceLaunchStatus(service.slug) === statusFilter);
   const [searchParams] = useSearchParams();
   const ambassadorApplicationOpen = searchParams.get("ambassador") === "apply";
