@@ -5747,3 +5747,55 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* Dedicated full-screen job application route */
+.jobs-page:has(.job-application-fullscreen) {
+  min-height: 100dvh;
+  background: #fff;
+}
+.job-application-fullscreen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  width: 100%;
+  padding: 0 0 max(28px, env(safe-area-inset-bottom));
+  color: #10231d;
+  background: #fff;
+}
+.job-application-fullscreen > header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  min-height: 64px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #e5e9e7;
+  background: #fff;
+}
+.job-application-fullscreen > header button {
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #dfe8e3;
+  border-radius: 13px;
+  color: #263b32;
+  background: #fff;
+}
+.job-application-fullscreen > header h1 { margin: 0; font-size: 19px; }
+.job-application-fullscreen-body {
+  width: min(100% - 32px, 760px);
+  margin: 0 auto;
+  padding: 30px 0 48px;
+}
+.job-application-fullscreen-body > h2 { margin: 8px 0; font-size: clamp(26px, 6vw, 36px); }
+.job-application-fullscreen-body > p { color: #68766f; }
+.job-application-location { display: flex; align-items: center; gap: 7px; }
+.job-application-fullscreen .job-application-form { margin-top: 24px; }
+.job-application-fullscreen .job-application-form > button[type="submit"] { width: 100%; min-height: 52px; }
+@media (max-width: 700px) {
+  .job-application-fullscreen-body { width: calc(100% - 32px); padding-top: 24px; }
+  .job-application-fullscreen > header { padding-inline: 14px; }
+}
