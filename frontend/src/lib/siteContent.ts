@@ -38,7 +38,7 @@ export type ServiceContent = {
   description: string;
   items: string[];
   icon: string;
-  status: "live" | "in-progress" | "coming-soon";
+  status: "live" | "beta" | "in-progress" | "coming-soon";
   progress: number;
   order: number;
 };
