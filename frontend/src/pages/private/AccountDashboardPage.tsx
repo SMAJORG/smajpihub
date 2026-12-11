@@ -8,6 +8,7 @@ import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined
 import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import MusicNoteOutlinedIcon from "@mui/icons-material/MusicNoteOutlined";
 import TelegramIcon from "@mui/icons-material/Telegram";
