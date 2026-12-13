@@ -603,6 +603,37 @@ export default function mountMarketplaceEndpoints(router: Router) {
     return res.status(201).json({ saved: true });
   });
 
+  router.get("/stores", async (req, res) => {
+    const sellers = await req.app.locals.userCollection.find({
+      sellerActive: true,
+      "sellerStore.published": true,
+      "sellerStore.storeName": { $exists: true, $ne: "" },
+      "sellerStore.slug": { $exists: true, $ne: "" },
+    }, {
+      projection: {
+        uid: 1, displayName: 1, piUsername: 1, avatar: 1,
+        sellerStore: 1, verificationLevel: 1, verificationStatus: 1,
+      },
+    }).sort({ "sellerStore.updatedAt": -1 }).limit(24).toArray();
+    const ids = sellers.map((seller: any) => seller.uid).filter(Boolean);
+    const counts = ids.length ? await req.app.locals.productCollection.aggregate([
+      { $match: { sellerId: { $in: ids }, active: true, hidden: { $ne: true }, approved: true, reviewStatus: "approved" } },
+      { $group: { _id: "$sellerId", total: { $sum: 1 } } },
+    ]).toArray() : [];
+    const countBySeller = new Map(counts.map((item: any) => [item._id, item.total]));
+    return res.status(200).json({
+      stores: sellers.map((seller: any) => ({
+        uid: seller.uid,
+        displayName: seller.sellerStore.storeName,
+        accountDisplayName: seller.displayName,
+        piUsername: seller.piUsername,
+        avatar: seller.sellerStore.logoUrl || seller.avatar || "",
+        store: seller.sellerStore,
+        totalProducts: countBySeller.get(seller.uid) || 0,
+      })),
+    });
+  });
+
   router.get("/sellers/:id", async (req, res) => {
     const seller = await req.app.locals.userCollection.findOne({ $or: [{ uid: req.params.id }, { "sellerStore.slug": String(req.params.id || "").toLowerCase() }] });
     if (!seller) return res.status(404).json({ error: "not_found", message: "Seller not found" });
