@@ -17,12 +17,14 @@ type SellerStore = {
   coverImageUrl: string; country: string; city: string; contactEmail: string;
   contactPhone: string; whatsapp: string; shippingPolicy: string;
   returnPolicy: string; published: boolean;
+  displayColumns: 2 | 3 | 4 | 5; displayMode: "grid" | "swipe"; displayScroll: boolean;
 };
 type SellerStats = { totalProducts: number; totalOrders: number; pendingOrders: number };
 const emptyStore: SellerStore = {
   storeName: "", slug: "", description: "", logoUrl: "", coverImageUrl: "",
   country: "", city: "", contactEmail: "", contactPhone: "", whatsapp: "",
   shippingPolicy: "", returnPolicy: "", published: false,
+  displayColumns: 2, displayMode: "grid", displayScroll: true,
 };
 const makeSlug = (value: string) => value.toLowerCase().normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-")
@@ -46,6 +48,7 @@ export default function SellerStoreSettingsPage() {
   const [uploading, setUploading] = useState<"logoUrl" | "coverImageUrl" | "">("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [displayOpen, setDisplayOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -109,6 +112,19 @@ export default function SellerStoreSettingsPage() {
       if (published) showFeedback("Your store address is /store/" + data.store.slug, "info");
     } catch (err) {
       showFeedback(isAxiosError(err) ? err.response?.data?.message || "Your store could not be saved. Please try again." : "Your store could not be saved. Please try again.", "error");
+    } finally { setSaving(false); }
+  };
+
+  const saveDisplay = async () => {
+    setSaving(true);
+    try {
+      const payload = { ...store, storeName: store.storeName.trim(), slug: store.slug.trim().toLowerCase(), published: store.published };
+      const { data } = await axiosClient.put<{ store: SellerStore }>("/marketplace/seller/store", payload);
+      setStore({ ...emptyStore, ...data.store });
+      setDisplayOpen(false);
+      showFeedback("Your store product display has been saved.", "success");
+    } catch (err) {
+      showFeedback(isAxiosError(err) ? err.response?.data?.message || "Display settings could not be saved." : "Display settings could not be saved.", "error");
     } finally { setSaving(false); }
   };
 
@@ -237,8 +253,18 @@ export default function SellerStoreSettingsPage() {
         </> : null}
 
         {section === "products" ? <section className="seller-store-card">
-          <div className="seller-store-card-heading"><div><h2>Products</h2><p>Products listed under this seller account.</p></div><span className="seller-store-count">{stats.totalProducts} total</span></div>
-          <div className="seller-store-empty"><Package size={34}/><strong>{stats.totalProducts ? "Your product inventory" : "No products listed yet"}</strong><p>{stats.totalProducts ? "Open your product manager to edit listings, stock and availability." : "Add your first product. It will be associated with your store."}</p><button type="button" className="seller-store-primary-button" onClick={() => navigate(stats.totalProducts ? "/seller/products" : "/add-product")}>{stats.totalProducts ? "Manage products" : "Add your first product"} <ChevronRight size={16}/></button></div>
+          <div className="seller-store-card-heading"><div><h2>Products</h2><p>Your existing product listings stay here.</p></div><span className="seller-store-count">{stats.totalProducts} total</span></div>
+          <div className="seller-store-product-toolbar">
+            <button type="button" className="seller-store-secondary-button" aria-expanded={displayOpen} onClick={() => setDisplayOpen(value => !value)}><Settings2 size={16}/> Display</button>
+            <button type="button" className="seller-store-primary-button" onClick={() => navigate(stats.totalProducts ? "/seller/products" : "/add-product")}><PackagePlus size={16}/> {stats.totalProducts ? "Manage products" : "Add product"}</button>
+          </div>
+          {displayOpen ? <div className="seller-store-display-panel">
+            <div><strong>Products per row</strong><div className="seller-store-display-options">{([2, 3, 4, 5] as const).map(value => <button key={value} type="button" aria-pressed={store.displayColumns === value} onClick={() => update("displayColumns", value)}>{value}</button>)}</div></div>
+            <div><strong>Product layout</strong><div className="seller-store-display-options"><button type="button" aria-pressed={store.displayMode === "grid"} onClick={() => update("displayMode", "grid")}>Grid</button><button type="button" aria-pressed={store.displayMode === "swipe"} onClick={() => update("displayMode", "swipe")}>Swipe</button></div></div>
+            <label className="seller-store-display-scroll"><input type="checkbox" checked={store.displayScroll} onChange={event => update("displayScroll", event.target.checked)}/> Allow horizontal scrolling</label>
+            <button type="button" className="seller-store-primary-button" disabled={saving} onClick={() => void saveDisplay()}>{saving ? "Saving…" : "Save display"}</button>
+          </div> : null}
+          <div className="seller-store-empty"><Package size={34}/><strong>{stats.totalProducts ? "Your product inventory" : "No products listed yet"}</strong><p>{stats.totalProducts ? "Edit listings, prices in Pi, stock and photos in your existing product manager." : "Add your first product. It will be associated with your store."}</p><button type="button" className="seller-store-primary-button" onClick={() => navigate(stats.totalProducts ? "/seller/products" : "/add-product")}>{stats.totalProducts ? "Open product manager" : "Add your first product"} <ChevronRight size={16}/></button></div>
           {stats.totalProducts > 0 ? <button type="button" className="seller-store-text-link" onClick={() => navigate("/seller/products")}>View all products <ArrowUpRight size={15}/></button> : null}
         </section> : null}
 
