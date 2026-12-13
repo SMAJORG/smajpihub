@@ -282,11 +282,6 @@ const StorePage = () => {
       ...categoryGroups.map((section) => ({ title: section.name, products: section.products.slice(0, 12), category: section.name, collection: "", sort: "newest" })),
     ].filter((section) => section.products.length);
   }, [products]);
-  const scrollStoreRail = (railId: string, direction: -1 | 1) => {
-    const rail = document.getElementById(railId);
-    rail?.scrollBy({ left: direction * Math.max(rail.clientWidth * 0.85, 240), behavior: "smooth" });
-  };
-
   const updateSearch = (value: string) => {
     setSearch(value);
     setParams((current) => {
