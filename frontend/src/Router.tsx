@@ -65,6 +65,7 @@ import ReferralPage from "./pages/private/ReferralPage";
 import SellerPage, { SellerProductsPage } from "./pages/private/SellerPage";
 import EditProductPage from "./pages/private/EditProductPage";
 import SellerProfilePage from "./pages/private/SellerProfilePage";
+import SellerStoreSettingsPage from "./pages/private/SellerStoreSettingsPage";
 import SavedProductsPage from "./pages/private/SavedProductsPage";
 import MessagesPage from "./pages/private/MessagesPage";
 import NotificationsPage from "./pages/private/NotificationsPage";
@@ -1346,6 +1347,20 @@ export const router = createBrowserRouter([
         </PrivateLayout>
       </ProtectedRoute>
     ),
+  },
+  {
+    path: "/seller/store",
+    element: (
+      <ProtectedRoute>
+        <PrivateLayout fullScreen>
+          <SellerStoreSettingsPage />
+        </PrivateLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/store/:id",
+    element: <SellerProfilePage />,
   },
   {
     path: "/seller",
