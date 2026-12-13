@@ -150,3 +150,13 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-seller-store-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .storefront-seller-store-copy small{color:var(--smaj-text-secondary,#687386);font-size:11px}
 .storefront-seller-store-open{grid-column:2;color:var(--smaj-primary,#7045d5);font-size:11px;font-weight:750}
+
+
+/* Horizontal seller discovery rail replaces the former More to explore product carousel. */
+.storefront-stores-explore .storefront-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.storefront-stores-explore-rail{display:flex!important;flex-wrap:nowrap!important;align-items:stretch;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 1px 10px}
+.storefront-stores-explore-rail::-webkit-scrollbar{display:none}
+.storefront-stores-explore-rail .storefront-explore-store-card{flex:0 0 min(82%,280px);width:min(82%,280px);min-width:0;scroll-snap-align:start;grid-template-columns:52px minmax(0,1fr);align-content:center;box-shadow:var(--shadow-soft,0 5px 16px rgba(20,25,40,.06))}
+.storefront-explore-store-card .storefront-seller-store-copy small{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.storefront-store-country-flag{font-size:17px;line-height:1;flex:0 0 auto}
+@media(min-width:700px){.storefront-stores-explore-rail .storefront-explore-store-card{flex-basis:260px;width:260px}}
