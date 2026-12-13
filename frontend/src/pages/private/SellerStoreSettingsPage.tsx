@@ -35,7 +35,7 @@ const readImage = (file: File) => new Promise<string>((resolve, reject) => {
   reader.onerror = () => reject(new Error("Could not read this image."));
   reader.readAsDataURL(file);
 });
-type Section = "overview" | "profile" | "products" | "orders" | "settings";
+type Section = "overview" | "profile" | "products" | "orders" | "settings" | "domains";
 
 export default function SellerStoreSettingsPage() {
   const navigate = useNavigate();
@@ -143,6 +143,7 @@ export default function SellerStoreSettingsPage() {
     { id: "products", label: "Products", icon: Package },
     { id: "orders", label: "Orders", icon: ShoppingBag },
     { id: "settings", label: "Settings", icon: Settings2 },
+    { id: "domains", label: "Domains", icon: Globe2 },
   ];
 
   if (loading) return <main className="private-page seller-store-workspace"><div className="seller-store-loading"><LoaderCircle className="seller-store-spin" size={24} /> Loading your store…</div></main>;
@@ -218,6 +219,24 @@ export default function SellerStoreSettingsPage() {
       </div> : null}
 
       <form ref={formRef} className="seller-store-form" onSubmit={(event: FormEvent) => { event.preventDefault(); void persist(store.published); }} noValidate={false}>
+        {section === "domains" ? <section className="seller-store-card seller-store-domains-card">
+          <div className="seller-store-card-heading">
+            <div><h2>Custom domain</h2><p>Give your online store its own web address.</p></div>
+            <span className="seller-store-coming-soon">Coming soon</span>
+          </div>
+          <div className="seller-store-domain-preview">
+            <Globe2 size={22}/>
+            <div><strong>Your own store domain</strong><span>www.yourstore.com</span></div>
+          </div>
+          <p className="seller-store-domains-copy">Soon, you will be able to connect a domain you already own and send customers directly to this store. Your products, Pi prices and orders will stay managed in SMAJ PI HUB.</p>
+          <div className="seller-store-domain-steps">
+            <div><span>1</span><div><strong>Add your domain</strong><small>Enter the web address you own.</small></div></div>
+            <div><span>2</span><div><strong>Verify ownership</strong><small>Follow the DNS instructions from SMAJ.</small></div></div>
+            <div><span>3</span><div><strong>Connect your store</strong><small>Customers visit your store using your domain.</small></div></div>
+          </div>
+          <div className="seller-store-domain-note"><Globe2 size={16}/><span>Custom domain connections are not available yet. Your existing SMAJ store address continues to work.</span></div>
+        </section> : null}
+
         {section === "profile" ? <>
           <section className="seller-store-card">
             <div className="seller-store-card-heading"><div><h2>Store identity</h2><p>Your brand name, web address and storefront appearance.</p></div></div>
