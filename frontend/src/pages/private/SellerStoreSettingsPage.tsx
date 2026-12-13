@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import {
-  ArrowLeft, ArrowUpRight, BadgeCheck, BarChart3, Check, ChevronRight,
+  ArrowLeft, ArrowUpRight, BadgeCheck, Check, ChevronRight,
   Eye, Globe2, ImagePlus, LayoutDashboard, LoaderCircle, Package,
   PackagePlus, Pencil, Save, Settings2, ShoppingBag, Store, Upload,
-  UserRound, X,
+  X,
 } from "lucide-react";
 import { axiosClient } from "../../lib/axiosClient";
 import { uploadImage } from "../../lib/uploadImage";
@@ -250,7 +250,7 @@ export default function SellerStoreSettingsPage() {
 
         {section === "profile" || section === "settings" ? <div className="seller-store-form-actions">
           <button type="button" className="seller-store-secondary-button" onClick={() => setSection("overview")}>Cancel</button>
-          <button type="button" className="seller-store-secondary-button" disabled={saving || Boolean(uploading)} onClick={() => void persist(false)}><Save size={16}/>{saving ? "Saving…" : "Save changes"}</button>
+          <button type="button" className="seller-store-secondary-button" disabled={saving || Boolean(uploading)} onClick={() => void persist(store.published)}><Save size={16}/>{saving ? "Saving…" : "Save changes"}</button>
           <button type="button" className="seller-store-primary-button" disabled={saving || Boolean(uploading)} onClick={() => void persist(true)}>{saving ? <LoaderCircle className="seller-store-spin" size={16}/> : <Globe2 size={16}/>} {saving ? "Publishing…" : "Save & publish"}</button>
         </div> : null}
       </form>
