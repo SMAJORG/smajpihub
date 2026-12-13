@@ -80,16 +80,12 @@ const SellerProfilePage = () => {
     try {
       if (navigator.share) {
         await navigator.share(shareData);
-        setShareFeedback("");
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareData.url);
-        setShareFeedback("Store link copied");
       } else {
-        setShareFeedback("Copy this store link from your browser address bar");
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
-      setShareFeedback("Unable to share right now");
     }
   };
 
