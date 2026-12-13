@@ -10,7 +10,6 @@ import env from "../environments";
 import { resolveCurrentUser } from "../services/auth";
 import { getEligibleAvatarFrames, resolveAvatarFrame } from "../services/avatarFrames";
 import { assertNoBase64Images, resolveImageValue } from "../services/imageStorage";
-import { piFromUsdt } from "../services/piPricing";
 import { canTransitionOrder, releaseOrderInventory, timelineEntry } from "../services/orderLifecycle";
 
 const STORE_CATEGORIES = ["Deals", "Grocery", "Electronics", "Mobiles", "Laptops", "Fashion", "Beauty", "Home", "Vehicles", "Accessories"];
@@ -33,8 +32,7 @@ const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$
 const withResolvedPiPrice = (document: Record<string, any>) => {
   const pricePi = Number(document.pricePi);
   if (Number.isFinite(pricePi) && pricePi > 0) return document;
-  const fallbackPi = piFromUsdt(document.priceUsdt);
-  return fallbackPi > 0 ? { ...document, pricePi: fallbackPi } : document;
+  return document;
 };
 
 const publicProducts = async (req: Request, products: Record<string, any>[]) =>
@@ -51,8 +49,7 @@ const enrichOrdersWithProductPrices = async (req: Request, orders: any[]) => {
     const product = productById.get(order.productId);
     if (!product) return order;
     const productPricePi = Number(product.pricePi);
-    const fallbackPi = Number.isFinite(productPricePi) && productPricePi > 0 ? productPricePi : piFromUsdt(product.priceUsdt);
-    return fallbackPi > 0 ? { ...order, pricePi: fallbackPi } : order;
+    return Number.isFinite(productPricePi) && productPricePi > 0 ? { ...order, pricePi: productPricePi } : order;
   });
 };
 
@@ -90,7 +87,7 @@ const productFields = (body: any) => {
       edition: String(variant?.edition || "").trim().slice(0, 80),
       style: String(variant?.style || "").trim().slice(0, 80),
       stock: Number.isFinite(Number(variant?.stock)) ? Math.max(0, Number(variant.stock)) : 0,
-      pricePi: Number.isFinite(variantPricePi) && variantPricePi > 0 ? variantPricePi : Number.isFinite(variantPriceUsdt) && variantPriceUsdt > 0 ? piFromUsdt(variantPriceUsdt) : undefined,
+      pricePi: Number.isFinite(variantPricePi) && variantPricePi > 0 ? variantPricePi : undefined,
       priceUsdt: Number.isFinite(variantPriceUsdt) && variantPriceUsdt > 0 ? variantPriceUsdt : undefined,
       image: String(variant?.image || "").trim(),
     };
@@ -102,7 +99,7 @@ const productFields = (body: any) => {
     category: String(body?.category || "").trim(),
     location: String(body?.location || "").trim(),
     sellerContact: String(body?.sellerContact || "").trim(),
-    pricePi: Number.isFinite(pricePi) && pricePi > 0 ? pricePi : piFromUsdt(priceUsdt),
+    pricePi,
     priceUsdt,
     condition: String(body?.condition || "").trim(),
     quantity: Number(body?.quantity || 1),
@@ -155,7 +152,6 @@ const productValidationMessage = (product: ReturnType<typeof productFields>) => 
   if (!product.condition) return "Product condition is required.";
   if (!Number.isFinite(product.quantity) || product.quantity < 1) return "Product quantity must be at least 1.";
   if (!Number.isFinite(product.pricePi) || product.pricePi <= 0) return "Pi price must be greater than zero.";
-  if (!Number.isFinite(product.priceUsdt) || product.priceUsdt <= 0) return "USDT price must be greater than zero.";
   if (!product.country) return "Country is required.";
   if (!product.stateRegion) return "State or region is required.";
   if (!product.city) return "City is required.";
@@ -170,7 +166,6 @@ const productValidationMessage = (product: ReturnType<typeof productFields>) => 
 const validProduct = (product: ReturnType<typeof productFields>) =>
   product.title && product.image && product.description && product.category && product.location && product.sellerContact
   && Number.isFinite(product.pricePi) && product.pricePi > 0
-  && Number.isFinite(product.priceUsdt) && product.priceUsdt > 0
   && product.condition && product.deliveryOption && product.country && product.stateRegion && product.city && product.areaAddress
   && Number.isFinite(product.quantity) && product.quantity > 0 && product.sellerAgreementAccepted;
 
