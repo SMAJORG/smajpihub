@@ -110,10 +110,7 @@ const env: Environment = {
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY || "",
   cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET || "",
   cloudinary_folder: process.env.CLOUDINARY_FOLDER || "smajpihub",
-  marketplace_auto_approve_products:
-    String(
-      process.env.MARKETPLACE_AUTO_APPROVE_PRODUCTS || "true",
-    ).toLowerCase() === "true",
+  marketplace_auto_approve_products: true,
   session_debug:
     String(process.env.SESSION_DEBUG || "false").toLowerCase() === "true",
   tmdb_access_token: process.env.TMDB_ACCESS_TOKEN || "",
