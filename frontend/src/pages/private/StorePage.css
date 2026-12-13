@@ -140,3 +140,13 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-page .storefront-empty-cta { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 20px; border:1px solid var(--smaj-border); border-radius:10px; background:#7134ff; color:var(--smaj-card); text-decoration:none; font:inherit; font-weight:650; cursor:pointer; }
 .storefront-page .storefront-no-matches { margin:18px auto; }
 @media(max-width:600px) { .storefront-page .storefront-shopping-tools { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } .storefront-page .storefront-tool-trigger { width:100%; min-width:0; padding-inline:6px; font-size:12px; } .storefront-page .storefront-tool-trigger span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .storefront-page .storefront-clear-tools { grid-column:1/-1; } .storefront-page .storefront-empty-marketplace { margin:16px 10px 28px; padding:30px 16px; min-height:280px; } }
+
+.storefront-seller-stores{margin-block:18px}
+.storefront-seller-store-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.storefront-seller-store-card{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:10px;padding:12px;border:1px solid var(--smaj-border,#e7e8ee);border-radius:14px;background:var(--smaj-card,#fff);color:inherit;text-decoration:none;min-width:0}
+.storefront-seller-store-logo{width:52px;height:52px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--smaj-soft,#f3efff);color:var(--smaj-primary,#7045d5);font-size:25px;font-weight:800}
+.storefront-seller-store-logo img{width:100%;height:100%;object-fit:cover}
+.storefront-seller-store-copy{display:grid;gap:4px;min-width:0}
+.storefront-seller-store-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.storefront-seller-store-copy small{color:var(--smaj-text-secondary,#687386);font-size:11px}
+.storefront-seller-store-open{grid-column:2;color:var(--smaj-primary,#7045d5);font-size:11px;font-weight:750}
