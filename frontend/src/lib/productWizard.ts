@@ -33,12 +33,6 @@ export function productIssues(form: Listing, sellerActive: boolean): ProductIssu
   check(form.description.trim().length < 20, "description", 0, "Description must be at least 20 characters.");
   check(!form.image, "images", 1, "Choose a product image before publishing.");
   check(
-    !Number.isFinite(Number(form.priceUsdt)) || Number(form.priceUsdt) <= 0,
-    "priceUsdt",
-    1,
-    "Enter a valid USDT price greater than zero."
-  );
-  check(
     !Number.isFinite(Number(form.pricePi)) || Number(form.pricePi) <= 0,
     "pricePi",
     1,
