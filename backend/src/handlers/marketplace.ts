@@ -608,6 +608,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     if (!seller) return res.status(404).json({ error: "not_found", message: "Seller not found" });
     const requestedStoreSlug = seller.sellerStore?.slug === String(req.params.id || "").toLowerCase();
     if (requestedStoreSlug && (seller.sellerStore?.published === false || !(seller.sellerActive || seller.role === "seller"))) return res.status(404).json({ error: "not_found", message: "This online store is not available." });
+    const publicStore = seller.sellerStore?.published === false ? null : seller.sellerStore || null;
     const viewer = await resolveCurrentUser(req);
     if ((seller.publicProfile === false || seller.settings?.publicProfile === false) && viewer?.uid !== seller.uid) return res.status(404).json({ error: "not_found", message: "Seller profile is not available" });
     const eligibleFrames = await getEligibleAvatarFrames(req.app.locals, seller);
@@ -628,7 +629,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
       req.app.locals.productCollection.countDocuments({ sellerId: seller.uid, hidden: { $ne: true }, active: true, approved: true, reviewStatus: "approved" }),
     ]);
     const averageRating = reviews.length ? reviews.reduce((sum: number, review: any) => sum + Number(review.rating), 0) / reviews.length : 0;
-    return res.status(200).json({ seller: { uid: seller.uid, displayName: seller.sellerStore?.storeName || seller.displayName, accountDisplayName: seller.displayName, piUsername: seller.piUsername, avatar: seller.sellerStore?.logoUrl || seller.avatar || "", avatarFrame: resolveAvatarFrame(seller, eligibleFrames), country: seller.sellerStore?.country || seller.country, store: seller.sellerStore || null, verificationLevel: publicVerificationLevel(seller), verificationStatus: verificationStatus(seller), createdAt: seller.createdAt, totalProducts, successfulOrders: completedOrders, averageRating, reviewCount: reviews.length }, products: await publicProducts(req, products), reviews: reviews.map(serialize), pagination: { page, limit, total: filteredProducts, hasMore: page * limit < filteredProducts } });
+    return res.status(200).json({ seller: { uid: seller.uid, displayName: publicStore?.storeName || seller.displayName, accountDisplayName: seller.displayName, piUsername: seller.piUsername, avatar: publicStore?.logoUrl || seller.avatar || "", avatarFrame: resolveAvatarFrame(seller, eligibleFrames), country: publicStore?.country || seller.country, store: publicStore, verificationLevel: publicVerificationLevel(seller), verificationStatus: verificationStatus(seller), createdAt: seller.createdAt, totalProducts, successfulOrders: completedOrders, averageRating, reviewCount: reviews.length }, products: await publicProducts(req, products), reviews: reviews.map(serialize), pagination: { page, limit, total: filteredProducts, hasMore: page * limit < filteredProducts } });
   });
 
   router.post("/orders/:id/review", async (req, res) => {
