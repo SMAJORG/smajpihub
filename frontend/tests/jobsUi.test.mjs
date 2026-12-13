@@ -13,7 +13,7 @@ const companyForm = page.slice(companyFormStart, page.indexOf("</form>", company
 
 assert.match(page, /Loading live opportunities/);
 assert.match(page, /loading && kind !== "home"/);
-assert.match(page, /kind !== "post" && kind !== "job" \? <nav className="jobs-mobile-nav">/);
+assert.match(page, /kind !== "post" && kind !== "job" && kind !== "job-apply" \? <nav className="jobs-mobile-nav">/);
 assert.match(page, /limited offline catalog/);
 assert.match(page, /URLSearchParams/);
 assert.match(api, /location\?: string/);
