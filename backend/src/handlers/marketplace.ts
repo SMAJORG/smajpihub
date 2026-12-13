@@ -605,8 +605,8 @@ export default function mountMarketplaceEndpoints(router: Router) {
 
   router.get("/stores", async (req, res) => {
     const sellers = await req.app.locals.userCollection.find({
-      sellerActive: true,
-      "sellerStore.published": true,
+      $or: [{ sellerActive: true }, { role: "seller" }],
+      "sellerStore.published": { $ne: false },
       "sellerStore.storeName": { $exists: true, $ne: "" },
       "sellerStore.slug": { $exists: true, $ne: "" },
     }, {
