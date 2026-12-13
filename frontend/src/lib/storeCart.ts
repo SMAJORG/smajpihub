@@ -1,5 +1,4 @@
 import type { Product } from "../types/marketplace";
-import { piFromUsdt } from "./piPricing";
 
 export type CartItem = {
   productId: string;
@@ -37,7 +36,7 @@ const toItem = (product: Product): CartItem => ({
   piUsername: product.piUsername,
   category: product.category,
   location: product.location,
-  pricePi: product.pricePi > 0 ? product.pricePi : piFromUsdt(product.priceUsdt || 0),
+  pricePi: product.pricePi,
   priceUsdt: product.priceUsdt,
   quantity: 1,
 });
