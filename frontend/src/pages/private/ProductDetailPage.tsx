@@ -258,7 +258,7 @@ const ProductDetailPage = () => {
 
       {product.sellerId !== user?.uid ? (
         <aside className="product-mobile-purchase" aria-label="Purchase actions">
-          <span><small>Price</small><strong>{formatUsdAmount(product.priceUsdt ?? product.pricePi * PI_USDT_RATE)}</strong><small>{formatPiAmount(piPrice)}</small></span>
+          <span><small>Price</small><strong>{formatPiAmount(piPrice)}</strong><small>{formatPiAmount(piPrice)}</small></span>
           <button type="button" className="mobile-add-cart" onClick={() => addProductToCart(product)}>Add to Cart</button>
           <button type="button" className="mobile-buy-now" disabled={submitting} onClick={() => void action("order")}>Buy Now</button>
         </aside>
