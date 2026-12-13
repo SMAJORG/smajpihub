@@ -265,7 +265,7 @@ const AddProductPage = () => {
   const suggestedVariants = titleInsight?.variants || (["Fashion & Clothing", "Electronics"].includes(form.category) ? ["color", "size"] : []);
   const pricePi = Number(form.pricePi);
   const discountPercent = Number(form.discountPercent || 0);
-  const discountedPi = Math.round(pricePi * (100 - discountPercent)) / 10000;
+  const discountedPi = Math.round(pricePi * (100 - discountPercent) * 1e8) / 1e10;
   const location = [form.country, form.stateRegion, form.city, form.areaAddress].map((item) => item.trim()).filter(Boolean).join(" - ");
   const publishDisabled = submitting || processingImages > 0 || !form.sellerAgreementAccepted;
   const blocker = useBlocker(() => !published.current && (submitting || processingImages > 0 || (hasListing && saved.current !== serializeDraft(latest.current.form))));
