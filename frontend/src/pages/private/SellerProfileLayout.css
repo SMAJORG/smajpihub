@@ -334,3 +334,70 @@
   .seller-profile-store-share { min-height:35px; padding:0 13px; font-size:12px; }
   .seller-profile-share-feedback { max-width:none; text-align:left; }
 }
+
+
+/* Seller profile/store details: clean white layout matching the approved reference. */
+.seller-profile-page .seller-profile-identity-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;min-width:0;
+}
+.seller-profile-page .seller-profile-identity-copy{min-width:0;flex:1 1 auto}
+.seller-profile-page .seller-profile-identity-head .profile-name-line{margin:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.seller-profile-page .seller-profile-identity-head .seller-profile-username{margin:4px 0 0}
+.seller-profile-page .seller-profile-store-share{
+  flex:0 0 auto;min-height:40px;padding:0 15px;border:1.5px solid #7028d9;border-radius:999px;
+  background:#fff;color:#7028d9;font-size:14px;font-weight:700;gap:8px;
+}
+.seller-profile-page .seller-profile-store-share svg{width:19px;height:19px;color:currentColor}
+.seller-profile-page .seller-profile-share-feedback{display:block;color:#7028d9;font-size:11px}
+.seller-profile-page .seller-profile-store-details{
+  box-sizing:border-box;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;
+  gap:10px 12px;width:100%;margin:12px 0 16px;padding:14px;
+  border:1px solid #e5e7eb;border-radius:18px;background:#fff;color:#172033;
+}
+.seller-profile-page .seller-profile-store-brand{
+  display:grid;place-items:center;width:42px;height:42px;background:transparent;border-radius:0;color:#7028d9;
+}
+.seller-profile-page .seller-profile-store-brand svg{display:block;width:30px;height:30px}
+.seller-profile-page .seller-profile-store-content{display:grid;gap:5px;min-width:0}
+.seller-profile-page .seller-profile-store-description{margin:0;color:#172033;font-size:15px;font-weight:750;line-height:1.35}
+.seller-profile-page .seller-profile-store-location{display:flex;align-items:center;gap:6px;color:#64748b;font-size:13px;line-height:1.35}
+.seller-profile-page .seller-profile-store-location svg{width:18px;height:18px;flex:0 0 18px;color:#7028d9}
+.seller-profile-page .seller-profile-store-email{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 12px;
+  border:1.5px solid #7028d9;border-radius:999px;background:#fff;color:#7028d9;
+  font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;
+}
+.seller-profile-page .seller-profile-store-email svg{width:18px;height:18px}
+.seller-profile-page .seller-profile-store-actions{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px 14px;min-width:0;margin:2px 0 0;padding-top:10px;border-top:1px solid #e5e7eb;
+}
+.seller-profile-page .seller-profile-store-actions>a,
+.seller-profile-page .seller-profile-store-policies>summary{
+  display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0;border:0;
+  background:transparent;color:#7028d9;font-size:13px;font-weight:700;line-height:1.2;
+  text-decoration:none;white-space:nowrap;
+}
+.seller-profile-page .seller-profile-store-actions svg{width:19px;height:19px;flex:0 0 19px;color:#7028d9}
+.seller-profile-page .seller-profile-store-policies{min-width:0}
+.seller-profile-page .seller-profile-store-policies>summary{list-style:none;cursor:pointer}
+.seller-profile-page .seller-profile-store-policies>summary::-webkit-details-marker{display:none}
+.seller-profile-page .seller-profile-store-policies .seller-profile-policy-chevron{width:16px;height:16px;transition:transform .16s ease}
+.seller-profile-page .seller-profile-store-policies[open] .seller-profile-policy-chevron{transform:rotate(90deg)}
+.seller-profile-page .seller-profile-policy-content{flex:1 0 100%;width:100%;padding:5px 0 0;color:#64748b;font-size:12px;line-height:1.5}
+.seller-profile-page .seller-profile-policy-content p{margin:7px 0 0;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .seller-profile-page .seller-profile-identity-head{gap:7px}
+  .seller-profile-page .seller-profile-store-share{min-height:36px;padding:0 11px;font-size:12px}
+  .seller-profile-page .seller-profile-store-details{grid-template-columns:34px minmax(0,1fr) auto;gap:8px 9px;margin:10px 0 14px;padding:12px;border-radius:16px}
+  .seller-profile-page .seller-profile-store-brand{width:34px;height:34px}
+  .seller-profile-page .seller-profile-store-brand svg{width:26px;height:26px}
+  .seller-profile-page .seller-profile-store-description{font-size:14px}
+  .seller-profile-page .seller-profile-store-location{font-size:12px}
+  .seller-profile-page .seller-profile-store-email{min-height:34px;padding:0 9px;font-size:11px;gap:5px}
+  .seller-profile-page .seller-profile-store-email svg{width:16px;height:16px}
+  .seller-profile-page .seller-profile-store-actions{justify-content:space-between;gap:7px 10px;padding-top:8px}
+  .seller-profile-page .seller-profile-store-actions>a,
+  .seller-profile-page .seller-profile-store-policies>summary{min-height:30px;font-size:11px;gap:4px}
+  .seller-profile-page .seller-profile-store-actions svg{width:17px;height:17px;flex-basis:17px}
+}
