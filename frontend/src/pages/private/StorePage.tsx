@@ -23,12 +23,14 @@ import PullToRefresh from "../../components/PullToRefresh";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { CART_UPDATED_EVENT, getCartQuantity, setBuyNowItem } from "../../lib/storeCart";
 import { useAddToCartToast } from "../../hooks/useAddToCartToast";
-import type { Product } from "../../types/marketplace";
+import type { Product, SellerSummary } from "../../types/marketplace";
 import { heroSlides, promoStripItems } from "../../content/storefront";
 import { getHeroBannerState, getHeroBannerLabel, getHeroBannerTarget, getHeroBannerButtonText } from "../../lib/heroBanners";
 import logoImage from "/assets/services/store.png";
 import { PI_USDT_RATE } from "../../lib/piPricing";
 import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
+
+const StoreOutlinedFallback = () => <span aria-hidden="true">⌂</span>;
 
 const STORE_CATEGORIES = ["Deals", "Grocery", "Electronics", "Mobiles", "Laptops", "Fashion", "Beauty", "Home", "Vehicles", "Accessories"];
 const STORE_LOCATION_STORAGE_KEY = "smaj-store-location";
@@ -73,6 +75,7 @@ const StorePage = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
+  const [sellerStores, setSellerStores] = useState<SellerSummary[]>([]);
   const sellerVerifications = useSmajVerifications(products.map(product => product.sellerId));
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,14 +109,16 @@ const StorePage = () => {
   const loadCatalog = useCallback(async (showSkeleton = false) => {
     if (showSkeleton) setLoading(true);
     try {
-      const [feed, all, saved] = await Promise.all([
+      const [feed, all, saved, stores] = await Promise.all([
         axiosClient.get<{ latest?: Product[]; recommended?: Product[]; savedIds?: string[]; products?: Product[] }>("/marketplace/feed"),
         axiosClient.get<{ products: Product[] }>("/marketplace/products"),
         axiosClient.get<{ products: Product[] }>("/marketplace/saved").catch(() => null),
+        axiosClient.get<{ stores: SellerSummary[] }>("/marketplace/stores").catch(() => ({ data: { stores: [] as SellerSummary[] } })),
       ]);
       const live = [...(feed.data.recommended || []), ...(feed.data.latest || []), ...(all.data.products || [])];
       const unique = Array.from(new Map(live.map((item) => [item._id, item])).values());
       setProducts(unique);
+      setSellerStores(stores.data.stores || []);
       setSavedIds(feed?.data?.savedIds || saved?.data?.products.map((item) => item._id) || []);
       setCatalogError("");
     } catch {
@@ -551,6 +556,21 @@ const StorePage = () => {
 
         {catalogError ? <div className="private-alert error">{catalogError}</div> : null}
         {loading ? <PrivateSkeleton variant="grid" count={6} /> : null}
+        {!loading && !catalogError && sellerStores.length > 0 && !showSearchResults ? (
+          <section className="storefront-search-results storefront-seller-stores">
+            <div className="storefront-section-head"><div><h2>Hot stores</h2><p>Discover shops from SMAJ sellers</p></div></div>
+            <div className="storefront-seller-store-rail">
+              {sellerStores.map((seller) => seller.store?.slug ? (
+                <Link className="storefront-seller-store-card" to={`/store/${encodeURIComponent(seller.store.slug)}`} key={seller.uid}>
+                  <span className="storefront-seller-store-logo">{seller.store.logoUrl || seller.avatar ? <img src={seller.store.logoUrl || seller.avatar} alt="" /> : <StoreOutlinedFallback />}</span>
+                  <span className="storefront-seller-store-copy"><strong>{seller.store.storeName || seller.displayName}</strong><small>{seller.totalProducts || 0} products</small></span>
+                  <span className="storefront-seller-store-open">Visit store →</span>
+                </Link>
+              ) : null)}
+            </div>
+          </section>
+        ) : null}
+
         {!loading && !catalogError && products.length > 0 && !showSearchResults ? (
           <div className="storefront-home-sections">
             {storefrontSections.map((section, sectionIndex) => {
