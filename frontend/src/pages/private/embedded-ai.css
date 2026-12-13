@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-.embeddedAi{--ai-ink:#211b2c;--ai-muted:#827a90;--ai-purple:#7547d5;display:flex;width:100%;min-width:0;height:100dvh;min-height:0;flex-direction:column;overflow:hidden;background:#faf9fd;color:var(--ai-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-.embeddedAiHeader{z-index:2;display:flex;min-height:60px;flex:none;align-items:center;gap:12px;padding:0 clamp(12px,3vw,28px);border-bottom:1px solid #eee9f3;background:#fff}
+.embeddedAi{--ai-ink:var(--text);--ai-muted:var(--muted);--ai-purple:var(--primary);display:flex;width:100%;min-width:0;height:100dvh;min-height:0;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ai-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.embeddedAiHeader{z-index:2;display:flex;min-height:60px;flex:none;align-items:center;gap:12px;padding:0 clamp(12px,3vw,28px);border-bottom:1px solid var(--border);background:var(--surface)}
 .embeddedAiBack{display:grid;width:38px;height:38px;flex:none;place-items:center;border:0;border-radius:11px;background:transparent;color:#65429d}
 .embeddedAiBack:hover{background:#f4f0ff}.embeddedAiBack svg{width:18px;height:18px}
 .embeddedAiHeader>img{width:34px;height:34px;flex:none;object-fit:contain}
@@ -210,12 +210,12 @@
   .embeddedAiRenameForm input{flex-basis:100%}
 }
 
-.embeddedAi input:not([type=checkbox]),.embeddedAi textarea{background-color:#fff}
-.embeddedAi .embeddedAiHistorySearch input{background-color:#fff}
+.embeddedAi input:not([type=checkbox]),.embeddedAi textarea{background-color:var(--soft-bg);color:var(--text)}
+.embeddedAi .embeddedAiHistorySearch input{background-color:transparent;color:var(--text)}
 
-.embeddedAiMainChat{display:flex;flex-direction:column;overflow:hidden;background:#fff}
-.embeddedAiMainHome{background:#fff}
-.embeddedAiMainChat .tasksView{box-sizing:border-box;display:flex;width:min(680px,100%);max-width:680px;min-height:0;flex:1;flex-direction:column;margin:0 auto;padding:24px 0 0;color:#20192f}
+.embeddedAiMainChat{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.embeddedAiMainHome{background:var(--bg)}
+.embeddedAiMainChat .tasksView{box-sizing:border-box;display:flex;width:min(680px,100%);max-width:680px;min-height:0;flex:1;flex-direction:column;margin:0 auto;padding:24px 0 0;color:var(--text)}
 .embeddedAiMainChat .resultsEyebrow{flex:none;margin:0 0 7px;color:#8a75b5;font-size:11px;font-weight:750;letter-spacing:1.6px}
 .embeddedAiConversationScroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:150px;scrollbar-gutter:stable}
 .chatThread{display:grid;min-width:0;gap:26px;padding-bottom:18px}
@@ -239,8 +239,8 @@
 .taskDots i:nth-child(3){animation-delay:.3s}
 .resultsAvatar{display:grid;width:33px;height:33px;flex:none;place-items:center;border-radius:12px;background:linear-gradient(135deg,#8657e5,#49349c);color:#fff;font-size:12px;font-weight:800}
 img.resultsAvatarLogo{display:block;width:33px;height:33px;margin:0;border-radius:10px;object-fit:cover;background:transparent}
-.chatComposer{position:fixed;z-index:19;right:0;bottom:0;left:0;display:flex;width:min(680px,100%);align-items:flex-end;gap:8px;margin:0 auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #ece7f3;background:#ffffffed;backdrop-filter:blur(14px)}
-.chatComposer textarea{width:100%;min-width:0;min-height:44px;max-height:120px;flex:1;resize:vertical;border:1px solid #e6e1eb;border-radius:14px;padding:12px;background:#fff;color:#20192f;font:inherit;font-size:14px;line-height:1.4}
+.chatComposer{position:fixed;z-index:19;right:0;bottom:0;left:0;display:flex;width:min(680px,100%);align-items:flex-end;gap:8px;margin:0 auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface);backdrop-filter:blur(14px)}
+.chatComposer textarea{width:100%;min-width:0;min-height:44px;max-height:120px;flex:1;resize:vertical;border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--soft-bg);color:var(--text);font:inherit;font-size:14px;line-height:1.4}
 .chatComposer textarea:focus{outline:2px solid #8657d866;border-color:#8657d8}
 .chatComposer .primaryButton{display:flex;min-width:62px;min-height:44px;flex:none;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;background:#4423a5;color:#fff;font-size:12px;font-weight:700}
 .chatComposer .primaryButton:disabled{opacity:.55;cursor:not-allowed}
@@ -251,3 +251,29 @@ img.resultsAvatarLogo{display:block;width:33px;height:33px;margin:0;border-radiu
 @media(max-width:430px){.embeddedAiMainHome{padding-right:15px;padding-left:15px}}
 @media(max-width:480px){.chatThread{gap:20px}.chatUserMessage{max-width:94%;font-size:13px}.chatAssistantMessage{gap:8px}.chatComposer{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){.taskDots i,.taskCursor:after{animation:none}}
+
+/* Theme-safe surface and text alignment across all embedded AI subviews */
+.embeddedAiHeaderMenuDropdown,
+.embeddedAiTaskList>button,
+.embeddedAiConversationRow,
+.embeddedAiTaskRecords article,
+.embeddedAiTaskRecordOpen,
+.embeddedAiConnections article,
+.embeddedAiSettings,
+.embeddedAiPreferences,
+.embeddedAiPlan,
+.embeddedAiApproval,
+.embeddedAiExecution,
+.embeddedAiCards article,
+.embeddedAiHistorySearch,
+.embeddedAiHistoryFilter,
+.embeddedAiServiceMenu,
+.embeddedAiHistoryMenu>div{background:var(--surface);border-color:var(--border);color:var(--text)}
+.embeddedAiPage>h1,
+.embeddedAiHistoryPage>h1,
+.embeddedAiHeader strong,
+.embeddedAiEmpty h2{color:var(--text)}
+.embeddedAiHeaderMenuTrigger,
+.embeddedAiHeaderMenuDropdown button,
+.embeddedAiServiceMenu button{color:var(--muted)}
+.chatUserMessage{background:var(--primary-soft);color:var(--text)}
