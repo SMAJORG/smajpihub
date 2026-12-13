@@ -45,7 +45,6 @@ const SellerProfilePage = () => {
   const [reportMenuOpen, setReportMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"products" | "reviews">("products");
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [shareFeedback, setShareFeedback] = useState("");
   const { addProductToCart, cartToast } = useAddToCartToast();
 
   const query = useMemo(() => ({ page, limit: 20, search, category, sort }), [page, search, category, sort]);
