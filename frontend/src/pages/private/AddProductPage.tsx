@@ -93,7 +93,6 @@ const initialForm = {
   title: "",
   image: "",
   images: [] as string[],
-  priceUsdt: "",
   pricePi: "",
   discountPercent: "0",
   description: "",
@@ -247,7 +246,7 @@ const AddProductPage = () => {
       return false;
     }
   };
-  const hasListing = Boolean(form.title || form.description || form.images.length || form.pricePi || form.priceUsdt || form.variants.length);
+  const hasListing = Boolean(form.title || form.description || form.images.length || form.pricePi || form.variants.length);
   const [error, setError] = useState("");
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -347,7 +346,7 @@ const AddProductPage = () => {
     }));
   };
 
-  const setPiPrice = (value: string) => setForm((current) => ({ ...current, pricePi: value, priceUsdt: "" }));
+  const setPiPrice = (value: string) => setForm((current) => ({ ...current, pricePi: value }));
 
   const selectImages = (files?: FileList | null) => {
     setError("");
@@ -481,7 +480,6 @@ const AddProductPage = () => {
         serviceDetails: form.serviceDetails,
         sellerContact: form.sellerContact.trim(),
         pricePi: discountPercent > 0 ? discountedPi : pricePi,
-        priceUsdt: undefined,
         sellerAgreementAccepted: form.sellerAgreementAccepted,
       };
       const postProduct = () => axiosClient.post<{ product: Product }>("/marketplace/products", payload);
