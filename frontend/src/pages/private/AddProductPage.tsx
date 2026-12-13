@@ -4,7 +4,7 @@ import { Link, useBlocker, useNavigate } from "react-router-dom";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { axiosClient } from "../../lib/axiosClient";
 import { formatPiAmount, formatUsdAmount } from "../../lib/formatters";
-import { formatPiRate, piFromUsdt, usdtFromPi } from "../../lib/piPricing";
+
 import { uploadImage, uploadImages } from "../../lib/uploadImage";
 import type { Product } from "../../types/marketplace";
 import { LocationFields } from "../../components/LocationFields";
@@ -263,11 +263,9 @@ const AddProductPage = () => {
   }, [form.title]);
   const activeFields = titleInsight?.fields || categoryFields[form.category];
   const suggestedVariants = titleInsight?.variants || (["Fashion & Clothing", "Electronics"].includes(form.category) ? ["color", "size"] : []);
-  const priceUsdt = Number(form.priceUsdt);
-  const discountPercent = Number(form.discountPercent || 0);
-  const discountedUsdt = Math.round(priceUsdt * (100 - discountPercent)) / 100;
-  const discountedPi = discountedUsdt > 0 ? piFromUsdt(discountedUsdt) : 0;
   const pricePi = Number(form.pricePi);
+  const discountPercent = Number(form.discountPercent || 0);
+  const discountedPi = Math.round(pricePi * (100 - discountPercent)) / 10000;
   const location = [form.country, form.stateRegion, form.city, form.areaAddress].map((item) => item.trim()).filter(Boolean).join(" - ");
   const publishDisabled = submitting || processingImages > 0 || !form.sellerAgreementAccepted;
   const blocker = useBlocker(() => !published.current && (submitting || processingImages > 0 || (hasListing && saved.current !== serializeDraft(latest.current.form))));
@@ -350,15 +348,7 @@ const AddProductPage = () => {
     }));
   };
 
-  const setUsdtPrice = (value: string) => {
-    const amount = Number(value);
-    setForm((current) => ({ ...current, priceUsdt: value, pricePi: Number.isFinite(amount) && amount > 0 ? trimAmount(piFromUsdt(amount), 12) : "" }));
-  };
-
-  const setPiPrice = (value: string) => {
-    const amount = Number(value);
-    setForm((current) => ({ ...current, pricePi: value, priceUsdt: Number.isFinite(amount) && amount > 0 ? trimAmount(usdtFromPi(amount), 2) : "" }));
-  };
+  const setPiPrice = (value: string) => setForm((current) => ({ ...current, pricePi: value, priceUsdt: "" }));
 
   const selectImages = (files?: FileList | null) => {
     setError("");
@@ -457,12 +447,11 @@ const AddProductPage = () => {
       const uploadedImages = await uploadImages(form.images.length ? form.images : [form.image], "products");
       uploadField = { field: "variants", step: 2 };
       const uploadedVariants = await Promise.all(form.variants.map(async (variant) => {
-        const variantUsdt = Number(variant.priceUsdt);
+        const variantPi = Number(variant.priceUsdt);
         return {
           ...Object.fromEntries(variantFields.map((field) => [field, variant[field].trim()])),
           stock: Number(variant.stock || 0),
-          priceUsdt: Number.isFinite(variantUsdt) && variantUsdt > 0 ? variantUsdt : undefined,
-          pricePi: Number.isFinite(variantUsdt) && variantUsdt > 0 ? piFromUsdt(variantUsdt) : undefined,
+          pricePi: Number.isFinite(variantPi) && variantPi > 0 ? variantPi : undefined,
           image: variant.image ? await uploadImage(variant.image, "products") : "",
         };
       }));
@@ -483,7 +472,7 @@ const AddProductPage = () => {
         deliveryOption: form.deliveryOption,
         productStatus: form.productStatus,
         variants: uploadedVariants,
-        specifications: { ...form.specifications, ...(discountPercent > 0 ? { "Original Price (USDT)": String(priceUsdt), "Discount Percent": String(discountPercent) } : {}) },
+        specifications: { ...form.specifications, ...(discountPercent > 0 ? { "Original Price (PI)": String(pricePi), "Discount Percent": String(discountPercent) } : {}) },
         attributes: {},
         shipping: form.shipping,
         warranty: form.warranty,
@@ -493,7 +482,7 @@ const AddProductPage = () => {
         serviceDetails: form.serviceDetails,
         sellerContact: form.sellerContact.trim(),
         pricePi: discountPercent > 0 ? discountedPi : pricePi,
-        priceUsdt: discountPercent > 0 ? discountedUsdt : priceUsdt,
+        priceUsdt: undefined,
         sellerAgreementAccepted: form.sellerAgreementAccepted,
       };
       const postProduct = () => axiosClient.post<{ product: Product }>("/marketplace/products", payload);
@@ -509,7 +498,7 @@ const AddProductPage = () => {
       }
       const { data } = response;
       published.current = true;
-      setSuccess(data.product.reviewStatus === "approved" ? "Product saved and is live in SMAJ Store." : "Product submitted for pending review.");
+      setSuccess(data.product.reviewStatus === "approved" ? "Product published and is live in SMAJ Store." : "Product saved.");
       try {
         localStorage.removeItem(PRODUCT_DRAFT_KEY);
         localStorage.removeItem(PRODUCT_STEP_KEY);
@@ -569,11 +558,8 @@ const AddProductPage = () => {
         </details>
 
         <details className="product-accordion" data-product-step="1" hidden={step !== 1} open>
-          <summary><span><strong>Price</strong><small>{formatPiRate()} · Auto-converts</small></span><span className="accordion-chevron" aria-hidden="true">▾</span></summary>
-          <div className="private-form-row">
-            <label>$ price (USDT)<input {...fieldProps("priceUsdt")} required type="number" min="0.01" step="any" value={form.priceUsdt} onChange={(event) => setUsdtPrice(event.target.value)} />{fieldError("priceUsdt")}</label>
-            <label>π price<input {...fieldProps("pricePi")} required type="number" min="0.00000001" step="any" value={form.pricePi} onChange={(event) => setPiPrice(event.target.value)} />{fieldError("pricePi")}</label>
-          </div>
+          <summary><span><strong>Price</strong><small>Set your own product price in Pi. No fixed conversion rate.</small></span><span className="accordion-chevron" aria-hidden="true">▾</span></summary>
+          <label>π price<input {...fieldProps("pricePi")} required type="number" min="0.00000001" step="any" value={form.pricePi} onChange={(event) => setPiPrice(event.target.value)} />{fieldError("pricePi")}</label>
           <label>Offer discount
             <select value={form.discountPercent} onChange={(event) => setForm((current) => ({ ...current, discountPercent: event.target.value }))}>
               <option value="0">No discount</option>
@@ -584,8 +570,8 @@ const AddProductPage = () => {
               <option value="50">50% off</option>
             </select>
           </label>
-          {discountPercent > 0 && priceUsdt > 0 && <div className="product-offer-preview"><span>Original: <s>{formatUsdAmount(priceUsdt)}</s></span><strong>{discountPercent}% off · {formatUsdAmount(discountedUsdt)} USDT · {formatPiAmount(discountedPi)}</strong><small>Discounted price is used at checkout.</small></div>}
-          {priceUsdt > 0 && pricePi > 0 ? <small className="product-price-preview">Original listing price: {formatUsdAmount(priceUsdt)} USDT · {formatPiAmount(pricePi)}</small> : null}
+          {discountPercent > 0 && pricePi > 0 && <div className="product-offer-preview"><span>Original: <s>{formatPiAmount(pricePi)}</s></span><strong>{discountPercent}% off · {formatPiAmount(discountedPi)}</strong><small>Discounted Pi price is used at checkout.</small></div>}
+          {pricePi > 0 ? <small className="product-price-preview">Your listing price: {formatPiAmount(pricePi)}</small> : null}
         </details>
 
         <details className="product-accordion" data-product-step="2" hidden={step !== 2} open>
@@ -601,7 +587,7 @@ const AddProductPage = () => {
           {form.variants.length ? <div className="product-variant-list">{form.variants.map((variant, index) => <article key={index}><div className="product-variant-head"><strong>Variant {index + 1}</strong><button type="button" onClick={() => removeVariant(index)}>Remove</button></div><div className="private-form-row">{variantFields.map((field) => {
             const options = selectOptionsByField[field];
             return <label key={field}>{field}{field === "color" ? <ColorPicker value={variant.color} onChange={(value) => updateVariant(index, { color: value })} /> : options ? <select value={variant[field]} onChange={(event) => updateVariant(index, { [field]: event.target.value } as Partial<VariantRow>)}><option value="">Select {field}</option>{options.map((option) => <option value={option} key={option}>{option}</option>)}</select> : <input value={variant[field]} onChange={(event) => updateVariant(index, { [field]: event.target.value } as Partial<VariantRow>)} />}</label>;
-          })}</div><div className="private-form-row"><label>Variant stock<input type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(index, { stock: event.target.value })} /></label><label>Variant $ price (USDT)<input type="number" min="0" step="any" value={variant.priceUsdt} onChange={(event) => updateVariant(index, { priceUsdt: event.target.value })} /></label><label>Variant image<input type="file" accept="image/*" onChange={(event) => { selectVariantImage(index, event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>{variant.image ? <img className="product-variant-image" src={variant.image} alt="" /> : null}</article>)}</div> : <div className="private-state compact"><h3>No variants yet</h3><p>Add only if the item has choices like sizes, colors, storage, or models.</p></div>}
+          })}</div><div className="private-form-row"><label>Variant stock<input type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(index, { stock: event.target.value })} /></label><label>Variant π price<input type="number" min="0" step="any" value={variant.priceUsdt} onChange={(event) => updateVariant(index, { priceUsdt: event.target.value })} /></label><label>Variant image<input type="file" accept="image/*" onChange={(event) => { selectVariantImage(index, event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>{variant.image ? <img className="product-variant-image" src={variant.image} alt="" /> : null}</article>)}</div> : <div className="private-state compact"><h3>No variants yet</h3><p>Add only if the item has choices like sizes, colors, storage, or models.</p></div>}
         </details>
 
         <details className="product-accordion" data-product-step="2" hidden={step !== 2} open>
@@ -624,12 +610,12 @@ const AddProductPage = () => {
           <summary><span><strong>Review listing</strong></span><span className="accordion-chevron" aria-hidden="true">▾</span></summary>
           <div className="product-wizard-review">
             {form.image ? <img src={form.image} alt="Main product preview" /> : null}
-            <div><strong>{form.title || "Product name required"}</strong><p>{form.category} · {form.condition} · Quantity {form.quantity}</p><p>{formatUsdAmount(priceUsdt)} USDT · {formatPiAmount(pricePi)}</p></div>
+            <div><strong>{form.title || "Product name required"}</strong><p>{form.category} · {form.condition} · Quantity {form.quantity}</p><p>{formatPiAmount(discountPercent > 0 ? discountedPi : pricePi)}</p></div>
             <button type="button" className="private-secondary-button" onClick={() => goToStep(0)}>Edit information</button>
             <button type="button" className="private-secondary-button" onClick={() => goToStep(1)}>Edit photos & pricing</button>
             <button type="button" className="private-secondary-button" onClick={() => goToStep(2)}>Edit options</button>
           </div>
-          <div className="product-name-guide good"><p>Publishing status: Pending review. Admin will review before this appears live unless your seller account is auto-approved.</p></div>
+          <div className="product-name-guide good"><p>Your product will be published automatically after you submit it. No admin product review is required.</p></div>
           <div className="product-location-card">
             <div><strong>Using your profile location</strong><p>{[form.country, form.stateRegion, form.city].filter(Boolean).join(" - ") || "Add location details before publishing."}</p></div>
             <button type="button" className="private-secondary-button" onClick={() => setProfileLocationLocked(false)}>Edit</button>
@@ -649,9 +635,9 @@ const AddProductPage = () => {
         <div className="product-wizard-actions" aria-label="Listing form actions">
           <button type="button" className="private-secondary-button" disabled={submitting || processingImages > 0} onClick={() => { if (saveDraft()) setSuccess("Draft saved on this device."); }}>Save draft</button>
           {step > 0 ? <button type="button" className="private-secondary-button" disabled={submitting} onClick={() => goToStep(step - 1)}>Back</button> : null}
-          {step < 3 ? <button key="next-step" type="button" className="private-primary-button" disabled={submitting || processingImages > 0} onClick={nextStep}>Next <span aria-hidden="true">{String.fromCharCode(8594)}</span></button> : <button key="publish-product" type="submit" className="private-primary-button" disabled={publishDisabled}>{submitting ? "Publishing..." : "Publish for Review"}</button>}
+          {step < 3 ? <button key="next-step" type="button" className="private-primary-button" disabled={submitting || processingImages > 0} onClick={nextStep}>Next <span aria-hidden="true">{String.fromCharCode(8594)}</span></button> : <button key="publish-product" type="submit" className="private-primary-button" disabled={publishDisabled}>{submitting ? "Publishing..." : "Publish Product"}</button>}
         </div>
-        {step === 3 && !form.sellerAgreementAccepted ? <p className="form-help">Accept the seller agreement to enable Publish for Review.</p> : null}
+        {step === 3 && !form.sellerAgreementAccepted ? <p className="form-help">Accept the seller agreement to publish your product.</p> : null}
       </form>
       {!noticeDismissed && (error || draftError || issues.length > 0) ? <div className="product-notice-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setNoticeDismissed(true); }}><section className="product-notice-dialog" role="alertdialog" aria-modal="true" aria-labelledby="product-notice-title"><div className="product-notice-icon" aria-hidden="true">!</div><h2 id="product-notice-title">Please check your listing</h2><p>{error || draftError || issues[0]?.message}</p>{issues.length > 1 && !error && !draftError ? <small>{issues.length} fields need attention</small> : null}<button type="button" className="private-primary-button" autoFocus onClick={() => { setNoticeDismissed(true); if (issues.length) { const field = formRef.current?.querySelector<HTMLElement>(`[name="${issues[0].field}"]`); field?.focus(); } }}>Got it</button></section></div> : null}
       {blocker.state === "blocked" ? <div className="product-leave-backdrop"><section className="product-leave-dialog" role="alertdialog" aria-modal="true" aria-labelledby="product-leave-title" onKeyDown={(event) => { if (event.key === "Escape") blocker.reset(); if (event.key === "Tab") { const buttons = event.currentTarget.querySelectorAll("button"); const target = event.shiftKey ? buttons[0] : buttons[buttons.length - 1]; if (document.activeElement === target) { event.preventDefault(); (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus(); } } }}><h2 id="product-leave-title">Keep your listing?</h2><p>Your latest changes or selected images have not finished saving.</p><button type="button" className="private-primary-button" autoFocus onClick={() => { saveDraft(); blocker.reset(); }}>Stay and save draft</button><button type="button" className="private-secondary-button" onClick={() => blocker.proceed()}>Leave without saving latest changes</button></section></div> : null}
