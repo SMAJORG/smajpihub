@@ -46,7 +46,6 @@ export default function SellerStoreSettingsPage() {
   const [uploading, setUploading] = useState<"logoUrl" | "coverImageUrl" | "">("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [saveAsPublished, setSaveAsPublished] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -201,7 +200,7 @@ export default function SellerStoreSettingsPage() {
         </section>
       </div> : null}
 
-      <form ref={formRef} className="seller-store-form" onSubmit={(event: FormEvent) => { event.preventDefault(); void persist(saveAsPublished); }} noValidate={false}>
+      <form ref={formRef} className="seller-store-form" onSubmit={(event: FormEvent) => { event.preventDefault(); void persist(store.published); }} noValidate={false}>
         {section === "profile" ? <>
           <section className="seller-store-card">
             <div className="seller-store-card-heading"><div><h2>Store identity</h2><p>Your brand name, web address and storefront appearance.</p></div></div>
@@ -249,7 +248,7 @@ export default function SellerStoreSettingsPage() {
           <div className="seller-store-empty"><ShoppingBag size={34}/><strong>{stats.totalOrders ? "Manage your customer orders" : "No orders yet"}</strong><p>{stats.totalOrders ? "Review purchases, update fulfilment and keep customers informed." : "New customer purchases will appear in your Orders page."}</p><button type="button" className="seller-store-primary-button" onClick={() => navigate("/orders")}>Open orders <ChevronRight size={16}/></button></div>
         </section> : null}
 
-        {section !== "overview" ? <div className="seller-store-form-actions">
+        {section === "profile" || section === "settings" ? <div className="seller-store-form-actions">
           <button type="button" className="seller-store-secondary-button" onClick={() => setSection("overview")}>Cancel</button>
           <button type="button" className="seller-store-secondary-button" disabled={saving || Boolean(uploading)} onClick={() => void persist(false)}><Save size={16}/>{saving ? "Saving…" : "Save changes"}</button>
           <button type="button" className="seller-store-primary-button" disabled={saving || Boolean(uploading)} onClick={() => void persist(true)}>{saving ? <LoaderCircle className="seller-store-spin" size={16}/> : <Globe2 size={16}/>} {saving ? "Publishing…" : "Save & publish"}</button>
