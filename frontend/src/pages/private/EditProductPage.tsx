@@ -5,7 +5,7 @@ import type { Product } from "../../types/marketplace";
 import { isAxiosError } from "axios";
 import { uploadImage, uploadImages } from "../../lib/uploadImage";
 import { formatPiAmount, formatPiInputValue } from "../../lib/formatters";
-import { PI_USDT_RATE, piFromUsdt, usdtFromPi } from "../../lib/piPricing";
+
 import { LocationFields } from "../../components/LocationFields";
 
 const MAX_PRODUCT_IMAGES = 12;
@@ -56,7 +56,7 @@ const EditProductPage = () => {
         image: product.image,
         images: product.images || [product.image],
         pricePi: formatPiInputValue(product.pricePi),
-        priceUsdt: String(product.priceUsdt ?? product.pricePi * PI_USDT_RATE),
+        priceUsdt: product.priceUsdt ? String(product.priceUsdt) : "",
         description: product.description,
         category: product.category,
         condition: product.condition || "New",
@@ -172,7 +172,7 @@ const EditProductPage = () => {
         digitalProduct: { ...form.digitalProduct, downloadLimit: Number(form.digitalProduct.downloadLimit || 0) },
         location,
         pricePi: Number(form.pricePi),
-        priceUsdt: Number(form.priceUsdt),
+        priceUsdt: undefined,
         quantity: Number(form.quantity),
       });
       navigate("/seller");
@@ -189,12 +189,12 @@ const EditProductPage = () => {
       <div className="product-form-section-title"><h2>Images</h2><p>Main image, gallery, and variant images.</p></div>
       <label>Product gallery ({form.images.length}/12 images)<input multiple type="file" accept="image/*" onChange={(event) => { selectImages(event.target.files); event.currentTarget.value = ""; }} /></label>{form.images.length ? <div className="product-gallery-preview">{form.images.map((image, index) => <figure key={`${image.slice(-30)}-${index}`}><img src={image} alt={`Product preview ${index + 1}`} />{index === 0 ? <span>Main</span> : null}<button type="button" onClick={() => removeImage(index)}>Remove</button></figure>)}</div> : null}
       <div className="product-form-section-title"><h2>Price & Inventory</h2><p>Base price and overall stock.</p></div>
-      <div className="private-form-row"><label>$ price (USDT)<input required type="number" min="0.01" step="0.01" value={form.priceUsdt} onChange={(event) => setForm({ ...form, priceUsdt: event.target.value, pricePi: formatPiInputValue(piFromUsdt(Number(event.target.value))) })} /></label><label>π price<input required type="number" min="0.0000000001" step="any" value={form.pricePi} onChange={(event) => setForm({ ...form, pricePi: event.target.value, priceUsdt: String(usdtFromPi(Number(event.target.value))) })} /></label></div>
+      <label>π price<input required type="number" min="0.0000000001" step="any" value={form.pricePi} onChange={(event) => setForm({ ...form, pricePi: event.target.value, priceUsdt: "" })} /></label>
       <div className="private-form-row"><label>Category<input required value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} /></label><label>Condition<input required value={form.condition} onChange={(event) => setForm({ ...form, condition: event.target.value })} /></label></div>
       <div className="private-form-row"><label>Quantity<input required type="number" min="1" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: event.target.value })} /></label><label>Delivery option<input required value={form.deliveryOption} onChange={(event) => setForm({ ...form, deliveryOption: event.target.value })} /></label></div>
       <label>Description<textarea required rows={5} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
       <div className="product-form-section-title"><h2>Variants</h2><p>Per-option inventory, pricing, and image.</p><button type="button" className="private-secondary-button" onClick={addVariant}>Add Variant</button></div>
-      {form.variants.length ? <div className="product-variant-list">{form.variants.map((variant, index) => <article key={index}><div className="product-variant-head"><strong>Variant {index + 1}</strong><button type="button" onClick={() => removeVariant(index)}>Remove</button></div><div className="private-form-row">{variantFields.map((field) => <label key={field}>{field}<input value={variant[field]} onChange={(event) => updateVariant(index, { [field]: event.target.value } as Partial<VariantRow>)} /></label>)}</div><div className="private-form-row"><label>Stock<input type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(index, { stock: event.target.value })} /></label><label>π price<input type="number" min="0" step="any" value={variant.pricePi} onChange={(event) => updateVariant(index, { pricePi: event.target.value })} /></label><label>$ price (USDT)<input type="number" min="0" step="any" value={variant.priceUsdt} onChange={(event) => updateVariant(index, { priceUsdt: event.target.value })} /></label><label>Variant image<input type="file" accept="image/*" onChange={(event) => { selectVariantImage(index, event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>{variant.image ? <img className="product-variant-image" src={variant.image} alt="" /> : null}</article>)}</div> : null}
+      {form.variants.length ? <div className="product-variant-list">{form.variants.map((variant, index) => <article key={index}><div className="product-variant-head"><strong>Variant {index + 1}</strong><button type="button" onClick={() => removeVariant(index)}>Remove</button></div><div className="private-form-row">{variantFields.map((field) => <label key={field}>{field}<input value={variant[field]} onChange={(event) => updateVariant(index, { [field]: event.target.value } as Partial<VariantRow>)} /></label>)}</div><div className="private-form-row"><label>Stock<input type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(index, { stock: event.target.value })} /></label><label>π price<input type="number" min="0" step="any" value={variant.pricePi} onChange={(event) => updateVariant(index, { pricePi: event.target.value })} /></label><label>Variant image<input type="file" accept="image/*" onChange={(event) => { selectVariantImage(index, event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>{variant.image ? <img className="product-variant-image" src={variant.image} alt="" /> : null}</article>)}</div> : null}
       {form.variants.length ? <div className="variant-preview-list"><strong>Product Variations Preview</strong>{form.variants.map((variant, index) => <span key={index}>{variantFields.map((field) => variant[field]).filter(Boolean).join(" / ") || `Variant ${index + 1}`} · Price: {variant.pricePi ? formatPiAmount(Number(variant.pricePi)) : "Base price"} · Stock: {variant.stock || 0}</span>)}</div> : null}
       <div className="product-form-section-title"><h2>Specifications</h2><p>Product facts and dynamic attributes.</p></div>
       <div className="private-form-row">{["Brand", "Model", "Storage", "RAM", "Battery", "Screen Size", "CPU", "SSD", "GPU", "Material", "Gender", "Sole", "Weight"].map((field) => <label key={field}>{field}<input value={form.specifications[field] || ""} onChange={(event) => setForm({ ...form, specifications: { ...form.specifications, [field]: event.target.value } })} /></label>)}</div>
