@@ -97,3 +97,23 @@
 .seller-store-display-options button[aria-pressed=true]{border-color:var(--ss-purple);background:var(--ss-soft);color:var(--ss-purple)}
 .seller-store-display-scroll{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ss-ink)}
 .seller-store-display-scroll input{accent-color:var(--ss-purple);width:17px;height:17px}
+
+
+/* Seller custom-domain preview (launch gated). */
+.seller-store-domains-card{align-content:start}
+.seller-store-coming-soon{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:7px 11px;border-radius:999px;background:#fff2d8;color:#98630c;font-size:10px;font-weight:850;letter-spacing:.02em}
+.seller-store-domain-preview{display:flex;align-items:center;gap:13px;padding:17px;border:1px solid #e8defe;border-radius:14px;background:linear-gradient(115deg,#f5f1ff,#fbfaff);color:var(--ss-purple)}
+.seller-store-domain-preview>svg{flex:0 0 auto}
+.seller-store-domain-preview>div{display:grid;gap:5px;min-width:0}
+.seller-store-domain-preview strong{font-size:14px;color:var(--ss-ink)}
+.seller-store-domain-preview span{font-size:12px;color:var(--ss-muted);overflow-wrap:anywhere}
+.seller-store-domains-copy{margin:0;color:var(--ss-muted);font-size:13px;line-height:1.6}
+.seller-store-domain-steps{display:grid;gap:0}
+.seller-store-domain-steps>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #edf0f4}
+.seller-store-domain-steps>div>span{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:50%;background:var(--ss-soft);color:var(--ss-purple);font-size:12px;font-weight:850}
+.seller-store-domain-steps>div>div{display:grid;gap:3px}
+.seller-store-domain-steps strong{font-size:12px;color:var(--ss-ink)}
+.seller-store-domain-steps small{font-size:11px;color:var(--ss-muted)}
+.seller-store-domain-note{display:flex;align-items:flex-start;gap:9px;padding:12px;border-radius:11px;background:#f5f6f9;color:#657084;font-size:11px;line-height:1.5}
+.seller-store-domain-note svg{flex:0 0 auto;margin-top:1px;color:#8b7aa9}
+@media(max-width:620px){.seller-store-domains-card .seller-store-card-heading{align-items:flex-start}.seller-store-coming-soon{font-size:9px;padding:6px 9px}}
