@@ -1,7 +1,7 @@
 import "./SellerProfileLayout.css";
 import { chatLink } from "../../lib/chatCache";
 import { useAuthContext } from "../../contexts/AuthContext";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
@@ -72,7 +72,7 @@ const SellerProfilePage = () => {
   const hasAnyProducts = productTotal > 0;
   const displayColumns = [2, 3, 4, 5].includes(Number(data.seller.store?.displayColumns)) ? Number(data.seller.store?.displayColumns) : 2;
   const displayMode = data.seller.store?.displayMode === "swipe" ? "swipe" : "grid";
-  const productLayoutStyle = displayMode === "swipe"
+  const productLayoutStyle: CSSProperties = displayMode === "swipe"
     ? { display: "grid", gridAutoFlow: "column", gridAutoColumns: `minmax(180px, ${100 / displayColumns}%)`, gridTemplateColumns: "none", overflowX: data.seller.store?.displayScroll === false ? "hidden" as const : "auto" as const, scrollSnapType: "x mandatory" as const }
     : { display: "grid", gridTemplateColumns: `repeat(${displayColumns}, minmax(0, 1fr))`, overflowX: "visible" as const };
   const filtersApplied = Boolean(search || category || sort !== "newest");
