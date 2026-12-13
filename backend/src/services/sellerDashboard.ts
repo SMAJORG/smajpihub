@@ -405,7 +405,7 @@ export async function buildSellerDashboard(
     seller: {
       active,
       storeName:
-        user.displayName || user.piUsername || user.username || "Your store",
+        user.sellerStore?.storeName || user.displayName || user.piUsername || user.username || "Your store",
       verificationStatus: user.verificationStatus || "none",
       verificationLevel: approved ? verificationLevel : "basic",
     },
