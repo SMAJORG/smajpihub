@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { axiosClient } from "../../lib/axiosClient";
@@ -60,11 +60,9 @@ export default function SellerStoreSettingsPage() {
     return () => { active = false; };
   }, []);
 
-  const publicUrl = useMemo(() => store.slug ? window.location.origin + "/store/" + store.slug : "", [store.slug]);
-
   const update = (key: keyof SellerStore, value: string | boolean) => {
     setStore(current => {
-      const next = { ...current, [key]: value };
+      const next: SellerStore = { ...current, [key]: value } as SellerStore;
       if (key === "storeName" && !slugEdited) next.slug = makeSlug(String(value));
       return next;
     });
