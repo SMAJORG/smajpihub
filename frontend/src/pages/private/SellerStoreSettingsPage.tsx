@@ -116,6 +116,7 @@ export default function SellerStoreSettingsPage() {
   };
 
   const saveDisplay = async () => {
+    if (!store.storeName.trim() || !store.slug.trim()) return showFeedback("Set up your store name and URL before saving display settings.", "warning");
     setSaving(true);
     try {
       const payload = { ...store, storeName: store.storeName.trim(), slug: store.slug.trim().toLowerCase(), published: store.published };
