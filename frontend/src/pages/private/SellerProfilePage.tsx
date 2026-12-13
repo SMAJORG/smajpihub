@@ -6,6 +6,14 @@ import { Link, useParams } from "react-router-dom";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
+import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
+import CallOutlinedIcon from "@mui/icons-material/CallOutlined";
+import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import PolicyOutlinedIcon from "@mui/icons-material/PolicyOutlined";
+import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard";
 import PrivateSkeleton from "../../components/PrivateSkeleton";
 import TrustBadge from "../../components/TrustBadge";
@@ -37,6 +45,7 @@ const SellerProfilePage = () => {
   const [reportMenuOpen, setReportMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"products" | "reviews">("products");
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
   const { addProductToCart, cartToast } = useAddToCartToast();
 
   const query = useMemo(() => ({ page, limit: 20, search, category, sort }), [page, search, category, sort]);
@@ -62,6 +71,28 @@ const SellerProfilePage = () => {
   }, []);
 
   const resetPage = () => setPage(1);
+
+  const shareStore = async () => {
+    const shareData = {
+      title: data?.seller.store?.storeName || data?.seller.displayName || "SMAJ PI HUB store",
+      text: data?.seller.store?.description || "Visit this store on SMAJ PI HUB.",
+      url: window.location.href,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        setShareFeedback("");
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareData.url);
+        setShareFeedback("Store link copied");
+      } else {
+        setShareFeedback("Copy this store link from your browser address bar");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setShareFeedback("Unable to share right now");
+    }
+  };
 
   if (!data) {
     return <main className="private-page">{error ? <div className="private-state error">{error}</div> : <PrivateSkeleton variant="seller" />}</main>;
@@ -101,17 +132,27 @@ const SellerProfilePage = () => {
       </section>
       <p className="seller-joined">Joined {data.seller.createdAt ? new Date(data.seller.createdAt).toLocaleDateString() : "recently"}</p>
       {data.seller.store ? <section className="seller-profile-store-details">
-        {data.seller.store.description ? <p>{data.seller.store.description}</p> : null}
-        <div className="seller-profile-store-meta">
-          {[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ") ? <span>{[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ")}</span> : null}
-          {data.seller.store.contactEmail ? <a href={"mailto:" + data.seller.store.contactEmail}>Email store</a> : null}
-          {data.seller.store.contactPhone ? <a href={"tel:" + data.seller.store.contactPhone}>Call store</a> : null}
-          {data.seller.store.whatsapp ? <a href={"https://wa.me/" + data.seller.store.whatsapp.replace(/[^0-9]/g, "")} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+        <div className="seller-profile-store-brand"><span className="seller-profile-store-brand-icon"><StorefrontOutlinedIcon /></span></div>
+        <div className="seller-profile-store-content">
+          {data.seller.store.description ? <p className="seller-profile-store-description">{data.seller.store.description}</p> : null}
+          {[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ") ? <div className="seller-profile-store-location"><LocationOnOutlinedIcon /><span>{[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ")}</span></div> : null}
+          <div className="seller-profile-store-actions">
+            {data.seller.store.contactEmail ? <a href={"mailto:" + data.seller.store.contactEmail}><EmailOutlinedIcon /><span>Email store</span></a> : null}
+            {data.seller.store.contactPhone ? <a href={"tel:" + data.seller.store.contactPhone}><CallOutlinedIcon /><span>Call store</span></a> : null}
+            {data.seller.store.whatsapp ? <a href={"https://wa.me/" + data.seller.store.whatsapp.replace(/[^0-9]/g, "")} target="_blank" rel="noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a> : null}
+            {(data.seller.store.shippingPolicy || data.seller.store.returnPolicy) ? <details className="seller-profile-store-policies">
+              <summary><PolicyOutlinedIcon /><span>Store policies</span><ChevronRightOutlinedIcon className="seller-profile-policy-chevron" /></summary>
+              <div className="seller-profile-policy-content">
+                {data.seller.store.shippingPolicy ? <p><strong>Shipping:</strong> {data.seller.store.shippingPolicy}</p> : null}
+                {data.seller.store.returnPolicy ? <p><strong>Returns:</strong> {data.seller.store.returnPolicy}</p> : null}
+              </div>
+            </details> : null}
+          </div>
         </div>
-        {data.seller.store.shippingPolicy || data.seller.store.returnPolicy ? <details className="seller-profile-store-policies"><summary>Store policies</summary>
-          {data.seller.store.shippingPolicy ? <p><strong>Shipping:</strong> {data.seller.store.shippingPolicy}</p> : null}
-          {data.seller.store.returnPolicy ? <p><strong>Returns:</strong> {data.seller.store.returnPolicy}</p> : null}
-        </details> : null}
+        <div className="seller-profile-store-share-wrap">
+          <button type="button" className="seller-profile-store-share" onClick={() => void shareStore()} aria-label="Share store"><ShareOutlinedIcon /><span>Share</span></button>
+          {shareFeedback ? <span className="seller-profile-share-feedback" role="status">{shareFeedback}</span> : null}
+        </div>
       </section> : null}
 
       <div className="seller-profile-tabs" role="tablist" aria-label="Seller information"><button type="button" role="tab" aria-selected={activeTab === "products"} className={activeTab === "products" ? "active" : ""} onClick={() => setActiveTab("products")}>Products</button><button type="button" role="tab" aria-selected={activeTab === "reviews"} className={activeTab === "reviews" ? "active" : ""} onClick={() => setActiveTab("reviews")}>Buyer reviews</button></div>
