@@ -561,6 +561,9 @@ function SellerWorkspace({
                       className="seller-ws-quick"
                       aria-label="Seller actions"
                     >
+                      <Link to="/seller/store">
+                        <QuickIcon kind="products" /> My Online Store
+                      </Link>
                       <Link to="/add-product">
                         <QuickIcon kind="add" /> Add Product
                       </Link>

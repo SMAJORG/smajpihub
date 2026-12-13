@@ -604,9 +604,12 @@ export default function mountMarketplaceEndpoints(router: Router) {
   });
 
   router.get("/sellers/:id", async (req, res) => {
-    const seller = await req.app.locals.userCollection.findOne({ uid: req.params.id });
+    const seller = await req.app.locals.userCollection.findOne({ $or: [{ uid: req.params.id }, { "sellerStore.slug": String(req.params.id || "").toLowerCase() }] });
     if (!seller) return res.status(404).json({ error: "not_found", message: "Seller not found" });
+    const requestedStoreSlug = seller.sellerStore?.slug === String(req.params.id || "").toLowerCase();
     const viewer = await resolveCurrentUser(req);
+    if (requestedStoreSlug && (!(seller.sellerActive || seller.role === "seller") || (seller.sellerStore?.published === false && viewer?.uid !== seller.uid))) return res.status(404).json({ error: "not_found", message: "This online store is not available." });
+    const publicStore = seller.sellerStore?.published === false && viewer?.uid !== seller.uid ? null : seller.sellerStore || null;
     if ((seller.publicProfile === false || seller.settings?.publicProfile === false) && viewer?.uid !== seller.uid) return res.status(404).json({ error: "not_found", message: "Seller profile is not available" });
     const eligibleFrames = await getEligibleAvatarFrames(req.app.locals, seller);
     const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
@@ -626,7 +629,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
       req.app.locals.productCollection.countDocuments({ sellerId: seller.uid, hidden: { $ne: true }, active: true, approved: true, reviewStatus: "approved" }),
     ]);
     const averageRating = reviews.length ? reviews.reduce((sum: number, review: any) => sum + Number(review.rating), 0) / reviews.length : 0;
-    return res.status(200).json({ seller: { uid: seller.uid, displayName: seller.displayName, piUsername: seller.piUsername, avatar: seller.avatar || "", avatarFrame: resolveAvatarFrame(seller, eligibleFrames), country: seller.country, verificationLevel: publicVerificationLevel(seller), verificationStatus: verificationStatus(seller), createdAt: seller.createdAt, totalProducts, successfulOrders: completedOrders, averageRating, reviewCount: reviews.length }, products: await publicProducts(req, products), reviews: reviews.map(serialize), pagination: { page, limit, total: filteredProducts, hasMore: page * limit < filteredProducts } });
+    return res.status(200).json({ seller: { uid: seller.uid, displayName: publicStore?.storeName || seller.displayName, accountDisplayName: seller.displayName, piUsername: seller.piUsername, avatar: publicStore?.logoUrl || seller.avatar || "", avatarFrame: resolveAvatarFrame(seller, eligibleFrames), country: publicStore?.country || seller.country, store: publicStore, verificationLevel: publicVerificationLevel(seller), verificationStatus: verificationStatus(seller), createdAt: seller.createdAt, totalProducts, successfulOrders: completedOrders, averageRating, reviewCount: reviews.length }, products: await publicProducts(req, products), reviews: reviews.map(serialize), pagination: { page, limit, total: filteredProducts, hasMore: page * limit < filteredProducts } });
   });
 
   router.post("/orders/:id/review", async (req, res) => {
@@ -652,6 +655,91 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const settlements = await req.app.locals.settlementCollection.find({ sellerUid: user.uid }).sort({ createdAt: -1 }).limit(100).toArray();
     res.json({ settlements });
   });
+  router.get("/seller/store", async (req, res) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const current = await req.app.locals.userCollection.findOne({ uid: user.uid });
+    if (!current) return res.status(404).json({ error: "not_found", message: "Seller account not found." });
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json({
+      store: current.sellerStore || {
+        storeName: "",
+        slug: "",
+        description: "",
+        logoUrl: "",
+        coverImageUrl: "",
+        country: current.country || "",
+        city: "",
+        contactEmail: "",
+        contactPhone: current.contactPhone || "",
+        whatsapp: "",
+        shippingPolicy: "",
+        returnPolicy: "",
+        published: true,
+      },
+    });
+  });
+
+  router.put("/seller/store", async (req, res) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const current = await req.app.locals.userCollection.findOne({ uid: user.uid });
+    if (!current) return res.status(404).json({ error: "not_found", message: "Seller account not found." });
+
+    const storeName = String(req.body?.storeName || "").trim().slice(0, 80);
+    const slug = String(req.body?.slug || "").trim().toLowerCase();
+    const description = String(req.body?.description || "").trim().slice(0, 1000);
+    const country = String(req.body?.country || "").trim().slice(0, 80);
+    const city = String(req.body?.city || "").trim().slice(0, 80);
+    const contactEmail = String(req.body?.contactEmail || "").trim().slice(0, 160);
+    const contactPhone = String(req.body?.contactPhone || "").trim().slice(0, 40);
+    const whatsapp = String(req.body?.whatsapp || "").trim().slice(0, 40);
+    const shippingPolicy = String(req.body?.shippingPolicy || "").trim().slice(0, 1000);
+    const returnPolicy = String(req.body?.returnPolicy || "").trim().slice(0, 1000);
+    const published = req.body?.published !== false;
+    if (storeName.length < 2) return res.status(400).json({ error: "invalid_store_name", message: "Store name must contain at least 2 characters." });
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug)) return res.status(400).json({ error: "invalid_store_slug", message: "Store URL must be 3–40 characters and use lowercase letters, numbers, and hyphens." });
+    if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return res.status(400).json({ error: "invalid_contact_email", message: "Enter a valid store contact email." });
+
+    const existing = await req.app.locals.userCollection.findOne({
+      "sellerStore.slug": slug,
+      uid: { $ne: user.uid },
+    }, { collation: { locale: "en", strength: 2 }, projection: { uid: 1 } });
+    if (existing) return res.status(409).json({ error: "store_slug_taken", message: "That store URL is already in use. Choose another one." });
+
+    let logoUrl = String(req.body?.logoUrl || "").trim();
+    let coverImageUrl = String(req.body?.coverImageUrl || "").trim();
+    try {
+      if (logoUrl) logoUrl = await resolveImageValue(logoUrl, "profile-avatar", "store-logo");
+      if (coverImageUrl) coverImageUrl = await resolveImageValue(coverImageUrl, "profile-banner", "store-cover");
+    } catch (error: any) {
+      const status = [400, 413, 503].includes(error?.statusCode) ? error.statusCode : 503;
+      return res.status(status).json({ error: "store_image_upload_failed", message: error?.message || "Store images could not be saved. Please retry." });
+    }
+
+    const sellerStore = {
+      storeName, slug, description, logoUrl, coverImageUrl, country, city,
+      contactEmail, contactPhone, whatsapp, shippingPolicy, returnPolicy,
+      published, updatedAt: new Date(),
+      createdAt: current.sellerStore?.createdAt || new Date(),
+    };
+    assertNoBase64Images(sellerStore, "seller store");
+    const roles = new Set(Array.isArray(current.roles) ? current.roles.filter((entry: unknown): entry is string => typeof entry === "string") : []);
+    if (current.role) roles.add(current.role);
+    roles.add("seller");
+    try {
+      await req.app.locals.userCollection.updateOne(
+        { uid: user.uid },
+        { $set: { sellerStore, sellerActive: true, role: current.role === "admin" ? "admin" : "seller", roles: [...roles] } },
+      );
+    } catch (error: any) {
+      if (error?.code === 11000) return res.status(409).json({ error: "store_slug_taken", message: "That store URL is already in use. Choose another one." });
+      throw error;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({ message: "Your online store has been saved.", store: sellerStore, storeUrl: "/store/" + slug });
+  });
+
   router.get("/seller/dashboard", async (req, res) => {
     const user = await requireUser(req, res); if (!user) return;
     res.setHeader("Cache-Control", "private, no-store");

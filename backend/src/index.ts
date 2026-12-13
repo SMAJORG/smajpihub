@@ -589,6 +589,7 @@ const start = async () => {
       ]);
       await Promise.all([
         app.locals.userCollection.createIndex({ uid: 1 }, { unique: true }),
+        app.locals.userCollection.createIndex({ "sellerStore.slug": 1 }, { unique: true, partialFilterExpression: { "sellerStore.slug": { $type: "string" } }, collation: { locale: "en", strength: 2 } }),
         app.locals.userCollection.createIndex({ referralCode: 1 }, { unique: true, sparse: true }),
         app.locals.userCollection.createIndex({ invitedByUid: 1, createdAt: -1 }),
         app.locals.referralVisitCollection.createIndex({ referralCode: 1, visitorHash: 1 }, { unique: true }),
