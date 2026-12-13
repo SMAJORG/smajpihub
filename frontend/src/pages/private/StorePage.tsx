@@ -47,6 +47,28 @@ const detectApproximateBrowserLocation = () => {
   const timezoneCity = timezone.split("/").pop()?.replace(/_/g, " ");
   return timezoneCity || "Select location";
 };
+
+const STORE_COUNTRY_CODES: Record<string, string> = {
+  "united arab emirates": "AE", "uae": "AE", "chad": "TD", "nigeria": "NG",
+  "united states": "US", "usa": "US", "united kingdom": "GB", "uk": "GB",
+  "saudi arabia": "SA", "qatar": "QA", "kuwait": "KW", "oman": "OM",
+  "bahrain": "BH", "egypt": "EG", "ghana": "GH", "kenya": "KE",
+  "south africa": "ZA", "cameroon": "CM", "ivory coast": "CI",
+  "côte d'ivoire": "CI", "france": "FR", "germany": "DE", "canada": "CA",
+  "india": "IN", "pakistan": "PK", "turkey": "TR", "türkiye": "TR",
+  "china": "CN", "japan": "JP", "australia": "AU", "rwanda": "RW",
+  "senegal": "SN", "niger": "NE", "mali": "ML", "togo": "TG",
+  "benin": "BJ", "ethiopia": "ET", "uganda": "UG", "tanzania": "TZ",
+};
+const countryFlag = (country?: string) => {
+  const value = country?.trim();
+  if (!value) return "";
+  const normalized = value.toLowerCase();
+  const code = /^[a-z]{2}$/i.test(value) ? value.toUpperCase() : STORE_COUNTRY_CODES[normalized];
+  if (!code) return "";
+  return String.fromCodePoint(...[...code].map(char => 127397 + char.charCodeAt(0)));
+};
+
 const STORE_SEARCH_FALLBACKS = [
   "iPhone", "Samsung phones", "laptops", "wireless headphones", "smart watches",
   "gaming consoles", "cameras", "men's shoes", "women's dresses", "handbags",
@@ -556,21 +578,6 @@ const StorePage = () => {
 
         {catalogError ? <div className="private-alert error">{catalogError}</div> : null}
         {loading ? <PrivateSkeleton variant="grid" count={6} /> : null}
-        {!loading && !catalogError && sellerStores.length > 0 && !showSearchResults ? (
-          <section className="storefront-search-results storefront-seller-stores">
-            <div className="storefront-section-head"><div><h2>Hot stores</h2><p>Discover shops from SMAJ sellers</p></div></div>
-            <div className="storefront-seller-store-rail">
-              {sellerStores.map((seller) => seller.store?.slug ? (
-                <Link className="storefront-seller-store-card" to={`/store/${encodeURIComponent(seller.store.slug)}`} key={seller.uid}>
-                  <span className="storefront-seller-store-logo">{seller.store.logoUrl || seller.avatar ? <img src={seller.store.logoUrl || seller.avatar} alt="" /> : <StoreOutlinedFallback />}</span>
-                  <span className="storefront-seller-store-copy"><strong>{seller.store.storeName || seller.displayName}</strong><small>{seller.totalProducts || 0} products</small></span>
-                  <span className="storefront-seller-store-open">Visit store →</span>
-                </Link>
-              ) : null)}
-            </div>
-          </section>
-        ) : null}
-
         {!loading && !catalogError && products.length > 0 && !showSearchResults ? (
           <div className="storefront-home-sections">
             {storefrontSections.map((section, sectionIndex) => {
@@ -588,18 +595,30 @@ const StorePage = () => {
                 </section>
               );
             })}
-            <section className="storefront-search-results storefront-discovery-section">
-              <div className="storefront-section-head">
-                <div><h2>More to explore</h2></div>
-                <div className="storefront-section-actions">
-                  <button type="button" className="storefront-rail-arrow previous" onClick={() => scrollStoreRail("storefront-explore-rail", -1)} aria-label="Scroll more products left"><ArrowBackIosNewOutlinedIcon /></button>
-                  <button type="button" className="storefront-rail-arrow next" onClick={() => scrollStoreRail("storefront-explore-rail", 1)} aria-label="Scroll more products right"><ArrowForwardIosOutlinedIcon /></button>
+            {!showSearchResults && sellerStores.some(seller => seller.store?.slug && seller.store.published !== false) ? (
+              <section className="storefront-search-results storefront-discovery-section storefront-stores-explore">
+                <div className="storefront-section-head">
+                  <div><h2>Stores to explore</h2></div>
+                  <Link className="storefront-see-all" to="/store/sellers">See all <span aria-hidden="true">→</span></Link>
                 </div>
-              </div>
-              <div className="storefront-product-grid storefront-section-rail" id="storefront-explore-rail">
-                {products.map((product) => <MarketplaceProductCard key={`explore-${product._id}`} product={product} variant="compact" saved={savedIds.includes(product._id)} onFavorite={(item) => void toggleFavorite(item)} onAddToCart={addProductToCart} onBuy={goToCheckout} />)}
-              </div>
-            </section>
+                <div className="storefront-seller-store-rail storefront-stores-explore-rail">
+                  {sellerStores.filter(seller => seller.store?.slug && seller.store.published !== false).map(seller => {
+                    const country = seller.store?.country || seller.country || "";
+                    const flag = countryFlag(country);
+                    return (
+                      <Link className="storefront-seller-store-card storefront-explore-store-card" to={`/store/${encodeURIComponent(seller.store!.slug)}`} key={seller.uid}>
+                        <span className="storefront-seller-store-logo">{seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : <StoreOutlinedFallback />}</span>
+                        <span className="storefront-seller-store-copy">
+                          <strong>{seller.store?.storeName || seller.displayName}</strong>
+                          <small>{flag ? <><span className="storefront-store-country-flag" aria-label={country}>{flag}</span> </> : null}{country || "SMAJ seller"} · {seller.totalProducts || 0} products</small>
+                        </span>
+                        <span className="storefront-seller-store-open">Visit store →</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
           </div>
         ) : null}
 
