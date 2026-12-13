@@ -100,7 +100,7 @@ const productFields = (body: any) => {
     location: String(body?.location || "").trim(),
     sellerContact: String(body?.sellerContact || "").trim(),
     pricePi,
-    priceUsdt,
+    priceUsdt: Number.isFinite(priceUsdt) && priceUsdt > 0 ? priceUsdt : undefined,
     condition: String(body?.condition || "").trim(),
     quantity: Number(body?.quantity || 1),
     deliveryOption: String(body?.deliveryOption || "").trim(),
