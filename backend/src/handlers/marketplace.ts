@@ -707,6 +707,9 @@ export default function mountMarketplaceEndpoints(router: Router) {
         shippingPolicy: "",
         returnPolicy: "",
         published: true,
+        displayColumns: 2,
+        displayMode: "grid",
+        displayScroll: true,
       },
     });
   });
@@ -728,6 +731,9 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const shippingPolicy = String(req.body?.shippingPolicy || "").trim().slice(0, 1000);
     const returnPolicy = String(req.body?.returnPolicy || "").trim().slice(0, 1000);
     const published = req.body?.published !== false;
+    const displayColumns = [2, 3, 4, 5].includes(Number(req.body?.displayColumns)) ? Number(req.body.displayColumns) : Number(current.sellerStore?.displayColumns || 2);
+    const displayMode = req.body?.displayMode === "swipe" ? "swipe" : req.body?.displayMode === "grid" ? "grid" : current.sellerStore?.displayMode === "swipe" ? "swipe" : "grid";
+    const displayScroll = typeof req.body?.displayScroll === "boolean" ? req.body.displayScroll : current.sellerStore?.displayScroll !== false;
     if (storeName.length < 2) return res.status(400).json({ error: "invalid_store_name", message: "Store name must contain at least 2 characters." });
     if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug)) return res.status(400).json({ error: "invalid_store_slug", message: "Store URL must be 3–40 characters and use lowercase letters, numbers, and hyphens." });
     if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return res.status(400).json({ error: "invalid_contact_email", message: "Enter a valid store contact email." });
@@ -751,7 +757,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const sellerStore = {
       storeName, slug, description, logoUrl, coverImageUrl, country, city,
       contactEmail, contactPhone, whatsapp, shippingPolicy, returnPolicy,
-      published, updatedAt: new Date(),
+      displayColumns, displayMode, displayScroll, published, updatedAt: new Date(),
       createdAt: current.sellerStore?.createdAt || new Date(),
     };
     assertNoBase64Images(sellerStore, "seller store");
