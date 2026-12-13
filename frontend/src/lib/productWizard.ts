@@ -3,7 +3,6 @@ export type ProductIssue = { field: string; step: number; message: string };
 type Listing = {
   title: string;
   image: string;
-  priceUsdt: string;
   pricePi: string;
   condition: string;
   quantity: string;
