@@ -10,7 +10,6 @@ export type CartItem = {
   category: string;
   location: string;
   pricePi: number;
-  priceUsdt?: number;
   quantity: number;
 };
 
@@ -37,7 +36,6 @@ const toItem = (product: Product): CartItem => ({
   category: product.category,
   location: product.location,
   pricePi: product.pricePi,
-  priceUsdt: product.priceUsdt,
   quantity: 1,
 });
 
