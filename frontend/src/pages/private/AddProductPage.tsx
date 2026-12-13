@@ -64,9 +64,8 @@ const productColors = [
   ["Orange", "#f97316"], ["Beige", "#e7d7bd"], ["Navy", "#172554"], ["Teal", "#0f766e"],
 ] as const;
 const variantFields = ["color", "size", "material", "storage", "ram", "weight", "model", "edition", "style"] as const;
-type VariantRow = Record<(typeof variantFields)[number], string> & { stock: string; priceUsdt: string; image: string };
-const emptyVariant = (): VariantRow => ({ color: "", size: "", material: "", storage: "", ram: "", weight: "", model: "", edition: "", style: "", stock: "0", priceUsdt: "", image: "" });
-const trimAmount = (value: number, decimals: number) => Number.isFinite(value) && value > 0 ? value.toFixed(decimals).replace(/\.?0+$/, "") : "";
+type VariantRow = Record<(typeof variantFields)[number], string> & { stock: string; pricePi: string; image: string };
+const emptyVariant = (): VariantRow => ({ color: "", size: "", material: "", storage: "", ram: "", weight: "", model: "", edition: "", style: "", stock: "0", pricePi: "", image: "" });
 const categoryToApiCategory = (category: CategoryName) => category === "Fashion & Clothing" ? "Fashion" : category === "Cars & Vehicles" ? "Vehicles" : category === "Digital Products" ? "Digital" : category;
 
 const compressProductImage = (file: File) => new Promise<string>((resolve, reject) => {
@@ -447,7 +446,7 @@ const AddProductPage = () => {
       const uploadedImages = await uploadImages(form.images.length ? form.images : [form.image], "products");
       uploadField = { field: "variants", step: 2 };
       const uploadedVariants = await Promise.all(form.variants.map(async (variant) => {
-        const variantPi = Number(variant.priceUsdt);
+        const variantPi = Number(variant.pricePi);
         return {
           ...Object.fromEntries(variantFields.map((field) => [field, variant[field].trim()])),
           stock: Number(variant.stock || 0),
@@ -587,7 +586,7 @@ const AddProductPage = () => {
           {form.variants.length ? <div className="product-variant-list">{form.variants.map((variant, index) => <article key={index}><div className="product-variant-head"><strong>Variant {index + 1}</strong><button type="button" onClick={() => removeVariant(index)}>Remove</button></div><div className="private-form-row">{variantFields.map((field) => {
             const options = selectOptionsByField[field];
             return <label key={field}>{field}{field === "color" ? <ColorPicker value={variant.color} onChange={(value) => updateVariant(index, { color: value })} /> : options ? <select value={variant[field]} onChange={(event) => updateVariant(index, { [field]: event.target.value } as Partial<VariantRow>)}><option value="">Select {field}</option>{options.map((option) => <option value={option} key={option}>{option}</option>)}</select> : <input value={variant[field]} onChange={(event) => updateVariant(index, { [field]: event.target.value } as Partial<VariantRow>)} />}</label>;
-          })}</div><div className="private-form-row"><label>Variant stock<input type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(index, { stock: event.target.value })} /></label><label>Variant π price<input type="number" min="0" step="any" value={variant.priceUsdt} onChange={(event) => updateVariant(index, { priceUsdt: event.target.value })} /></label><label>Variant image<input type="file" accept="image/*" onChange={(event) => { selectVariantImage(index, event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>{variant.image ? <img className="product-variant-image" src={variant.image} alt="" /> : null}</article>)}</div> : <div className="private-state compact"><h3>No variants yet</h3><p>Add only if the item has choices like sizes, colors, storage, or models.</p></div>}
+          })}</div><div className="private-form-row"><label>Variant stock<input type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(index, { stock: event.target.value })} /></label><label>Variant π price<input type="number" min="0" step="any" value={variant.pricePi} onChange={(event) => updateVariant(index, { pricePi: event.target.value })} /></label><label>Variant image<input type="file" accept="image/*" onChange={(event) => { selectVariantImage(index, event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>{variant.image ? <img className="product-variant-image" src={variant.image} alt="" /> : null}</article>)}</div> : <div className="private-state compact"><h3>No variants yet</h3><p>Add only if the item has choices like sizes, colors, storage, or models.</p></div>}
         </details>
 
         <details className="product-accordion" data-product-step="2" hidden={step !== 2} open>
