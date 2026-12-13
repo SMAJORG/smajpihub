@@ -573,9 +573,9 @@ const StorePage = () => {
 
         {catalogError ? <div className="private-alert error">{catalogError}</div> : null}
         {loading ? <PrivateSkeleton variant="grid" count={6} /> : null}
-        {!loading && !catalogError && products.length > 0 && !showSearchResults ? (
+        {!loading && !catalogError && !showSearchResults && (products.length > 0 || sellerStores.some(seller => seller.store?.slug && seller.store.published !== false)) ? (
           <div className="storefront-home-sections">
-            {storefrontSections.map((section, sectionIndex) => {
+            {products.length > 0 ? storefrontSections.map((section, sectionIndex) => {
               return (
                 <section className="storefront-search-results storefront-home-section" key={`${section.title}-${sectionIndex}`}>
                   <div className="storefront-section-head">
@@ -589,8 +589,8 @@ const StorePage = () => {
                   </div>
                 </section>
               );
-            })}
-            {!showSearchResults && sellerStores.some(seller => seller.store?.slug && seller.store.published !== false) ? (
+            }) : null}
+            {sellerStores.some(seller => seller.store?.slug && seller.store.published !== false) ? (
               <section className="storefront-search-results storefront-discovery-section storefront-stores-explore">
                 <div className="storefront-section-head">
                   <div><h2>Stores to explore</h2></div>
