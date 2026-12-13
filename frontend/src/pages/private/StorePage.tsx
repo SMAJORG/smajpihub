@@ -599,7 +599,7 @@ const StorePage = () => {
               <section className="storefront-search-results storefront-discovery-section storefront-stores-explore">
                 <div className="storefront-section-head">
                   <div><h2>Stores to explore</h2></div>
-                  <Link className="storefront-see-all" to="/store/sellers">See all <span aria-hidden="true">→</span></Link>
+                  
                 </div>
                 <div className="storefront-seller-store-rail storefront-stores-explore-rail">
                   {sellerStores.filter(seller => seller.store?.slug && seller.store.published !== false).map(seller => {
