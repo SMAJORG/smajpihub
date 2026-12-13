@@ -112,7 +112,7 @@ const env: Environment = {
   cloudinary_folder: process.env.CLOUDINARY_FOLDER || "smajpihub",
   marketplace_auto_approve_products:
     String(
-      process.env.MARKETPLACE_AUTO_APPROVE_PRODUCTS || "false",
+      process.env.MARKETPLACE_AUTO_APPROVE_PRODUCTS || "true",
     ).toLowerCase() === "true",
   session_debug:
     String(process.env.SESSION_DEBUG || "false").toLowerCase() === "true",
