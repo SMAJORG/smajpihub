@@ -27,7 +27,6 @@ import type { Product, SellerSummary } from "../../types/marketplace";
 import { heroSlides, promoStripItems } from "../../content/storefront";
 import { getHeroBannerState, getHeroBannerLabel, getHeroBannerTarget, getHeroBannerButtonText } from "../../lib/heroBanners";
 import logoImage from "/assets/services/store.png";
-import { PI_USDT_RATE } from "../../lib/piPricing";
 import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
 
 const StoreOutlinedFallback = () => <span aria-hidden="true">⌂</span>;
@@ -239,7 +238,7 @@ const StorePage = () => {
     const minimum = minPrice === "" ? null : Number(minPrice);
     const maximum = maxPrice === "" ? null : Number(maxPrice);
     const filtered = products.filter((product) => {
-      const price = product.priceUsdt ?? product.pricePi * PI_USDT_RATE;
+      const price = product.pricePi;
       const verified = isSmajVerificationApproved(sellerVerifications[product.sellerId]);
       const inStock = product.productStatus !== "out_of_stock" && (product.quantity === undefined || product.quantity > 0) && (product.variants?.length ? product.variants.some((variant) => (variant.stock || 0) > 0) : true);
       const matchesLocation = locationFilter === "All" || [product.country, product.stateRegion, product.city, product.location].some((value) => value?.toLowerCase().includes(locationFilter.toLowerCase()));
@@ -253,8 +252,8 @@ const StorePage = () => {
         && (!query || [product.title, product.category, product.description, product.sellerName].join(" ").toLowerCase().includes(query));
     });
     return filtered.sort((left, right) => {
-      const leftPrice = left.priceUsdt ?? left.pricePi * PI_USDT_RATE;
-      const rightPrice = right.priceUsdt ?? right.pricePi * PI_USDT_RATE;
+      const leftPrice = left.pricePi;
+      const rightPrice = right.pricePi;
       if (sort === "oldest") return new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime();
       if (sort === "price-low") return leftPrice - rightPrice;
       if (sort === "price-high") return rightPrice - leftPrice;
@@ -528,8 +527,8 @@ const StorePage = () => {
               <span>Price{minPrice || maxPrice ? " •" : ""}</span><KeyboardArrowDownOutlinedIcon />
             </button>
             {openShoppingTool === "Price" ? <div className="storefront-tool-panel storefront-price-panel">
-              <label>Minimum USDT<input type="number" min="0" inputMode="decimal" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); updateFilterParam("minPrice", event.target.value); }} placeholder="0" /></label>
-              <label>Maximum USDT<input type="number" min="0" inputMode="decimal" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); updateFilterParam("maxPrice", event.target.value); }} placeholder="No maximum" /></label>
+              <label>Minimum π<input type="number" min="0" inputMode="decimal" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); updateFilterParam("minPrice", event.target.value); }} placeholder="0" /></label>
+              <label>Maximum π<input type="number" min="0" inputMode="decimal" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); updateFilterParam("maxPrice", event.target.value); }} placeholder="No maximum" /></label>
               <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); updateFilterParam("minPrice", ""); updateFilterParam("maxPrice", ""); }}>Clear price</button>
               <button type="button" className="storefront-filter-apply" onClick={() => setOpenShoppingTool("")}>Apply price</button>
             </div> : null}
