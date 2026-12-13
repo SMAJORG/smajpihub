@@ -21,7 +21,7 @@ import UserAvatarFrame from "../../components/UserAvatarFrame";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { axiosClient } from "../../lib/axiosClient";
 import { countryDisplayName, countryFlag, formatPiAmount, formatUsdAmount } from "../../lib/formatters";
-import { PI_USDT_RATE, piFromUsdt } from "../../lib/piPricing";
+
 import { setBuyNowItem } from "../../lib/storeCart";
 import { useAddToCartToast } from "../../hooks/useAddToCartToast";
 import type { Product, SellerSummary } from "../../types/marketplace";
@@ -145,7 +145,7 @@ const ProductDetailPage = () => {
   const sellerCountry = countryDisplayName(seller?.country || product.country || product.location.split(" - ")[0]);
   const sellerFlag = countryFlag(seller?.country || product.country || product.location.split(" - ")[0]);
   const sellerLocation = [sellerCountry, product.stateRegion, product.city, product.areaAddress].filter(Boolean).join(" - ") || product.location;
-  const piPrice = product.pricePi > 0 ? product.pricePi : piFromUsdt(product.priceUsdt || 0);
+  const piPrice = product.pricePi;
   const selectedImageIndex = Math.max(0, images.indexOf(selectedImage));
   const visibleThumbnails = images.slice(0, 4);
   const productReviewCount = product.reviewCount || 0;
@@ -205,7 +205,7 @@ const ProductDetailPage = () => {
           <span className="product-category inline">{product.category}</span>
           <h1 translate="no" dir="auto">{product.title}</h1>
           <div className="product-detail-rating"><span>{Array.from({ length: 5 }).map((_, index) => productRating >= index + 1 ? <StarRoundedIcon className="star-filled" key={index} /> : productRating >= index + 0.5 ? <StarHalfRoundedIcon className="star-half" key={index} /> : <StarBorderRoundedIcon className="star-empty" key={index} />)}</span><small>{productReviewCount ? `${productRating.toFixed(1)} (${productReviewCount} reviews)` : "No reviews yet"}</small></div>
-          <div className="product-detail-price-row"><strong>{formatUsdAmount(product.priceUsdt ?? product.pricePi * PI_USDT_RATE)}</strong><small>{formatPiAmount(piPrice)}</small></div>
+          <div className="product-detail-price-row"><strong>{formatPiAmount(piPrice)}</strong></div>
           <p className="product-delivery-line">{sellerFlag ? `${sellerFlag} ` : ""}{product.city || sellerCountry} · {product.shipping?.deliveryTime || "Contact seller for delivery"}</p>
 
           <Link className="seller-info-card" to={`/seller/${product.sellerId}`}>
