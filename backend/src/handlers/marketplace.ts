@@ -607,9 +607,9 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const seller = await req.app.locals.userCollection.findOne({ $or: [{ uid: req.params.id }, { "sellerStore.slug": String(req.params.id || "").toLowerCase() }] });
     if (!seller) return res.status(404).json({ error: "not_found", message: "Seller not found" });
     const requestedStoreSlug = seller.sellerStore?.slug === String(req.params.id || "").toLowerCase();
-    if (requestedStoreSlug && (seller.sellerStore?.published === false || !(seller.sellerActive || seller.role === "seller"))) return res.status(404).json({ error: "not_found", message: "This online store is not available." });
-    const publicStore = seller.sellerStore?.published === false ? null : seller.sellerStore || null;
     const viewer = await resolveCurrentUser(req);
+    if (requestedStoreSlug && (!(seller.sellerActive || seller.role === "seller") || (seller.sellerStore?.published === false && viewer?.uid !== seller.uid))) return res.status(404).json({ error: "not_found", message: "This online store is not available." });
+    const publicStore = seller.sellerStore?.published === false && viewer?.uid !== seller.uid ? null : seller.sellerStore || null;
     if ((seller.publicProfile === false || seller.settings?.publicProfile === false) && viewer?.uid !== seller.uid) return res.status(404).json({ error: "not_found", message: "Seller profile is not available" });
     const eligibleFrames = await getEligibleAvatarFrames(req.app.locals, seller);
     const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
