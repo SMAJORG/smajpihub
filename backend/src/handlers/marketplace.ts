@@ -41,7 +41,7 @@ const publicProducts = async (req: Request, products: Record<string, any>[]) =>
 const enrichOrdersWithProductPrices = async (req: Request, orders: any[]) => {
   const productIds = [...new Set(orders.map((order) => order.productId).filter(ObjectId.isValid))].map((id) => new ObjectId(id));
   if (!productIds.length) return orders;
-  const products = await req.app.locals.productCollection.find({ _id: { $in: productIds } }).project({ pricePi: 1, priceUsdt: 1 }).toArray();
+  const products = await req.app.locals.productCollection.find({ _id: { $in: productIds } }).project({ pricePi: 1 }).toArray();
   const productById = new Map<string, any>(products.map((product: any) => [product._id.toString(), product]));
   return orders.map((order) => {
     const pricePi = Number(order.pricePi);
@@ -63,7 +63,6 @@ const requireUser = async (req: Request, res: Response) => {
 };
 
 const productFields = (body: any) => {
-  const priceUsdt = Number(body?.priceUsdt);
   const pricePi = Number(body?.pricePi);
   const cleanRecord = (value: unknown, limit = 20) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -74,7 +73,6 @@ const productFields = (body: any) => {
   };
   const productStatus = ["draft", "active", "out_of_stock", "hidden"].includes(body?.productStatus) ? body.productStatus : "active";
   const variants = Array.isArray(body?.variants) ? body.variants.map((variant: any) => {
-    const variantPriceUsdt = Number(variant?.priceUsdt);
     const variantPricePi = Number(variant?.pricePi);
     return {
       color: String(variant?.color || "").trim().slice(0, 60),
@@ -88,10 +86,9 @@ const productFields = (body: any) => {
       style: String(variant?.style || "").trim().slice(0, 80),
       stock: Number.isFinite(Number(variant?.stock)) ? Math.max(0, Number(variant.stock)) : 0,
       pricePi: Number.isFinite(variantPricePi) && variantPricePi > 0 ? variantPricePi : undefined,
-      priceUsdt: Number.isFinite(variantPriceUsdt) && variantPriceUsdt > 0 ? variantPriceUsdt : undefined,
       image: String(variant?.image || "").trim(),
     };
-  }).filter((variant: any) => Object.entries(variant).some(([key, value]) => key !== "stock" && key !== "pricePi" && key !== "priceUsdt" && key !== "image" && Boolean(value)) || Boolean(variant.image)).slice(0, 50) : [];
+  }).filter((variant: any) => Object.entries(variant).some(([key, value]) => key !== "stock" && key !== "pricePi" && key !== "image" && Boolean(value)) || Boolean(variant.image)).slice(0, 50) : [];
   return {
     title: String(body?.title || "").trim(),
     image: String(body?.image || "").trim(),
@@ -100,7 +97,6 @@ const productFields = (body: any) => {
     location: String(body?.location || "").trim(),
     sellerContact: String(body?.sellerContact || "").trim(),
     pricePi,
-    priceUsdt: Number.isFinite(priceUsdt) && priceUsdt > 0 ? priceUsdt : undefined,
     condition: String(body?.condition || "").trim(),
     quantity: Number(body?.quantity || 1),
     deliveryOption: String(body?.deliveryOption || "").trim(),
@@ -212,7 +208,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     if (location) query.location = { $regex: location, $options: "i" };
     if (country) query.country = { $regex: escapeRegex(country).slice(0, 80), $options: "i" };
     if (Number.isFinite(minPrice) || Number.isFinite(maxPrice)) {
-      const priceField = req.query.currency === "USD" ? "priceUsdt" : "pricePi";
+      const priceField = "pricePi";
       query[priceField] = {};
       if (Number.isFinite(minPrice)) query[priceField].$gte = Math.max(0, minPrice);
       if (Number.isFinite(maxPrice)) query[priceField].$lte = Math.max(0, maxPrice);
