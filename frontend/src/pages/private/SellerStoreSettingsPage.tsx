@@ -72,7 +72,7 @@ export default function SellerStoreSettingsPage() {
     return () => { active = false; };
   }, []);
 
-  const update = (key: keyof SellerStore, value: string | boolean) => {
+  const update = (key: keyof SellerStore, value: string | number | boolean) => {
     setStore(current => {
       const next = { ...current, [key]: value };
       if (key === "storeName" && !slugEdited) next.slug = makeSlug(String(value));
