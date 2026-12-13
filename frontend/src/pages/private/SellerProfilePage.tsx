@@ -116,11 +116,18 @@ const SellerProfilePage = () => {
       <section className="seller-profile-hero">
         <UserAvatarFrame className="profile-avatar seller-profile-avatar" name={data.seller.displayName} image={data.seller.avatar} frame={data.seller.avatarFrame} size={92} />
         <div className="seller-profile-identity">
-          <h1 className="profile-name-line">
-            <span className="profile-name-text">{data.seller.displayName}</span>
-            <TrustBadge userId={data.seller.uid} />
-          </h1>
-          <p className="seller-profile-username">@{data.seller.piUsername || data.seller.username}</p>
+          <div className="seller-profile-identity-head">
+            <div className="seller-profile-identity-copy">
+              <h1 className="profile-name-line">
+                <span className="profile-name-text">{data.seller.displayName}</span>
+                <TrustBadge userId={data.seller.uid} />
+              </h1>
+              <p className="seller-profile-username">@{data.seller.piUsername || data.seller.username}</p>
+            </div>
+            <button type="button" className="seller-profile-store-share" onClick={() => void shareStore()} aria-label="Share seller profile">
+              <ShareOutlinedIcon /><span>Share</span>
+            </button>
+          </div>
           {data.seller.uid !== user?.uid ? <Link className="private-primary-button" to={chatLink(data.seller)}>Message</Link> : null}
           
         </div>
@@ -132,26 +139,22 @@ const SellerProfilePage = () => {
       </section>
       <p className="seller-joined">Joined {data.seller.createdAt ? new Date(data.seller.createdAt).toLocaleDateString() : "recently"}</p>
       {data.seller.store ? <section className="seller-profile-store-details">
-        <div className="seller-profile-store-brand"><span className="seller-profile-store-brand-icon"><StorefrontOutlinedIcon /></span></div>
+        <div className="seller-profile-store-brand" aria-hidden="true"><StorefrontOutlinedIcon /></div>
         <div className="seller-profile-store-content">
           {data.seller.store.description ? <p className="seller-profile-store-description">{data.seller.store.description}</p> : null}
           {[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ") ? <div className="seller-profile-store-location"><LocationOnOutlinedIcon /><span>{[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ")}</span></div> : null}
-          <div className="seller-profile-store-actions">
-            {data.seller.store.contactEmail ? <a href={"mailto:" + data.seller.store.contactEmail}><EmailOutlinedIcon /><span>Email store</span></a> : null}
-            {data.seller.store.contactPhone ? <a href={"tel:" + data.seller.store.contactPhone}><CallOutlinedIcon /><span>Call store</span></a> : null}
-            {data.seller.store.whatsapp ? <a href={"https://wa.me/" + data.seller.store.whatsapp.replace(/[^0-9]/g, "")} target="_blank" rel="noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a> : null}
-            {(data.seller.store.shippingPolicy || data.seller.store.returnPolicy) ? <details className="seller-profile-store-policies">
-              <summary><PolicyOutlinedIcon /><span>Store policies</span><ChevronRightOutlinedIcon className="seller-profile-policy-chevron" /></summary>
-              <div className="seller-profile-policy-content">
-                {data.seller.store.shippingPolicy ? <p><strong>Shipping:</strong> {data.seller.store.shippingPolicy}</p> : null}
-                {data.seller.store.returnPolicy ? <p><strong>Returns:</strong> {data.seller.store.returnPolicy}</p> : null}
-              </div>
-            </details> : null}
-          </div>
         </div>
-        <div className="seller-profile-store-share-wrap">
-          <button type="button" className="seller-profile-store-share" onClick={() => void shareStore()} aria-label="Share store"><ShareOutlinedIcon /><span>Share</span></button>
-          {shareFeedback ? <span className="seller-profile-share-feedback" role="status">{shareFeedback}</span> : null}
+        {data.seller.store.contactEmail ? <a className="seller-profile-store-email" href={"mailto:" + data.seller.store.contactEmail}><EmailOutlinedIcon /><span>Email store</span></a> : null}
+        <div className="seller-profile-store-actions">
+          {data.seller.store.contactPhone ? <a href={"tel:" + data.seller.store.contactPhone}><CallOutlinedIcon /><span>Call store</span></a> : null}
+          {data.seller.store.whatsapp ? <a href={"https://wa.me/" + data.seller.store.whatsapp.replace(/[^0-9]/g, "")} target="_blank" rel="noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a> : null}
+          {(data.seller.store.shippingPolicy || data.seller.store.returnPolicy) ? <details className="seller-profile-store-policies">
+            <summary><PolicyOutlinedIcon /><span>Store policies</span><ChevronRightOutlinedIcon className="seller-profile-policy-chevron" /></summary>
+            <div className="seller-profile-policy-content">
+              {data.seller.store.shippingPolicy ? <p><strong>Shipping:</strong> {data.seller.store.shippingPolicy}</p> : null}
+              {data.seller.store.returnPolicy ? <p><strong>Returns:</strong> {data.seller.store.returnPolicy}</p> : null}
+            </div>
+          </details> : null}
         </div>
       </section> : null}
 
