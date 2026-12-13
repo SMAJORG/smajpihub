@@ -185,7 +185,6 @@ const MarketplaceProductCard = ({
 
           <div className="storefront-price-stack">
             <strong>{formatPiAmount(pi(product))}</strong>
-            <small>{formatPiAmount(pi(product))}</small>
           </div>
 
           <div className="storefront-seller-block">
