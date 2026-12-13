@@ -10,8 +10,8 @@ import { LocationFields } from "../../components/LocationFields";
 
 const MAX_PRODUCT_IMAGES = 12;
 const variantFields = ["color", "size", "material", "storage", "ram", "weight", "model", "edition", "style"] as const;
-type VariantRow = Record<(typeof variantFields)[number], string> & { stock: string; pricePi: string; priceUsdt: string; image: string };
-const emptyVariant = (): VariantRow => ({ color: "", size: "", material: "", storage: "", ram: "", weight: "", model: "", edition: "", style: "", stock: "0", pricePi: "", priceUsdt: "", image: "" });
+type VariantRow = Record<(typeof variantFields)[number], string> & { stock: string; pricePi: string; image: string };
+const emptyVariant = (): VariantRow => ({ color: "", size: "", material: "", storage: "", ram: "", weight: "", model: "", edition: "", style: "", stock: "0", pricePi: "", image: "" });
 
 const EditProductPage = () => {
   const { id } = useParams();
@@ -21,7 +21,6 @@ const EditProductPage = () => {
     image: "",
     images: [] as string[],
     pricePi: "",
-    priceUsdt: "",
     description: "",
     category: "",
     condition: "New",
@@ -56,7 +55,6 @@ const EditProductPage = () => {
         image: product.image,
         images: product.images || [product.image],
         pricePi: formatPiInputValue(product.pricePi),
-        priceUsdt: product.priceUsdt ? String(product.priceUsdt) : "",
         description: product.description,
         category: product.category,
         condition: product.condition || "New",
@@ -79,7 +77,6 @@ const EditProductPage = () => {
           style: variant.style || "",
           stock: String(variant.stock ?? 0),
           pricePi: variant.pricePi ? formatPiInputValue(variant.pricePi) : "",
-          priceUsdt: variant.priceUsdt ? String(variant.priceUsdt) : "",
           image: variant.image || "",
         })),
         specifications: product.specifications || {},
@@ -161,7 +158,6 @@ const EditProductPage = () => {
         ...Object.fromEntries(variantFields.map((field) => [field, variant[field].trim()])),
         stock: Number(variant.stock || 0),
         pricePi: Number(variant.pricePi || 0) || undefined,
-        priceUsdt: Number(variant.priceUsdt || 0) || undefined,
         image: variant.image ? await uploadImage(variant.image, "products") : "",
       })));
       await axiosClient.put(`/marketplace/seller/products/${id}`, {
@@ -172,7 +168,6 @@ const EditProductPage = () => {
         digitalProduct: { ...form.digitalProduct, downloadLimit: Number(form.digitalProduct.downloadLimit || 0) },
         location,
         pricePi: Number(form.pricePi),
-        priceUsdt: undefined,
         quantity: Number(form.quantity),
       });
       navigate("/seller");
