@@ -14,17 +14,10 @@ import {
   countryDisplayName,
   countryFlag,
   formatPiAmount,
-  formatUsdAmount,
 } from "../lib/formatters";
-import { PI_USDT_RATE, piFromUsdt } from "../lib/piPricing";
 
-const usdt = (product: Product) =>
-  formatUsdAmount(product.priceUsdt ?? product.pricePi * PI_USDT_RATE);
 
-const pi = (product: Product) =>
-  product.pricePi > 0
-    ? product.pricePi
-    : piFromUsdt(product.priceUsdt || 0);
+const pi = (product: Product) => product.pricePi;
 
 const countryTokens = [
   "United Arab Emirates",
@@ -191,7 +184,7 @@ const MarketplaceProductCard = ({
           </div>
 
           <div className="storefront-price-stack">
-            <strong>{usdt(product)}</strong>
+            <strong>{formatPiAmount(pi(product))}</strong>
             <small>{formatPiAmount(pi(product))}</small>
           </div>
 
