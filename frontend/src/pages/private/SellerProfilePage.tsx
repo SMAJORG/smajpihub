@@ -70,6 +70,11 @@ const SellerProfilePage = () => {
   const productTotal = data.pagination?.total ?? data.seller.totalProducts ?? data.products.length;
   const hasMoreProducts = data.pagination?.hasMore ?? false;
   const hasAnyProducts = productTotal > 0;
+  const displayColumns = [2, 3, 4, 5].includes(Number(data.seller.store?.displayColumns)) ? Number(data.seller.store?.displayColumns) : 2;
+  const displayMode = data.seller.store?.displayMode === "swipe" ? "swipe" : "grid";
+  const productLayoutStyle = displayMode === "swipe"
+    ? { display: "grid", gridAutoFlow: "column", gridAutoColumns: `minmax(180px, ${100 / displayColumns}%)`, gridTemplateColumns: "none", overflowX: data.seller.store?.displayScroll === false ? "hidden" as const : "auto" as const, scrollSnapType: "x mandatory" as const }
+    : { display: "grid", gridTemplateColumns: `repeat(${displayColumns}, minmax(0, 1fr))`, overflowX: "visible" as const };
   const filtersApplied = Boolean(search || category || sort !== "newest");
 
   return (
@@ -126,7 +131,7 @@ const SellerProfilePage = () => {
       </section> : null}</> : null}
 
       {data.products.length ? (
-        <section className="product-grid seller-product-grid">
+        <section className="product-grid seller-product-grid" style={productLayoutStyle}>
           {data.products.map((product) => <MarketplaceProductCard key={product._id} product={product} variant="compact" onAddToCart={addProductToCart} />)}
         </section>
       ) : <div className="private-state"><h2>{hasAnyProducts && filtersApplied ? "No matching products" : "No products listed yet"}</h2><p>{hasAnyProducts && filtersApplied ? "Try another search or category." : "This seller hasn’t published any products. Check back later."}</p>{filtersApplied ? <button type="button" className="private-secondary-button" onClick={() => { setSearch(""); setCategory(""); setSort("newest"); resetPage(); }}>Clear filters</button> : null}</div>}
