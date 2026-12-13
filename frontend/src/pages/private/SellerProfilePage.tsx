@@ -75,7 +75,8 @@ const SellerProfilePage = () => {
   return (
     <main className="private-page seller-profile-page">
       {cartToast}
-      <div className="seller-profile-topbar"><h2>Seller Profile</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu"><Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
+      <div className="seller-profile-topbar"><h2>{data.seller.store ? "Storefront" : "Seller Profile"}</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu"><Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
+      {data.seller.store?.coverImageUrl ? <div className="seller-profile-store-cover"><img src={data.seller.store.coverImageUrl} alt={data.seller.store.storeName + " store cover"} /></div> : null}
       <section className="seller-profile-hero">
         <UserAvatarFrame className="profile-avatar seller-profile-avatar" name={data.seller.displayName} image={data.seller.avatar} frame={data.seller.avatarFrame} size={92} />
         <div className="seller-profile-identity">
@@ -94,6 +95,19 @@ const SellerProfilePage = () => {
         </div>
       </section>
       <p className="seller-joined">Joined {data.seller.createdAt ? new Date(data.seller.createdAt).toLocaleDateString() : "recently"}</p>
+      {data.seller.store ? <section className="seller-profile-store-details">
+        {data.seller.store.description ? <p>{data.seller.store.description}</p> : null}
+        <div className="seller-profile-store-meta">
+          {[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ") ? <span>{[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ")}</span> : null}
+          {data.seller.store.contactEmail ? <a href={"mailto:" + data.seller.store.contactEmail}>Email store</a> : null}
+          {data.seller.store.contactPhone ? <a href={"tel:" + data.seller.store.contactPhone}>Call store</a> : null}
+          {data.seller.store.whatsapp ? <a href={"https://wa.me/" + data.seller.store.whatsapp.replace(/[^0-9]/g, "")} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+        </div>
+        {data.seller.store.shippingPolicy || data.seller.store.returnPolicy ? <details className="seller-profile-store-policies"><summary>Store policies</summary>
+          {data.seller.store.shippingPolicy ? <p><strong>Shipping:</strong> {data.seller.store.shippingPolicy}</p> : null}
+          {data.seller.store.returnPolicy ? <p><strong>Returns:</strong> {data.seller.store.returnPolicy}</p> : null}
+        </details> : null}
+      </section> : null}
 
       <div className="seller-profile-tabs" role="tablist" aria-label="Seller information"><button type="button" role="tab" aria-selected={activeTab === "products"} className={activeTab === "products" ? "active" : ""} onClick={() => setActiveTab("products")}>Products</button><button type="button" role="tab" aria-selected={activeTab === "reviews"} className={activeTab === "reviews" ? "active" : ""} onClick={() => setActiveTab("reviews")}>Buyer reviews</button></div>
       {activeTab === "products" ? <>
