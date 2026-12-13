@@ -646,7 +646,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const productQuery: Record<string, unknown> = { sellerId: seller.uid, hidden: { $ne: true }, active: true, approved: true, reviewStatus: "approved" };
     if (search) productQuery.$or = ["title", "description", "category"].map((field) => ({ [field]: { $regex: escapeRegex(search), $options: "i" } }));
     if (category) productQuery.category = category;
-    const productSort = sort === "oldest" ? { createdAt: 1 } : sort === "price_low" ? { priceUsdt: 1 } : sort === "price_high" ? { priceUsdt: -1 } : { createdAt: -1 };
+    const productSort = sort === "oldest" ? { createdAt: 1 } : sort === "price_low" ? { pricePi: 1 } : sort === "price_high" ? { pricePi: -1 } : { createdAt: -1 };
     const [products, filteredProducts, reviews, completedOrders, totalProducts] = await Promise.all([
       req.app.locals.productCollection.find(productQuery).sort(productSort).skip((page - 1) * limit).limit(limit).toArray(),
       req.app.locals.productCollection.countDocuments(productQuery),
