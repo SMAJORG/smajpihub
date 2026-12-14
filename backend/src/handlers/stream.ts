@@ -460,7 +460,7 @@ const mountStreamEndpoints = (router: Router) => {
     if (!(plan in streamPlans)) return res.status(400).json({ error: "invalid_plan", message: "Choose a valid Stream plan." });
     const selected = streamPlans[plan];
     const pricing = streamPlanPrice(selected.priceUsd);
-    if (selected.priceUsd > 0) {
+    if (selected.priceUsd > 0 && pricing.pricePi > 0) {
       const checkout = { id: randomUUID(), plan, amountPi: pricing.pricePi, memo: `SMAJ Stream ${selected.name} monthly plan`, createdAt: new Date() };
       await req.app.locals.userCollection.updateOne({ _id: user._id }, { $set: { [pendingStreamSubscriptionField]: checkout } });
       return res.status(201).json({ checkout: { id: checkout.id, plan, amountPi: pricing.pricePi, memo: checkout.memo } });

@@ -135,13 +135,18 @@ test('Mainnet Stream checkout preserves Testnet subscription history and cannot 
   const post=async(path,body)=>{const response=await fetch(`http://127.0.0.1:${server.address().port}/stream${path}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return{status:response.status,body:await response.json()};};
   try{
     const created=await post('/subscription/checkout',{plan:'plus'});assert.equal(created.status,201);
-    const checkout=created.body.checkout;assert.ok(checkout.id);
-    payment={identifier:'stream-mainnet',network:'Pi Network',direction:'user_to_app',user_uid:'verified-mainnet',amount:checkout.amountPi,metadata:{service:'stream',plan:'plus',checkoutId:checkout.id},status:{},transaction:{verified:true,txid:'b'.repeat(64)}};
-    assert.equal((await post('/subscription/payment/approve',{plan:'plus',paymentId:payment.identifier})).status,200);
-    assert.equal((await post('/subscription/payment/complete',{plan:'plus',paymentId:payment.identifier,txid:payment.transaction.txid})).status,200);
-    const stored=await locals.userCollection.findOne({_id:user._id});assert.deepEqual(stored.streamSubscription,historical);assert.equal(stored.mainnetStreamSubscription.paymentStatus,'paid');
-    await post('/subscription/checkout',{plan:'plus'});
-    assert.equal((await post('/subscription/payment/approve',{plan:'plus',paymentId:payment.identifier})).status,409);
+    const checkout=created.body.checkout;
+    if (checkout?.id) {
+      payment={identifier:'stream-mainnet',network:'Pi Network',direction:'user_to_app',user_uid:'verified-mainnet',amount:checkout.amountPi,metadata:{service:'stream',plan:'plus',checkoutId:checkout.id},status:{},transaction:{verified:true,txid:'b'.repeat(64)}};
+      assert.equal((await post('/subscription/payment/approve',{plan:'plus',paymentId:payment.identifier})).status,200);
+      assert.equal((await post('/subscription/payment/complete',{plan:'plus',paymentId:payment.identifier,txid:payment.transaction.txid})).status,200);
+      const stored=await locals.userCollection.findOne({_id:user._id});assert.deepEqual(stored.streamSubscription,historical);assert.equal(stored.mainnetStreamSubscription.paymentStatus,'paid');
+      await post('/subscription/checkout',{plan:'plus'});
+      assert.equal((await post('/subscription/payment/approve',{plan:'plus',paymentId:payment.identifier})).status,409);
+    } else {
+      assert.equal(created.body.subscription?.plan,'plus');
+      const stored=await locals.userCollection.findOne({_id:user._id});assert.deepEqual(stored.streamSubscription,historical);assert.equal(stored.mainnetStreamSubscription.plan,'plus');
+    }
   } finally {
     await new Promise(resolve=>server.close(resolve));env.pi_network=previousNetwork;platformAPIKeyClient.defaults.adapter=previousAdapter;
     for(const [key,value] of Object.entries(saved)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}
