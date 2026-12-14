@@ -62,6 +62,7 @@ const requireUser = async (req: Request, res: Response) => {
   return currentUser;
 };
 
+// Marketplace catalog pricing is PI-only. Legacy USDT/GCV request fields are intentionally ignored.
 const productFields = (body: any) => {
   const pricePi = Number(body?.pricePi);
   const cleanRecord = (value: unknown, limit = 20) => {
