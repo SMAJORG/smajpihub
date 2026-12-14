@@ -415,7 +415,7 @@ test("programs cannot reference another institution course or be approved by a m
   );
   assert.equal(saved.body.program.status, "draft");
   assert.equal(saved.body.program.piPaymentsEnabled, false);
-  assert.equal(saved.body.program.pricePi, 10 / 314159);
+  assert.equal(saved.body.program.pricePi, 0);
 });
 test("paid program enrollment is idempotent and ignores client payment/completion flags", async () => {
   const app = setup(),

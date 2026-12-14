@@ -1876,8 +1876,8 @@ export default function mountJobsEndpoints(router: Router) {
       const minUsdt = Number(job?.compensationMinUsdt || 0);
       const maxUsdt = Number(job?.compensationMaxUsdt || minUsdt || 0);
       const period = String(job?.compensationPeriod || "project");
-      const minPi = minUsdt > 0 ? minUsdt / PI_USDT_RATE : 0;
-      const maxPi = maxUsdt > 0 ? maxUsdt / PI_USDT_RATE : 0;
+      const minPi = minUsdt > 0 && PI_USDT_RATE > 0 ? minUsdt / PI_USDT_RATE : 0;
+      const maxPi = maxUsdt > 0 && PI_USDT_RATE > 0 ? maxUsdt / PI_USDT_RATE : 0;
       const agreedPi = maxPi >= minPi && maxPi > 0 ? maxPi : minPi;
       const status = application.status === "hired" ? "hired" : application.status;
       const salaryPayments = paymentsByApplication.get(application._id.toString()) || [];

@@ -8,7 +8,7 @@ import SwapVertOutlinedIcon from "@mui/icons-material/SwapVertOutlined";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import ServiceMobileMenu from "../../components/ServiceMobileMenu";
-import { formatServicePrice, PI_USDT_RATE } from "../../lib/piPricing";
+import { formatPiRate, formatServicePrice, PI_USDT_RATE } from "../../lib/piPricing";
 import "./SwapPage.css";
 
 export type SwapPageKind = "home" | "tokens" | "history" | "pools" | "liquidity" | "confirm" | "receipt";
@@ -121,7 +121,7 @@ const SwapBox = () => {
   const from = tokens.find(token => token.symbol === fromSymbol) ?? tokens[0];
   const to = tokens.find(token => token.symbol === toSymbol) ?? tokens[1];
   const numericAmount = Math.max(0, Number(amount) || 0);
-  const output = (numericAmount * from.priceUsdt) / to.priceUsdt;
+  const output = to.priceUsdt > 0 ? (numericAmount * from.priceUsdt) / to.priceUsdt : 0;
   const fee = numericAmount * 0.003;
   const switchTokens = () => {
     setFromSymbol(toSymbol);
@@ -245,7 +245,7 @@ const SwapPage = ({ kind = "home" }: { kind?: SwapPageKind }) => {
           <h1>Move value across the SMAJ ecosystem.</h1>
           <p>
             Convert real-world token values using the fixed SMAJ ecosystem reference rate:
-            1 Pi = 314,159 USDT.
+            {formatPiRate()}.
           </p>
           <div className="swap-trust">
             <span>
@@ -269,7 +269,7 @@ const SwapPage = ({ kind = "home" }: { kind?: SwapPageKind }) => {
           <div>
             <small>SUPPORTED ASSETS</small>
             <h1>Token directory</h1>
-          <p>Verified assets use USDT reference prices, with Pi fixed at 314,159 USDT.</p>
+          <p>Verified assets use USDT reference prices, with Pi at {PI_USDT_RATE.toLocaleString()} USDT.</p>
           </div>
         </div>
         <div className="swap-table swap-token-table">
