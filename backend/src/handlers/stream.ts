@@ -20,7 +20,7 @@ const pendingStreamSubscriptionField = subscriptionPrefix ? `${subscriptionPrefi
 const TMDB_API_URL = "https://api.themoviedb.org/3";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map<string, { expiresAt: number; value: unknown }>();
-const STREAM_PI_RATE = 314159;
+const STREAM_PI_RATE = 0;
 // Cloudflare MP4 exports are prepared on demand for published subscription titles.
 const downloadableSourceFilter = { $or: [{ contentSource: "cloudflare_stream" }, { downloadAllowed: true }] };
 const streamPlans = {
@@ -34,7 +34,7 @@ const streamPlanPrice = (priceUsd: number) => ({
   priceUsd,
   // Pi/Stellar amounts support seven decimal places. Sending more precision
   // lets Wallet normalize the amount and then fails our strict comparison.
-  pricePi: Number.isFinite(priceUsd) && priceUsd > 0
+  pricePi: Number.isFinite(priceUsd) && priceUsd > 0 && STREAM_PI_RATE > 0
     ? Math.round((priceUsd / STREAM_PI_RATE) * 10_000_000) / 10_000_000
     : 0,
   piRateUsed: STREAM_PI_RATE,
