@@ -6,6 +6,7 @@ import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
 import { axiosClient } from "../../lib/axiosClient";
 import type { SellerSummary } from "../../types/marketplace";
 import "./AllStoresPage.css";
@@ -18,10 +19,9 @@ type StoresResponse = {
 
 const PAGE_SIZE = 30;
 
-const StoreCard = ({ seller, featured = false }: { seller: SellerSummary; featured?: boolean }) => {
+const StoreCard = ({ seller, featured = false, verified = false }: { seller: SellerSummary; featured?: boolean; verified?: boolean }) => {
   const name = seller.store?.storeName || seller.displayName;
   const location = [seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ");
-  const verified = seller.verificationLevel === "seller_verified" || seller.verificationLevel === "trusted_seller";
   const hasRating = Number(seller.reviewCount || 0) > 0 && Number(seller.averageRating || 0) > 0;
   const [logoFailed, setLogoFailed] = useState(false);
   const logoUrl = seller.store?.logoUrl || seller.avatar;
@@ -56,6 +56,7 @@ export default function AllStoresPage() {
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const storeVerifications = useSmajVerifications([...stores, ...featuredStores].map(seller => seller.uid));
 
   useEffect(() => {
     let active = true;
@@ -151,14 +152,14 @@ export default function AllStoresPage() {
           {featuredStores.length ? (
             <section className="all-stores-section">
               <div className="all-stores-section-head"><h2>Top rated stores</h2></div>
-              <div className="all-stores-featured-rail">{featuredStores.map(seller => <StoreCard key={seller.uid} seller={seller} featured />)}</div>
+              <div className="all-stores-featured-rail">{featuredStores.map(seller => <StoreCard key={seller.uid} seller={seller} featured verified={isSmajVerificationApproved(storeVerifications[seller.uid])} />)}</div>
             </section>
           ) : null}
 
           {(remainingStores.length > 0 || !featuredStores.length) ? (
             <section className="all-stores-section">
               <div className="all-stores-section-head"><h2>{sort === "top-rated" ? "Highest rated" : sort === "most-products" ? "Most listings" : activeSearch ? "Search results" : featuredStores.length ? "More stores" : "All stores"}</h2></div>
-              {remainingStores.length ? <div className="all-stores-grid">{remainingStores.map(seller => <StoreCard key={seller.uid} seller={seller} />)}</div> : <div className="all-stores-empty compact"><strong>No stores match this filter yet</strong><p>Try All stores to explore every published storefront.</p></div>}
+              {remainingStores.length ? <div className="all-stores-grid">{remainingStores.map(seller => <StoreCard key={seller.uid} seller={seller} verified={isSmajVerificationApproved(storeVerifications[seller.uid])} />)}</div> : <div className="all-stores-empty compact"><strong>No stores match this filter yet</strong><p>Try All stores to explore every published storefront.</p></div>}
             </section>
           ) : null}
           {hasMore ? <button type="button" className="all-stores-load-more" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more stores"} <ChevronRightOutlinedIcon /></button> : null}
