@@ -105,7 +105,7 @@ const OrderTrackingPage = () => {
   const submitEvidence = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!order || !dispute?._id) return;
-    const links = evidenceLinks.split(/\\s*,\\s*|\\n/).map((item) => item.trim()).filter(Boolean);
+    const links = evidenceLinks.split(/\s*,\s*|\n/).map((item) => item.trim()).filter(Boolean);
     setEvidenceSaving(true); setError(""); setMessage("");
     try {
       await axiosClient.post(`/marketplace/orders/${order._id}/disputes/${dispute._id}/evidence`, { message: evidenceMessage.trim(), links });
