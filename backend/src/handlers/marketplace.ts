@@ -596,6 +596,10 @@ export default function mountMarketplaceEndpoints(router: Router) {
   });
 
   router.get("/stores", async (req, res) => {
+    const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
+    const limit = Math.min(30, Math.max(1, Number.parseInt(String(req.query.limit || "24"), 10) || 24));
+    const search = String(req.query.search || "").trim().slice(0, 80).toLowerCase();
+    const sort = String(req.query.sort || "newest");
     const sellers = await req.app.locals.userCollection.find({
       $or: [{ sellerActive: true }, { role: "seller" }],
       "sellerStore.published": { $ne: false },
@@ -604,25 +608,53 @@ export default function mountMarketplaceEndpoints(router: Router) {
     }, {
       projection: {
         uid: 1, displayName: 1, piUsername: 1, avatar: 1,
-        sellerStore: 1, verificationLevel: 1, verificationStatus: 1,
+        sellerStore: 1, verificationLevel: 1, verificationStatus: 1, createdAt: 1,
       },
-    }).sort({ "sellerStore.updatedAt": -1 }).limit(24).toArray();
+    }).sort({ "sellerStore.updatedAt": -1 }).toArray();
     const ids = sellers.map((seller: any) => seller.uid).filter(Boolean);
-    const counts = ids.length ? await req.app.locals.productCollection.aggregate([
-      { $match: { sellerId: { $in: ids }, active: true, hidden: { $ne: true }, approved: true, reviewStatus: "approved" } },
-      { $group: { _id: "$sellerId", total: { $sum: 1 } } },
-    ]).toArray() : [];
-    const countBySeller = new Map(counts.map((item: any) => [item._id, item.total]));
+    const [counts, ratings] = ids.length ? await Promise.all([
+      req.app.locals.productCollection.aggregate([
+        { $match: { sellerId: { $in: ids }, active: true, hidden: { $ne: true }, approved: true, reviewStatus: "approved" } },
+        { $group: { _id: "$sellerId", total: { $sum: 1 } } },
+      ]).toArray(),
+      req.app.locals.reviewCollection.aggregate([
+        { $match: { sellerId: { $in: ids } } },
+        { $group: { _id: "$sellerId", averageRating: { $avg: "$rating" }, reviewCount: { $sum: 1 } } },
+      ]).toArray(),
+    ]) : [[], []];
+    const countBySeller = new Map(counts.map((item: any) => [item._id, Number(item.total || 0)]));
+    const ratingBySeller = new Map(ratings.map((item: any) => [item._id, {
+      averageRating: Number(item.averageRating || 0),
+      reviewCount: Number(item.reviewCount || 0),
+    }]));
+    let stores = sellers.map((seller: any) => ({
+      uid: seller.uid,
+      displayName: seller.sellerStore.storeName,
+      accountDisplayName: seller.displayName,
+      piUsername: seller.piUsername,
+      avatar: seller.sellerStore.logoUrl || seller.avatar || "",
+      store: seller.sellerStore,
+      createdAt: seller.createdAt,
+      verificationLevel: seller.verificationLevel,
+      verificationStatus: seller.verificationStatus,
+      totalProducts: countBySeller.get(seller.uid) || 0,
+      ...(ratingBySeller.get(seller.uid) || { averageRating: 0, reviewCount: 0 }),
+    }));
+    if (search) stores = stores.filter((seller: any) => [
+      seller.displayName, seller.store?.city, seller.store?.country, seller.piUsername,
+    ].some(value => String(value || "").toLowerCase().includes(search)));
+    if (sort === "top-rated") {
+      stores.sort((a: any, b: any) => b.averageRating - a.averageRating || b.reviewCount - a.reviewCount || b.totalProducts - a.totalProducts);
+    } else if (sort === "most-products") {
+      stores.sort((a: any, b: any) => b.totalProducts - a.totalProducts || b.averageRating - a.averageRating);
+    } else {
+      stores.sort((a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    }
+    const total = stores.length;
+    const start = (page - 1) * limit;
     return res.status(200).json({
-      stores: sellers.map((seller: any) => ({
-        uid: seller.uid,
-        displayName: seller.sellerStore.storeName,
-        accountDisplayName: seller.displayName,
-        piUsername: seller.piUsername,
-        avatar: seller.sellerStore.logoUrl || seller.avatar || "",
-        store: seller.sellerStore,
-        totalProducts: countBySeller.get(seller.uid) || 0,
-      })),
+      stores: stores.slice(start, start + limit),
+      pagination: { page, limit, total, hasMore: start + limit < total },
     });
   });
 
