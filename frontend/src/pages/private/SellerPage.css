@@ -873,3 +873,68 @@
 .seller-workspace #seller-products .seller-ws-products>li{padding:12px 0}
 .seller-workspace #seller-products .seller-ws-product-menu>div{z-index:12}
 @media(max-width:480px){.seller-workspace #seller-products{padding:14px!important}.seller-inventory-summary{padding:13px}.seller-inventory-filters{gap:7px}.seller-inventory-filters select{font-size:12px}}
+
+
+/* Seller quick actions: compact, swipeable one-line shortcut rail. */
+.seller-workspace .seller-ws-quick {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 18px;
+  margin-top: 12px;
+  padding: 2px 1px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.seller-workspace .seller-ws-quick::-webkit-scrollbar {
+  display: none;
+}
+.seller-workspace .seller-ws-quick a {
+  flex: 0 0 76px;
+  min-width: 76px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 600;
+  white-space: normal;
+  text-decoration: none;
+}
+.seller-workspace .seller-ws-quick a:hover {
+  text-decoration: none;
+}
+.seller-workspace .seller-ws-quick a:active {
+  opacity: .72;
+}
+.seller-workspace .seller-ws-quick svg {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: #7352d60d;
+  color: var(--seller-ws-purple);
+}
+@media (max-width: 700px) {
+  .seller-workspace .seller-ws-quick {
+    gap: 16px;
+    margin-right: -2px;
+  }
+  .seller-workspace .seller-ws-quick a {
+    flex-basis: 72px;
+    min-width: 72px;
+    min-height: 0;
+  }
+}
