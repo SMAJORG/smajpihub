@@ -160,3 +160,7 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-explore-store-card .storefront-seller-store-copy small{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .storefront-store-country-flag{font-size:17px;line-height:1;flex:0 0 auto}
 @media(min-width:700px){.storefront-stores-explore-rail .storefront-explore-store-card{flex-basis:260px;width:260px}}
+
+.storefront-stores-explore .storefront-section-head>div p{margin:4px 0 0;color:var(--smaj-text-secondary,#687386);font-size:12px;line-height:1.4}
+.storefront-stores-explore .storefront-see-all{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 10px;border:1px solid rgba(112,69,213,.2);border-radius:999px;background:rgba(112,69,213,.06);color:var(--smaj-primary,#7045d5);text-decoration:none;font-size:12px;font-weight:800}
+.storefront-stores-explore .storefront-see-all span{font-size:15px;line-height:1}
