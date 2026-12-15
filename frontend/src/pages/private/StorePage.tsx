@@ -577,7 +577,7 @@ const StorePage = () => {
             {sellerStores.some(seller => seller.store?.slug && seller.store.published !== false) ? (
               <section className="storefront-search-results storefront-discovery-section storefront-stores-explore">
                 <div className="storefront-section-head">
-                  <div><h2>Stores to explore</h2><p>Discover stores from across the SMAJ community.</p></div>
+                  <div><h2>Stores to explore</h2></div>
                   <Link to="/stores" className="storefront-see-all">See all <span aria-hidden="true">→</span></Link>
                 </div>
                 <div className="storefront-seller-store-rail storefront-stores-explore-rail">
