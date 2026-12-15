@@ -644,6 +644,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
       seller.displayName, seller.store?.city, seller.store?.country, seller.piUsername,
     ].some(value => String(value || "").toLowerCase().includes(search)));
     if (sort === "top-rated") {
+      stores = stores.filter((seller: any) => seller.reviewCount > 0);
       stores.sort((a: any, b: any) => b.averageRating - a.averageRating || b.reviewCount - a.reviewCount || b.totalProducts - a.totalProducts);
     } else if (sort === "most-products") {
       stores.sort((a: any, b: any) => b.totalProducts - a.totalProducts || b.averageRating - a.averageRating);
