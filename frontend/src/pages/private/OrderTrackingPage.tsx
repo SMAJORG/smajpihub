@@ -1,5 +1,5 @@
 import SmajVerifiedBadge from "../../components/SmajVerifiedBadge";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -98,7 +98,7 @@ const OrderTrackingPage = () => {
     }
   };
 
-  const submitEvidence = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitEvidence = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!order || !dispute?._id) return;
     const links = evidenceLinks.split(/\\s*,\\s*|\\n/).map((item) => item.trim()).filter(Boolean);
