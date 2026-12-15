@@ -80,3 +80,5 @@
  .all-stores-loading i{height:88px}
 }
 @media(max-width:360px){.all-stores-grid{grid-template-columns:1fr}}
+
+.all-stores-inline-error{max-width:1180px;margin:0 auto 12px;color:#b42318;font-size:12px}
