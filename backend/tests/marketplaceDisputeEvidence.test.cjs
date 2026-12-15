@@ -19,7 +19,7 @@ function buildRouter({ user = { uid: "buyer" }, disputeStatus = "open", orderFou
       findOne: async () => orderFound ? { _id: orderId, buyerId: "buyer", sellerId: "seller" } : null,
     },
     orderDisputeCollection: {
-      findOne: async () => ({ _id: disputeId, orderId: orderId.toString(), status: disputeStatus }),
+      findOne: async (query) => query.status?.$in?.includes(disputeStatus) ? ({ _id: disputeId, orderId: orderId.toString(), status: disputeStatus }) : null,
       updateOne: async (filter, update) => { savedUpdate = { filter, update }; return { modifiedCount: 1 }; },
     },
   };
