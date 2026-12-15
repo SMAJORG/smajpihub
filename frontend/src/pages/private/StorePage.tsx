@@ -16,6 +16,7 @@ import MenuOutlinedIcon from "@mui/icons-material/MenuOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
+import { getCountryFlag } from "../../lib/countryFlag";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import { axiosClient } from "../../lib/axiosClient";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard";
@@ -48,26 +49,6 @@ const detectApproximateBrowserLocation = () => {
   return timezoneCity || "Select location";
 };
 
-const STORE_COUNTRY_CODES: Record<string, string> = {
-  "united arab emirates": "AE", "uae": "AE", "chad": "TD", "nigeria": "NG",
-  "united states": "US", "usa": "US", "united kingdom": "GB", "uk": "GB",
-  "saudi arabia": "SA", "qatar": "QA", "kuwait": "KW", "oman": "OM",
-  "bahrain": "BH", "egypt": "EG", "ghana": "GH", "kenya": "KE",
-  "south africa": "ZA", "cameroon": "CM", "ivory coast": "CI",
-  "côte d'ivoire": "CI", "france": "FR", "germany": "DE", "canada": "CA",
-  "india": "IN", "pakistan": "PK", "turkey": "TR", "türkiye": "TR",
-  "china": "CN", "japan": "JP", "australia": "AU", "rwanda": "RW",
-  "senegal": "SN", "niger": "NE", "mali": "ML", "togo": "TG",
-  "benin": "BJ", "ethiopia": "ET", "uganda": "UG", "tanzania": "TZ",
-};
-const countryFlag = (country?: string) => {
-  const value = country?.trim();
-  if (!value) return "";
-  const normalized = value.toLowerCase();
-  const code = /^[a-z]{2}$/i.test(value) ? value.toUpperCase() : STORE_COUNTRY_CODES[normalized];
-  if (!code) return "";
-  return String.fromCodePoint(...[...code].map(char => 127397 + char.charCodeAt(0)));
-};
 
 const STORE_SEARCH_FALLBACKS = [
   "iPhone", "Samsung phones", "laptops", "wireless headphones", "smart watches",
@@ -585,13 +566,13 @@ const StorePage = () => {
                 <div className="storefront-seller-store-rail storefront-stores-explore-rail">
                   {sellerStores.filter(seller => seller.store?.slug && seller.store.published !== false).slice(0, 8).map(seller => {
                     const country = seller.store?.country || seller.country || "";
-                    const flag = countryFlag(country);
+                    const flag = getCountryFlag(country);
                     return (
                       <Link className="storefront-seller-store-card storefront-explore-store-card" to={`/store/${encodeURIComponent(seller.store!.slug)}`} key={seller.uid}>
                         <span className="storefront-seller-store-logo">{seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : <StoreOutlinedFallback />}</span>
                         <span className="storefront-seller-store-copy">
                           <strong className="storefront-explore-store-name">{seller.store?.storeName || seller.displayName}{isSmajVerificationApproved(storeVerifications[seller.uid]) ? <VerifiedOutlinedIcon className="storefront-explore-store-verified" aria-label="Verified seller" /> : null}</strong>
-                          <small>{flag ? <><span className="storefront-store-country-flag" aria-label={country}>{flag}</span> </> : null}{country || "SMAJ seller"} · {seller.totalProducts || 0} products{Number(seller.reviewCount || 0) > 0 ? ` · ★ ${Number(seller.averageRating || 0).toFixed(1)}` : ""}</small>
+                          <small className="storefront-explore-store-location">{flag ? <span className="storefront-store-country-flag" role="img" aria-label={`${country} flag`}>{flag}</span> : null}<span className="storefront-explore-store-country">{country || "SMAJ seller"}</span>{Number(seller.totalProducts || 0) > 0 ? <span className="storefront-explore-store-count">· {seller.totalProducts} products</span> : null}{Number(seller.reviewCount || 0) > 0 ? <span>· ★ {Number(seller.averageRating || 0).toFixed(1)}</span> : null}</small>
                         </span>
                         <span className="storefront-seller-store-open">Visit store →</span>
                       </Link>
