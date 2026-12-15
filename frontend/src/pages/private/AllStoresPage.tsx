@@ -7,6 +7,7 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
+import { getCountryFlag } from "../../lib/countryFlag";
 import { axiosClient } from "../../lib/axiosClient";
 import type { SellerSummary } from "../../types/marketplace";
 import "./AllStoresPage.css";
@@ -21,7 +22,9 @@ const PAGE_SIZE = 30;
 
 const StoreCard = ({ seller, featured = false, verified = false }: { seller: SellerSummary; featured?: boolean; verified?: boolean }) => {
   const name = seller.store?.storeName || seller.displayName;
-  const location = [seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ");
+  const country = seller.store?.country || seller.country || "";
+  const flag = getCountryFlag(country);
+  const location = [seller.store?.city, country].filter(Boolean).join(", ");
   const hasRating = Number(seller.reviewCount || 0) > 0 && Number(seller.averageRating || 0) > 0;
   const [logoFailed, setLogoFailed] = useState(false);
   const logoUrl = seller.store?.logoUrl || seller.avatar;
@@ -32,7 +35,7 @@ const StoreCard = ({ seller, featured = false, verified = false }: { seller: Sel
       </span>
       <span className="all-stores-card-copy">
         <strong>{name}{verified ? <VerifiedOutlinedIcon className="all-stores-verified" aria-label="Verified seller" /> : null}</strong>
-        <small>{location || "SMAJ Marketplace"}</small>
+        <small className="all-stores-country-line">{flag ? <span role="img" aria-label={`${country} flag`} className="all-stores-country-flag">{flag}</span> : null}<span>{location || "SMAJ Marketplace"}</span></small>
         <span className="all-stores-card-stats">
           {hasRating ? <span className="all-stores-rating"><StarRoundedIcon /> {Number(seller.averageRating).toFixed(1)} <i>({seller.reviewCount})</i></span> : <span className="all-stores-no-rating">New store</span>}
           <span>{seller.totalProducts || 0} listings</span>
