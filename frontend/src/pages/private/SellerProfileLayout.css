@@ -561,3 +561,77 @@
   .seller-share-apps { gap:7px; }
   .seller-share-app { min-height:74px; font-size:10px; }
 }
+
+
+/* Store identity rules: keep the display name and verification mark on one line. */
+.seller-profile-page .seller-profile-identity-head .profile-name-line {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+.seller-profile-page .seller-profile-identity-head .profile-name-text {
+  display: block !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.seller-profile-page .seller-profile-identity-head .profile-name-line .smaj-verified-badge,
+.seller-profile-page .seller-profile-identity-head .profile-name-line .trust-badge {
+  display: inline-flex !important;
+  flex: 0 0 21px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 21px !important;
+  min-width: 21px !important;
+  height: 21px !important;
+  margin: 0 !important;
+  vertical-align: middle !important;
+}
+.seller-profile-page .seller-profile-identity-head,
+.seller-profile-page .seller-profile-identity-copy {
+  min-width: 0 !important;
+}
+.seller-profile-page .seller-profile-identity-copy { overflow: hidden !important; }
+
+/* Store description: three-line preview with an accessible expand/collapse control. */
+.seller-profile-page .seller-profile-description-wrap {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+}
+.seller-profile-page .seller-profile-store-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+.seller-profile-page .seller-profile-store-description.is-expanded {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.seller-profile-page .seller-profile-description-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--smaj-primary);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
