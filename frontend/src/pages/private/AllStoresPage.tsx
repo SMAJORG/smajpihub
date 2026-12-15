@@ -21,7 +21,7 @@ const PAGE_SIZE = 30;
 const StoreCard = ({ seller, featured = false }: { seller: SellerSummary; featured?: boolean }) => {
   const name = seller.store?.storeName || seller.displayName;
   const location = [seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ");
-  const verified = seller.verificationStatus === "approved" || seller.verificationLevel === "seller_verified" || seller.verificationLevel === "trusted_seller";
+  const verified = seller.verificationLevel === "seller_verified" || seller.verificationLevel === "trusted_seller";
   const hasRating = Number(seller.reviewCount || 0) > 0 && Number(seller.averageRating || 0) > 0;
   return (
     <Link className={`all-stores-card${featured ? " is-featured" : ""}`} to={`/store/${encodeURIComponent(seller.store?.slug || seller.uid)}`}>
@@ -153,6 +153,7 @@ export default function AllStoresPage() {
         <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>{activeSearch ? "No stores found" : "No stores yet"}</strong><p>{activeSearch ? "Try another store name, city or country." : "Published stores will appear here as sellers open their storefronts."}</p></div>
       ) : (
         <>
+          {error ? <p className="all-stores-inline-error" role="status">{error}</p> : null}
           {featuredStores.length ? (
             <section className="all-stores-section">
               <div className="all-stores-section-head"><div><span>COMMUNITY FAVOURITES</span><h2>Top rated stores</h2></div><small>Based on customer reviews</small></div>
