@@ -2,9 +2,10 @@ import "./SellerProfileLayout.css";
 import { chatLink } from "../../lib/chatCache";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
@@ -33,6 +34,7 @@ const categories = ["Deals", "Grocery", "Electronics", "Mobiles", "Laptops", "Fa
 
 const SellerProfilePage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuthContext();
   const [data, setData] = useState<SellerProfileResponse | null>(null);
   const [error, setError] = useState("");
@@ -106,7 +108,7 @@ const SellerProfilePage = () => {
   return (
     <main className="private-page seller-profile-page">
       {cartToast}
-      <div className="seller-profile-topbar"><h2>{data.seller.store ? "Storefront" : "Seller Profile"}</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu"><Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
+      <div className="seller-profile-topbar"><button type="button" className="seller-profile-back" aria-label="Go back" onClick={() => navigate(-1)}><ArrowBackOutlinedIcon /></button><h2>{data.seller.store ? "Storefront" : "Seller Profile"}</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu"><Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
       {data.seller.store?.coverImageUrl ? <div className="seller-profile-store-cover"><img src={data.seller.store.coverImageUrl} alt={data.seller.store.storeName + " store cover"} /></div> : null}
       <section className="seller-profile-hero">
         <UserAvatarFrame className="profile-avatar seller-profile-avatar" name={data.seller.displayName} image={data.seller.avatar} frame={data.seller.avatarFrame} size={92} />
@@ -118,6 +120,7 @@ const SellerProfilePage = () => {
                 <TrustBadge userId={data.seller.uid} />
               </h1>
               <p className="seller-profile-username">@{data.seller.piUsername || data.seller.username}</p>
+              <p className="seller-joined seller-profile-joined-inline">Joined {data.seller.createdAt ? new Date(data.seller.createdAt).toLocaleDateString() : "recently"}</p>
             </div>
             <button type="button" className="seller-profile-store-share" onClick={() => void shareStore()} aria-label="Share seller profile">
               <ShareOutlinedIcon /><span>Share</span>
@@ -132,7 +135,6 @@ const SellerProfilePage = () => {
           <strong>{data.seller.averageRating ? data.seller.averageRating.toFixed(1) : "—"}<span>{data.seller.averageRating ? "Rating" : "No ratings yet"}</span></strong>
         </div>
       </section>
-      <p className="seller-joined">Joined {data.seller.createdAt ? new Date(data.seller.createdAt).toLocaleDateString() : "recently"}</p>
       {data.seller.store ? <section className="seller-profile-store-details">
         <div className="seller-profile-store-brand" aria-hidden="true"><StorefrontOutlinedIcon /></div>
         <div className="seller-profile-store-content">
