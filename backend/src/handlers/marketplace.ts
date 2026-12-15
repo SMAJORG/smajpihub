@@ -659,7 +659,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
         { $group: { _id: "$sellerId", total: { $sum: 1 } } },
       ]).toArray(),
       req.app.locals.reviewCollection.aggregate([
-        { $match: { sellerId: { $in: ids } } },
+        { $match: { sellerId: { $in: ids }, verifiedPurchase: true } },
         { $group: { _id: "$sellerId", averageRating: { $avg: "$rating" }, reviewCount: { $sum: 1 } } },
       ]).toArray(),
     ]) : [[], []];
@@ -721,7 +721,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const [products, filteredProducts, reviews, completedOrders, totalProducts] = await Promise.all([
       req.app.locals.productCollection.find(productQuery).sort(productSort).skip((page - 1) * limit).limit(limit).toArray(),
       req.app.locals.productCollection.countDocuments(productQuery),
-      req.app.locals.reviewCollection.find({ sellerId: seller.uid }).sort({ createdAt: -1 }).toArray(),
+      req.app.locals.reviewCollection.find({ sellerId: seller.uid, verifiedPurchase: true }).sort({ createdAt: -1 }).toArray(),
       req.app.locals.marketplaceOrderCollection.countDocuments({ sellerId: seller.uid, status: "completed" }),
       req.app.locals.productCollection.countDocuments({ sellerId: seller.uid, hidden: { $ne: true }, active: true, approved: true, reviewStatus: "approved" }),
     ]);
@@ -741,7 +741,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
       { orderId: req.params.id },
       {
         $set: { rating, message: review, updatedAt: new Date() },
-        $setOnInsert: { orderId: req.params.id, sellerId: order.sellerId, buyerId: user.uid, buyerName: user.displayName || user.username, createdAt: new Date() },
+        $setOnInsert: { orderId: req.params.id, sellerId: order.sellerId, buyerId: user.uid, buyerName: user.displayName || user.username, verifiedPurchase: true, createdAt: new Date() },
       },
       { upsert: true }
     );
@@ -858,7 +858,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     if (!user) return res.status(200).json({ products: [], orders: [], stats: { totalProducts: 0, totalOrders: 0, pendingOrders: 0, paidOrders: 0, averageRating: 0, totalReviews: 0 } });
     const products = await req.app.locals.productCollection.find({ sellerId: user.uid }).sort({ createdAt: -1 }).toArray();
     const orders = await req.app.locals.marketplaceOrderCollection.find({ sellerId: user.uid }).sort({ createdAt: -1 }).toArray();
-    const reviews = await req.app.locals.reviewCollection.find({ sellerId: user.uid }).toArray();
+    const reviews = await req.app.locals.reviewCollection.find({ sellerId: user.uid, verifiedPurchase: true }).toArray();
     const enrichedOrders = await enrichOrdersWithProductPrices(req, orders);
     const averageRating = reviews.length ? reviews.reduce((sum: number, review: any) => sum + Number(review.rating || 0), 0) / reviews.length : 0;
     return res.status(200).json({
