@@ -107,7 +107,7 @@ export default function SellerStoreSettingsPage() {
     if (!formRef.current?.reportValidity()) return;
     const payload = { ...store, storeName: store.storeName.trim(), slug: store.slug.trim().toLowerCase(), description: store.description.trim(), published };
     if (payload.storeName.length < 3 || payload.storeName.length > 16) return showFeedback("Store name must contain 3–16 characters, including spaces.", "error");
-    if (payload.description.length > 300) return showFeedback("Store description must be 300 characters or fewer.", "error");
+    if (payload.description.length > 160) return showFeedback("Store description must be 160 characters or fewer.", "error");
     if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(payload.slug)) return showFeedback("Your store URL must be 3–40 characters, using lowercase letters, numbers and hyphens.", "error");
     if (uploading) return showFeedback("Please wait for the image upload to finish.", "warning");
     setSaving(true);
@@ -250,7 +250,7 @@ export default function SellerStoreSettingsPage() {
             <div className="seller-store-card-heading"><div><h2>Store identity</h2><p>Your brand name, web address and storefront appearance.</p></div></div>
             <label className="seller-store-field">Store name<input required minLength={3} maxLength={16} value={store.storeName} onChange={event => update("storeName", event.target.value)} placeholder="e.g. John's Electronics"/><small>{store.storeName.length}/16 characters · 3–16 characters allowed</small></label>
             <label className="seller-store-field">Store URL<div className="seller-store-url-input"><span>smajpihub.com/store/</span><input required minLength={3} maxLength={40} pattern="[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])" value={store.slug} onChange={event => { setSlugEdited(true); update("slug", makeSlug(event.target.value)); }} placeholder="your-store-name"/></div><small>Your unique public store address. Use lowercase letters, numbers and hyphens.</small></label>
-            <label className="seller-store-field">Store description<textarea maxLength={300} rows={4} value={store.description} onChange={event => update("description", event.target.value)} placeholder="Tell customers what your store offers…"/><small>{store.description.length}/300 characters · A short introduction to your store</small></label>
+            <label className="seller-store-field">Store description<textarea maxLength={160} rows={4} value={store.description} onChange={event => update("description", event.target.value)} placeholder="Tell customers what your store offers…"/><small>{store.description.length}/160 characters · Keep it short and clear</small></label>
           </section>
           <section className="seller-store-card">
             <div className="seller-store-card-heading"><div><h2>Store branding</h2><p>Use clear images so customers recognize your business.</p></div></div>
