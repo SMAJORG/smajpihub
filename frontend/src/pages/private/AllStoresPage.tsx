@@ -1,0 +1,168 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import ArrowBackIosNewOutlinedIcon from "@mui/icons-material/ArrowBackIosNewOutlined";
+import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
+import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import { axiosClient } from "../../lib/axiosClient";
+import type { SellerSummary } from "../../types/marketplace";
+import "./AllStoresPage.css";
+
+type StoreSort = "newest" | "top-rated" | "most-products";
+type StoresResponse = {
+  stores: SellerSummary[];
+  pagination?: { page: number; limit: number; total: number; hasMore: boolean };
+};
+
+const PAGE_SIZE = 30;
+
+const StoreCard = ({ seller, featured = false }: { seller: SellerSummary; featured?: boolean }) => {
+  const name = seller.store?.storeName || seller.displayName;
+  const location = [seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ");
+  const verified = seller.verificationStatus === "approved" || seller.verificationLevel === "seller_verified" || seller.verificationLevel === "trusted_seller";
+  const hasRating = Number(seller.reviewCount || 0) > 0 && Number(seller.averageRating || 0) > 0;
+  return (
+    <Link className={`all-stores-card${featured ? " is-featured" : ""}`} to={`/store/${encodeURIComponent(seller.store?.slug || seller.uid)}`}>
+      <span className="all-stores-avatar">
+        {seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : <StorefrontOutlinedIcon />}
+      </span>
+      <span className="all-stores-card-copy">
+        <strong>{name}{verified ? <VerifiedOutlinedIcon className="all-stores-verified" aria-label="Verified seller" /> : null}</strong>
+        <small>{location || "SMAJ Marketplace"}</small>
+        <span className="all-stores-card-stats">
+          {hasRating ? <span className="all-stores-rating"><StarRoundedIcon /> {Number(seller.averageRating).toFixed(1)} <i>({seller.reviewCount})</i></span> : <span className="all-stores-no-rating">New store</span>}
+          <span>{seller.totalProducts || 0} listings</span>
+        </span>
+      </span>
+      <ChevronRightOutlinedIcon className="all-stores-card-arrow" />
+    </Link>
+  );
+};
+
+export default function AllStoresPage() {
+  const [stores, setStores] = useState<SellerSummary[]>([]);
+  const [sort, setSort] = useState<StoreSort>("newest");
+  const [searchInput, setSearchInput] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    axiosClient.get<StoresResponse>("/marketplace/stores", {
+      params: { page: 1, limit: PAGE_SIZE, sort, search: activeSearch },
+    }).then(({ data }) => {
+      if (!active) return;
+      setStores(data.stores || []);
+      setPage(1);
+      setTotal(data.pagination?.total ?? data.stores?.length ?? 0);
+      setHasMore(Boolean(data.pagination?.hasMore));
+    }).catch(() => {
+      if (!active) return;
+      setStores([]);
+      setTotal(0);
+      setHasMore(false);
+      setError("Stores could not be loaded. Please try again.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [sort, activeSearch]);
+
+  const featuredStores = useMemo(() => sort === "newest" && !activeSearch
+    ? [...stores].filter(store => Number(store.reviewCount || 0) > 0)
+      .sort((a, b) => Number(b.averageRating || 0) - Number(a.averageRating || 0) || Number(b.reviewCount || 0) - Number(a.reviewCount || 0))
+      .slice(0, 3)
+    : [], [stores, sort, activeSearch]);
+  const featuredIds = useMemo(() => new Set(featuredStores.map(store => store.uid)), [featuredStores]);
+  const remainingStores = sort === "newest" && !activeSearch
+    ? stores.filter(store => !featuredIds.has(store.uid))
+    : stores;
+
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    setActiveSearch(searchInput.trim());
+  };
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const { data } = await axiosClient.get<StoresResponse>("/marketplace/stores", {
+        params: { page: nextPage, limit: PAGE_SIZE, sort, search: activeSearch },
+      });
+      setStores(current => [...current, ...(data.stores || [])]);
+      setPage(nextPage);
+      setHasMore(Boolean(data.pagination?.hasMore));
+    } catch {
+      setError("More stores could not be loaded. Please try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  return (
+    <main className="private-page all-stores-page">
+      <header className="all-stores-topbar">
+        <Link to="/store" className="all-stores-back"><ArrowBackIosNewOutlinedIcon /> <span>Back to Store</span></Link>
+        <span>STORE DIRECTORY</span>
+      </header>
+
+      <section className="all-stores-intro">
+        <div>
+          <span className="all-stores-eyebrow">DISCOVER SMAJ STORES</span>
+          <h1>Find your next favourite store</h1>
+          <p>Explore independent stores and trusted sellers across the SMAJ Marketplace.</p>
+        </div>
+        <div className="all-stores-total"><strong>{total.toLocaleString()}</strong><span>stores</span></div>
+      </section>
+
+      <form className="all-stores-search" onSubmit={submitSearch}>
+        <SearchOutlinedIcon />
+        <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Search stores, city or country" aria-label="Search stores, city or country" />
+        {searchInput ? <button type="button" onClick={() => { setSearchInput(""); setActiveSearch(""); }} aria-label="Clear search">×</button> : null}
+        <button type="submit">Search</button>
+      </form>
+
+      <nav className="all-stores-filters" aria-label="Store filters">
+        {([
+          ["newest", "All stores"],
+          ["top-rated", "Top rated"],
+          ["most-products", "Most listings"],
+        ] as [StoreSort, string][]).map(([value, label]) => (
+          <button type="button" key={value} className={sort === value ? "active" : ""} aria-pressed={sort === value} onClick={() => setSort(value)}>{label}</button>
+        ))}
+      </nav>
+
+      {loading ? (
+        <div className="all-stores-loading" aria-label="Loading stores"><i /><i /><i /><i /></div>
+      ) : error && !stores.length ? (
+        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => setActiveSearch(value => value + " ")}>Try again</button></div>
+      ) : !stores.length ? (
+        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>{activeSearch ? "No stores found" : "No stores yet"}</strong><p>{activeSearch ? "Try another store name, city or country." : "Published stores will appear here as sellers open their storefronts."}</p></div>
+      ) : (
+        <>
+          {featuredStores.length ? (
+            <section className="all-stores-section">
+              <div className="all-stores-section-head"><div><span>COMMUNITY FAVOURITES</span><h2>Top rated stores</h2></div><small>Based on customer reviews</small></div>
+              <div className="all-stores-featured-rail">{featuredStores.map(seller => <StoreCard key={seller.uid} seller={seller} featured />)}</div>
+            </section>
+          ) : null}
+
+          <section className="all-stores-section">
+            <div className="all-stores-section-head"><div><span>{sort === "top-rated" ? "CUSTOMER REVIEWS" : sort === "most-products" ? "ACTIVE INVENTORY" : "EXPLORE THE DIRECTORY"}</span><h2>{sort === "top-rated" ? "Highest rated" : sort === "most-products" ? "Stores with more listings" : activeSearch ? "Search results" : "More stores"}</h2></div><small>{total.toLocaleString()} {total === 1 ? "store" : "stores"}</small></div>
+            {remainingStores.length ? <div className="all-stores-grid">{remainingStores.map(seller => <StoreCard key={seller.uid} seller={seller} />)}</div> : !featuredStores.length ? <div className="all-stores-empty compact"><strong>No stores match this filter yet</strong><p>Try All stores to explore every published storefront.</p></div> : null}
+          </section>
+          {hasMore ? <button type="button" className="all-stores-load-more" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more stores"} <ChevronRightOutlinedIcon /></button> : null}
+        </>
+      )}
+    </main>
+  );
+}
