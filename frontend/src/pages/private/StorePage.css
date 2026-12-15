@@ -171,3 +171,9 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-copy{flex:1;min-width:0}
 .storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-open{grid-column:auto;margin-left:auto;white-space:nowrap;font-size:10px}
 @media(min-width:700px){.storefront-stores-explore-rail .storefront-explore-store-card{flex-basis:260px;width:260px}}
+
+
+/* Compact marketplace card pricing: show the saved offer beside the PI price. */
+.storefront-product-body .storefront-price-stack{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.storefront-product-body .storefront-discount-price{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--smaj-text-secondary,#687386)}
+.storefront-product-body .storefront-discount-price b{padding:2px 5px;border-radius:5px;background:#fff0f0;color:#d93636;font-size:10px;font-weight:800}
