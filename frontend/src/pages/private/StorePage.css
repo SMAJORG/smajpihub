@@ -199,3 +199,21 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-page .storefront-product-card-compact .storefront-stock-row { margin: 0; padding: 0; font-size: 9px; line-height: 14px; }
 .storefront-page .storefront-product-card-compact .storefront-stock-row span { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 640px) { .storefront-page .storefront-product-card-compact .storefront-product-image-wrap { height: auto; aspect-ratio: 1 / 1; padding: 0; } .storefront-page .storefront-product-card-compact .storefront-product-body { padding: 8px; gap: 3px; } .storefront-page .storefront-product-card-compact .storefront-product-body h2 { font-size: 11px; } }
+
+
+/* Keep the Stores to explore name and verified mark aligned on one line. */
+.storefront-explore-store-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.storefront-explore-store-name .storefront-explore-store-verified {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  color: #1599dc;
+}
