@@ -143,3 +143,27 @@
   .all-stores-avatar { flex-basis: 34px; width: 34px; height: 34px; }
 }
 @media (max-width: 340px) { .all-stores-grid { grid-template-columns: 1fr; } }
+
+/* Stores directory: reset inherited desktop/RTL sizing so the page always fills the mobile viewport. */
+.private-content:has(.all-stores-page) { min-width: 0; width: 100%; max-width: 100%; overflow-x: clip; }
+.private-content:has(.all-stores-page) .private-tab-page { min-width: 0; width: 100%; max-width: 100%; margin: 0; }
+.all-stores-page { display: grid; width: 100%; min-width: 0; max-width: 100%; margin: 0; padding: 14px clamp(12px, 3vw, 24px) 32px; box-sizing: border-box; direction: ltr; text-align: left; overflow-x: clip; }
+.all-stores-topbar, .all-stores-search, .all-stores-filters, .all-stores-section, .all-stores-loading, .all-stores-empty, .all-stores-inline-error { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.all-stores-featured-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); min-width: 0; }
+.all-stores-grid { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-columns: auto; width: 100%; min-width: 0; max-width: 100%; overflow: visible; }
+.all-stores-card { min-width: 0; width: 100%; box-sizing: border-box; }
+.all-stores-avatar { flex: 0 0 40px; }
+.all-stores-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 640px) {
+  .private-content:has(.all-stores-page) { padding: 0 0 24px !important; }
+  .all-stores-page { width: 100%; max-width: 100%; margin: 0; padding: 12px 12px 28px; gap: 14px; }
+  .all-stores-topbar { margin: 0; }
+  .all-stores-search { margin: 0; min-height: 44px; }
+  .all-stores-filters { margin: 0; flex-wrap: nowrap; }
+  .all-stores-featured-rail { display: flex; width: 100%; max-width: 100%; overflow-x: auto; }
+  .all-stores-featured-rail .all-stores-card { flex: 0 0 min(78vw, 270px); width: min(78vw, 270px); }
+  .all-stores-grid { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-columns: auto; gap: 8px; overflow: visible; }
+  .all-stores-grid .all-stores-card { min-height: 74px; padding: 7px; }
+  .all-stores-avatar { flex-basis: 34px; width: 34px; height: 34px; }
+}
+@media (max-width: 360px) { .all-stores-grid { grid-template-columns: 1fr; } }

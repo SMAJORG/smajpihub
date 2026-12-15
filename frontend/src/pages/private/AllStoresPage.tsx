@@ -23,10 +23,12 @@ const StoreCard = ({ seller, featured = false }: { seller: SellerSummary; featur
   const location = [seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ");
   const verified = seller.verificationLevel === "seller_verified" || seller.verificationLevel === "trusted_seller";
   const hasRating = Number(seller.reviewCount || 0) > 0 && Number(seller.averageRating || 0) > 0;
+  const [logoFailed, setLogoFailed] = useState(false);
+  const logoUrl = seller.store?.logoUrl || seller.avatar;
   return (
     <Link className={`all-stores-card${featured ? " is-featured" : ""}`} to={`/store/${encodeURIComponent(seller.store?.slug || seller.uid)}`}>
       <span className="all-stores-avatar">
-        {seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : <StorefrontOutlinedIcon />}
+        {logoUrl && !logoFailed ? <img src={logoUrl} alt="" onError={() => setLogoFailed(true)} /> : <StorefrontOutlinedIcon />}
       </span>
       <span className="all-stores-card-copy">
         <strong>{name}{verified ? <VerifiedOutlinedIcon className="all-stores-verified" aria-label="Verified seller" /> : null}</strong>
