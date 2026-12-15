@@ -193,7 +193,7 @@ const FeaturedStoresSection = ({ compact = false }: { compact?: boolean }) => {
     return () => { active = false; };
   }, []);
   return <section className={compact ? "mobile-feed-section beta-home-section smaj-refined-home-section" : "desktop-feed-section beta-home-section smaj-refined-home-section"}>
-    <div className="desktop-feed-section-head mobile-section-heading"><div><h2>Featured Stores</h2><p>Explore published seller stores.</p></div><Link to="/store">See all</Link></div>
+    <div className="desktop-feed-section-head mobile-section-heading"><div><h2>Featured Stores</h2><p>Explore published seller stores.</p></div><Link to="/stores">See all</Link></div>
     {loading ? <PrivateSkeleton variant="grid" count={2} /> : stores.length ? <div className="beta-seller-grid">{stores.slice(0, 6).map((seller) => <Link className="beta-seller-card mobile-seller-card" to={`/store/${encodeURIComponent(seller.store!.slug)}`} key={seller.uid}>
       <div className="mobile-seller-identity"><span className="mobile-seller-avatar">{seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : (seller.store?.storeName || seller.displayName).slice(0, 1).toUpperCase()}</span><div><strong>{seller.store?.storeName || seller.displayName}</strong><span>{[seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ") || "SMAJ seller"}</span></div></div>
       <div className="mobile-seller-meta"><small>{seller.totalProducts || 0} products</small><ChevronRightOutlinedIcon /></div>
