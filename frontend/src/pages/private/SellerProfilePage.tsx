@@ -52,6 +52,7 @@ const SellerProfilePage = () => {
   const [reportMenuOpen, setReportMenuOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareFeedback, setShareFeedback] = useState("");
+  const [storeDescriptionExpanded, setStoreDescriptionExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"products" | "reviews">("products");
   const [showBackToTop, setShowBackToTop] = useState(false);
   const { addProductToCart, cartToast } = useAddToCartToast();
@@ -193,7 +194,7 @@ const SellerProfilePage = () => {
           <div className="seller-profile-identity-head">
             <div className="seller-profile-identity-copy">
               <h1 className="profile-name-line">
-                <span className="profile-name-text">{data.seller.displayName}</span>
+                <span className="profile-name-text" title={data.seller.displayName}>{data.seller.displayName}</span>
                 <TrustBadge userId={data.seller.uid} />
               </h1>
               <p className="seller-profile-username">@{data.seller.piUsername || data.seller.username}</p>
@@ -215,7 +216,10 @@ const SellerProfilePage = () => {
       {data.seller.store ? <section className="seller-profile-store-details">
         <div className="seller-profile-store-brand" aria-hidden="true"><StorefrontOutlinedIcon /></div>
         <div className="seller-profile-store-content">
-          {data.seller.store.description ? <p className="seller-profile-store-description">{data.seller.store.description}</p> : null}
+          {data.seller.store.description ? <div className="seller-profile-description-wrap">
+            <p className={`seller-profile-store-description${storeDescriptionExpanded ? " is-expanded" : ""}`}>{data.seller.store.description}</p>
+            {data.seller.store.description.length > 150 ? <button type="button" className="seller-profile-description-toggle" aria-expanded={storeDescriptionExpanded} onClick={() => setStoreDescriptionExpanded(value => !value)}>{storeDescriptionExpanded ? "Show less" : "Read more"} <span aria-hidden="true">{storeDescriptionExpanded ? "↑" : "↓"}</span></button> : null}
+          </div> : null}
           {[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ") ? <div className="seller-profile-store-location"><LocationOnOutlinedIcon /><span>{[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ")}</span></div> : null}
         </div>
         {data.seller.store.contactEmail ? <a className="seller-profile-store-email" href={"mailto:" + data.seller.store.contactEmail}><EmailOutlinedIcon /><span>Email store</span></a> : null}
