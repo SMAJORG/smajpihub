@@ -640,6 +640,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
     const limit = Math.min(30, Math.max(1, Number.parseInt(String(req.query.limit || "24"), 10) || 24));
     const search = String(req.query.search || "").trim().slice(0, 80).toLowerCase();
+    const country = String(req.query.country || "").trim().slice(0, 80).toLowerCase();
     const sort = String(req.query.sort || "newest");
     const sellers = await req.app.locals.userCollection.find({
       $or: [{ sellerActive: true }, { role: "seller" }],
@@ -681,6 +682,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
       totalProducts: countBySeller.get(seller.uid) || 0,
       ...(ratingBySeller.get(seller.uid) || { averageRating: 0, reviewCount: 0 }),
     }));
+    if (country) stores = stores.filter((seller: any) => String(seller.store?.country || seller.country || "").trim().toLowerCase() === country);
     if (search) stores = stores.filter((seller: any) => [
       seller.displayName, seller.store?.city, seller.store?.country, seller.piUsername,
     ].some(value => String(value || "").toLowerCase().includes(search)));

@@ -5,6 +5,8 @@ import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
+import { Country } from "country-state-city";
 import TrustBadge from "../../components/TrustBadge";
 import { getCountryFlag } from "../../lib/countryFlag";
 import { axiosClient } from "../../lib/axiosClient";
@@ -49,6 +51,11 @@ export default function AllStoresPage() {
   const [stores, setStores] = useState<SellerSummary[]>([]);
   const [featuredStores, setFeaturedStores] = useState<SellerSummary[]>([]);
   const [sort, setSort] = useState<StoreSort>("newest");
+  const [draftSort, setDraftSort] = useState<StoreSort>("newest");
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [draftCountry, setDraftCountry] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const countries = useMemo(() => Country.getAllCountries().map(country => country.name).sort((a, b) => a.localeCompare(b)), []);
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -65,10 +72,10 @@ export default function AllStoresPage() {
     setError("");
     Promise.all([
       axiosClient.get<StoresResponse>("/marketplace/stores", {
-        params: { page: 1, limit: PAGE_SIZE, sort, search: activeSearch },
+        params: { page: 1, limit: PAGE_SIZE, sort, search: activeSearch, country: selectedCountry },
       }),
       sort === "newest" && !activeSearch
-        ? axiosClient.get<StoresResponse>("/marketplace/stores", { params: { page: 1, limit: 3, sort: "top-rated" } }).catch(() => null)
+        ? axiosClient.get<StoresResponse>("/marketplace/stores", { params: { page: 1, limit: 3, sort: "top-rated", country: selectedCountry } }).catch(() => null)
         : Promise.resolve(null),
     ]).then(([mainResponse, featuredResponse]) => {
       if (!active) return;
@@ -87,7 +94,7 @@ export default function AllStoresPage() {
       setError("Stores could not be loaded. Please try again.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [sort, activeSearch, reloadKey]);
+  }, [sort, activeSearch, selectedCountry, reloadKey]);
 
   const featuredIds = useMemo(() => new Set(featuredStores.map(store => store.uid)), [featuredStores]);
   const remainingStores = sort === "newest" && !activeSearch
@@ -105,7 +112,7 @@ export default function AllStoresPage() {
     setLoadingMore(true);
     try {
       const { data } = await axiosClient.get<StoresResponse>("/marketplace/stores", {
-        params: { page: nextPage, limit: PAGE_SIZE, sort, search: activeSearch },
+        params: { page: nextPage, limit: PAGE_SIZE, sort, search: activeSearch, country: selectedCountry },
       });
       setStores(current => [...current, ...(data.stores || [])]);
       setPage(nextPage);
@@ -131,15 +138,32 @@ export default function AllStoresPage() {
         <button type="submit" className="all-stores-search-submit"><SearchOutlinedIcon /> <span>Search</span></button>
       </form>
 
-      <nav className="all-stores-filters" aria-label="Store filters">
-        {([
-          ["newest", "All stores"],
-          ["top-rated", "Top rated"],
-          ["most-products", "Most listings"],
-        ] as [StoreSort, string][]).map(([value, label]) => (
-          <button type="button" key={value} className={sort === value ? "active" : ""} aria-pressed={sort === value} onClick={() => setSort(value)}>{label}</button>
-        ))}
-      </nav>
+      <div className="all-stores-filter-wrap">
+        <button type="button" className={`all-stores-filter-trigger${selectedCountry ? " has-active-filter" : ""}`} aria-expanded={filtersOpen} aria-controls="all-stores-filter-panel" onClick={() => { setDraftSort(sort); setDraftCountry(selectedCountry); setFiltersOpen(open => !open); }}>
+          <FilterListOutlinedIcon /> <span>Filters</span>{selectedCountry ? <i>1</i> : null}
+        </button>
+        {filtersOpen ? (
+          <section className="all-stores-filter-panel" id="all-stores-filter-panel" aria-label="Filter stores">
+            <label>Sort stores
+              <select value={draftSort} onChange={event => setDraftSort(event.target.value as StoreSort)}>
+                <option value="newest">All stores (newest)</option>
+                <option value="top-rated">Top rated</option>
+                <option value="most-products">Most listings</option>
+              </select>
+            </label>
+            <label>Country
+              <select value={draftCountry} onChange={event => setDraftCountry(event.target.value)}>
+                <option value="">All countries</option>
+                {countries.map(country => <option key={country} value={country}>{getCountryFlag(country)} {country}</option>)}
+              </select>
+            </label>
+            <div className="all-stores-filter-actions">
+              <button type="button" className="all-stores-filter-reset" onClick={() => { setDraftSort("newest"); setDraftCountry(""); setSort("newest"); setSelectedCountry(""); setFiltersOpen(false); }}>Reset</button>
+              <button type="button" className="all-stores-filter-apply" onClick={() => { setSort(draftSort); setSelectedCountry(draftCountry); setFiltersOpen(false); }}>Apply filters</button>
+            </div>
+          </section>
+        ) : null}
+      </div>
 
       {loading ? (
         <div className="all-stores-loading" aria-label="Loading stores"><i /><i /><i /><i /></div>

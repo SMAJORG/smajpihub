@@ -253,3 +253,18 @@
   width: 100%;
   height: 100%;
 }
+
+
+/* Compact, single-entry filter control for the full store directory. */
+.all-stores-filter-wrap{position:relative;z-index:5;max-width:1180px;margin:0 auto 18px}
+.all-stores-filter-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border:1px solid var(--border,#e5e7ee);border-radius:11px;background:var(--surface,#fff);color:var(--text,#182033);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.all-stores-filter-trigger svg{font-size:18px;color:var(--primary,#7045d5)}
+.all-stores-filter-trigger.has-active-filter{border-color:var(--primary,#7045d5);color:var(--primary,#7045d5)}
+.all-stores-filter-trigger i{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--primary,#7045d5);color:#fff;font-size:10px;font-style:normal}
+.all-stores-filter-panel{position:absolute;top:calc(100% + 8px);left:0;width:min(100%,360px);display:grid;gap:13px;padding:15px;border:1px solid var(--border,#e5e7ee);border-radius:14px;background:var(--surface,#fff);box-shadow:0 12px 32px rgba(20,24,40,.16)}
+.all-stores-filter-panel label{display:grid;gap:6px;color:var(--text,#182033);font-size:12px;font-weight:750}
+.all-stores-filter-panel select{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--border,#e5e7ee);border-radius:9px;background:var(--surface,#fff);color:var(--text,#182033);font:inherit;font-size:13px}
+.all-stores-filter-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:3px}
+.all-stores-filter-actions button{min-height:36px;padding:8px 13px;border-radius:9px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.all-stores-filter-reset{border:1px solid var(--border,#e5e7ee);background:transparent;color:var(--muted,#667085)}
+.all-stores-filter-apply{border:1px solid var(--primary,#7045d5);background:var(--primary,#7045d5);color:#fff}
