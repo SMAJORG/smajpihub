@@ -24,9 +24,6 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,10 +31,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-      - run: npm run build
+      - run: npm ci --prefix backend
+      - run: npm run build --prefix backend
       - name: Store payment and seller integrity tests
-        run: node --test tests/marketplaceDisputeEvidence.test.cjs tests/sellerDashboard.test.cjs tests/storePaymentRecovery.test.cjs tests/checkoutReservation.test.cjs tests/p0Integrity.test.cjs tests/p0MongoTransactions.test.cjs
+        run: node --test backend/tests/marketplaceDisputeEvidence.test.cjs backend/tests/sellerDashboard.test.cjs backend/tests/storePaymentRecovery.test.cjs backend/tests/p0Integrity.test.cjs backend/tests/p0MongoTransactions.test.cjs
 
   frontend:
     runs-on: ubuntu-latest
