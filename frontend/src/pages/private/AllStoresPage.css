@@ -197,3 +197,22 @@
 /* The store directory uses the entire screen without the global app chrome. */
 .full-screen-page .all-stores-page { box-sizing:border-box; width:100%; max-width:none; min-height:100dvh; margin:0; padding:max(12px,env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))!important; gap:14px; }
 .full-screen-page .all-stores-topbar, .full-screen-page .all-stores-search, .full-screen-page .all-stores-filters, .full-screen-page .all-stores-section { max-width:none; }
+
+
+/* Store directory: keep each verified mark inline with its store name. */
+.all-stores-card-copy > strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.all-stores-card-copy > strong .all-stores-verified {
+  display: inline-block;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  color: #1599dc;
+}
