@@ -23750,3 +23750,95 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
 .mobile-home-shell .beta-product-card { overflow:visible; }
 .mobile-home-shell .storefront-product-card .storefront-product-body { background:transparent!important; }
 @media(max-width:767px){.featured-sellers-section .beta-seller-grid .beta-seller-card{width:min(82vw,500px);min-width:min(82vw,500px);height:76px;min-height:76px;padding:8px 10px;}}
+
+
+/* Seller profile product cards: match the compact marketplace cards on the main Store page. */
+@media (max-width: 600px) {
+  .seller-profile-page .seller-product-grid {
+    align-items: start !important;
+    grid-auto-rows: max-content !important;
+    gap: 10px !important;
+  }
+
+  .seller-profile-page .seller-product-grid > .storefront-product-card {
+    align-self: start !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .seller-profile-page .seller-product-grid > .storefront-product-card > a {
+    display: block !important;
+    height: auto !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-product-image-wrap {
+    height: 120px !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-product-body {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 8px 8px 10px !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-product-body h2 {
+    display: block !important;
+    height: 17px !important;
+    min-height: 17px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    line-height: 17px !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-product-rating {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-height: 14px !important;
+    height: 14px !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-product-rating small {
+    font-size: 10px !important;
+    line-height: 14px !important;
+    white-space: nowrap !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-price-stack {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-height: 18px !important;
+    height: auto !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-price-stack > strong {
+    min-width: 0 !important;
+    font-size: 13px !important;
+    line-height: 18px !important;
+  }
+
+  .seller-profile-page .seller-product-grid .storefront-inline-stock {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    font-size: 10px !important;
+    line-height: 14px !important;
+    white-space: nowrap !important;
+  }
+}
