@@ -10,6 +10,7 @@ import {
 import { axiosClient } from "../../lib/axiosClient";
 import { uploadImage } from "../../lib/uploadImage";
 import { showFeedback } from "../../lib/feedback";
+import { City, Country } from "country-state-city";
 import "./SellerStoreSettingsPage.css";
 
 type SellerStore = {
@@ -26,6 +27,8 @@ const emptyStore: SellerStore = {
   shippingPolicy: "", returnPolicy: "", published: false,
   displayColumns: 2, displayMode: "grid", displayScroll: true,
 };
+const STORE_COUNTRIES = Country.getAllCountries().sort((a, b) => a.name.localeCompare(b.name));
+const getStoreCountryCode = (name: string) => STORE_COUNTRIES.find(country => country.name === name || country.isoCode === name)?.isoCode ?? "";
 const makeSlug = (value: string) => value.toLowerCase().normalize("NFKD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-")
   .replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
@@ -49,6 +52,10 @@ export default function SellerStoreSettingsPage() {
   const [slugEdited, setSlugEdited] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
+  const selectedCountryCode = getStoreCountryCode(store.country);
+  const availableCities = selectedCountryCode
+    ? (City.getCitiesOfCountry(selectedCountryCode) || []).map(city => city.name).sort((a, b) => a.localeCompare(b))
+    : [];
 
   useEffect(() => {
     let active = true;
@@ -257,8 +264,8 @@ export default function SellerStoreSettingsPage() {
           <section className="seller-store-card">
             <div className="seller-store-card-heading"><div><h2>Business information</h2><p>Help customers contact and locate your business.</p></div></div>
             <div className="seller-store-fields-two">
-              <label className="seller-store-field">Country<input maxLength={80} value={store.country} onChange={event => update("country", event.target.value)} placeholder="Country"/></label>
-              <label className="seller-store-field">City<input maxLength={80} value={store.city} onChange={event => update("city", event.target.value)} placeholder="City"/></label>
+              <label className="seller-store-field">Country<select value={store.country} onChange={event => setStore(current => ({ ...current, country: event.target.value, city: "" }))}><option value="">Select country</option>{STORE_COUNTRIES.map(country => <option key={country.isoCode} value={country.name}>{country.name}</option>)}{store.country && !STORE_COUNTRIES.some(country => country.name === store.country) ? <option value={store.country}>{store.country}</option> : null}</select></label>
+              <label className="seller-store-field">City<select value={store.city} onChange={event => update("city", event.target.value)} disabled={!selectedCountryCode}><option value="">{selectedCountryCode ? "Select city" : "Select a country first"}</option>{store.city && !availableCities.includes(store.city) ? <option value={store.city}>{store.city}</option> : null}{availableCities.map(city => <option key={city} value={city}>{city}</option>)}</select></label>
               <label className="seller-store-field">Business email<input type="email" maxLength={160} value={store.contactEmail} onChange={event => update("contactEmail", event.target.value)} placeholder="store@example.com"/></label>
               <label className="seller-store-field">Contact phone<input type="tel" maxLength={40} value={store.contactPhone} onChange={event => update("contactPhone", event.target.value)} placeholder="+…"/></label>
               <label className="seller-store-field">WhatsApp number<input type="tel" maxLength={40} value={store.whatsapp} onChange={event => update("whatsapp", event.target.value)} placeholder="+…"/></label>
