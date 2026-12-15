@@ -801,7 +801,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const displayColumns = [2, 3, 4, 5].includes(Number(req.body?.displayColumns)) ? Number(req.body.displayColumns) : Number(current.sellerStore?.displayColumns || 2);
     const displayMode = req.body?.displayMode === "swipe" ? "swipe" : req.body?.displayMode === "grid" ? "grid" : current.sellerStore?.displayMode === "swipe" ? "swipe" : "grid";
     const displayScroll = typeof req.body?.displayScroll === "boolean" ? req.body.displayScroll : current.sellerStore?.displayScroll !== false;
-    if (storeName.length < 3 || storeName.length > 24) return res.status(400).json({ error: "invalid_store_name", message: "Store name must contain 3–24 characters, including spaces." });
+    if (storeName.length < 3 || storeName.length > 16) return res.status(400).json({ error: "invalid_store_name", message: "Store name must contain 3–16 characters, including spaces." });
     if (description.length > 300) return res.status(400).json({ error: "invalid_store_description", message: "Store description must be 300 characters or fewer." });
     if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug)) return res.status(400).json({ error: "invalid_store_slug", message: "Store URL must be 3–40 characters and use lowercase letters, numbers, and hyphens." });
     if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return res.status(400).json({ error: "invalid_contact_email", message: "Enter a valid store contact email." });
