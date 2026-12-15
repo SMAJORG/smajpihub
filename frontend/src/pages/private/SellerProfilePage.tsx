@@ -215,7 +215,7 @@ const SellerProfilePage = () => {
         <div className="seller-profile-store-brand" aria-hidden="true"><StorefrontOutlinedIcon /></div>
         <div className="seller-profile-store-content">
           {data.seller.store.description ? <div className="seller-profile-description-wrap">
-            <p className={`seller-profile-store-description${storeDescriptionExpanded ? " is-expanded" : ""}`}>{storeDescriptionExpanded ? data.seller.store.description.slice(0, 160) : data.seller.store.description.length > 90 ? `${data.seller.store.description.slice(0, 90).trimEnd()}…` : data.seller.store.description.slice(0, 160)}</p>
+            <p className={`seller-profile-store-description${storeDescriptionExpanded ? " is-expanded" : ""}`}>{data.seller.store.description.slice(0, 120)}</p>
             {data.seller.store.description.length > 90 ? <button type="button" className="seller-profile-description-toggle" aria-expanded={storeDescriptionExpanded} onClick={() => setStoreDescriptionExpanded(value => !value)}>{storeDescriptionExpanded ? "Show less" : "Read more"} <span aria-hidden="true">{storeDescriptionExpanded ? "↑" : "↓"}</span></button> : null}
           </div> : null}
           {[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ") ? <div className="seller-profile-store-location"><LocationOnOutlinedIcon /><span>{[data.seller.store.city, data.seller.store.country].filter(Boolean).join(", ")}</span></div> : null}

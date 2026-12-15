@@ -631,3 +631,22 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+
+/* Store description: concise, regular-weight text, limited to three lines. */
+.seller-profile-page .seller-profile-store-description {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  color: var(--smaj-text-secondary, #64748b) !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seller-profile-page .seller-profile-store-description.is-expanded {
+  display: block !important;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
