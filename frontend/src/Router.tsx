@@ -51,6 +51,7 @@ import CommunityPostCreatePage from "./pages/private/CommunityPostCreatePage";
 import PublicProfilePage from "./pages/private/PublicProfilePage";
 import PublicProfileConnectionsPage from "./pages/private/PublicProfileConnectionsPage";
 import StorePage from "./pages/private/StorePage";
+import AllStoresPage from "./pages/private/AllStoresPage";
 import ProductDetailPage from "./pages/private/ProductDetailPage";
 import AddProductPage from "./pages/private/AddProductPage";
 import OrdersPage from "./pages/private/OrdersPage";
@@ -1315,6 +1316,16 @@ export const router = createBrowserRouter([
       <ProtectedRoute>
         <PrivateLayout fullScreen>
           <DeviceSessionsPage />
+        </PrivateLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/stores",
+    element: (
+      <ProtectedRoute>
+        <PrivateLayout>
+          <AllStoresPage />
         </PrivateLayout>
       </ProtectedRoute>
     ),
