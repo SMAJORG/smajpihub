@@ -1324,7 +1324,7 @@ export const router = createBrowserRouter([
     path: "/stores",
     element: (
       <ProtectedRoute>
-        <PrivateLayout>
+        <PrivateLayout fullScreen>
           <AllStoresPage />
         </PrivateLayout>
       </ProtectedRoute>

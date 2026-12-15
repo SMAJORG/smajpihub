@@ -23735,3 +23735,18 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
 .beta-product-card .beta-product-location {
   margin-top: 0 !important;
 }
+
+
+/* Dashboard refinements: compact Featured Sellers and borderless product listings. */
+.featured-sellers-section .beta-seller-grid .beta-seller-card { box-sizing:border-box; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:10px; width:min(82vw,500px); min-width:min(82vw,500px); max-width:500px; height:78px; min-height:78px; padding:9px 12px; border-radius:14px; box-shadow:none; }
+.featured-sellers-section .mobile-seller-identity { flex:1 1 auto; min-width:0; gap:9px; }
+.featured-sellers-section .mobile-seller-avatar { width:40px; height:40px; flex-basis:40px; border-radius:50%; }
+.featured-sellers-section .mobile-seller-identity strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; line-height:16px; }
+.featured-sellers-section .mobile-seller-identity > div > span { font-size:10px; line-height:13px; }
+.featured-sellers-section .mobile-seller-meta { flex:0 0 auto; align-self:center; gap:7px; margin:0; }
+.featured-sellers-section .mobile-seller-meta small { margin:0; white-space:nowrap; }
+.featured-sellers-section .mobile-seller-meta > svg { font-size:16px; }
+.mobile-home-shell .beta-product-card, .mobile-home-shell .storefront-product-card { background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
+.mobile-home-shell .beta-product-card { overflow:visible; }
+.mobile-home-shell .storefront-product-card .storefront-product-body { background:transparent!important; }
+@media(max-width:767px){.featured-sellers-section .beta-seller-grid .beta-seller-card{width:min(82vw,500px);min-width:min(82vw,500px);height:76px;min-height:76px;padding:8px 10px;}}

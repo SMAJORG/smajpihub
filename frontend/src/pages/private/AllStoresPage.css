@@ -192,3 +192,8 @@
 .all-stores-empty.compact { margin: 0 !important; padding: 12px !important; }
 .all-stores-load-more { min-height: 34px !important; margin: 8px auto 0 !important; padding: 7px 12px !important; }
 @media (max-width: 360px) { .all-stores-page { padding-inline: 10px !important; } .all-stores-grid { grid-template-columns: 1fr !important; } }
+
+
+/* The store directory uses the entire screen without the global app chrome. */
+.full-screen-page .all-stores-page { box-sizing:border-box; width:100%; max-width:none; min-height:100dvh; margin:0; padding:max(12px,env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))!important; gap:14px; }
+.full-screen-page .all-stores-topbar, .full-screen-page .all-stores-search, .full-screen-page .all-stores-filters, .full-screen-page .all-stores-section { max-width:none; }
