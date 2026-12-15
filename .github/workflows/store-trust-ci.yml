@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Store payment and seller integrity tests
-        run: node --test tests/sellerDashboard.test.cjs tests/storePaymentRecovery.test.cjs tests/checkoutReservation.test.cjs tests/p0Integrity.test.cjs tests/p0MongoTransactions.test.cjs
+        run: node --test tests/marketplaceDisputeEvidence.test.cjs tests/sellerDashboard.test.cjs tests/storePaymentRecovery.test.cjs tests/checkoutReservation.test.cjs tests/p0Integrity.test.cjs tests/p0MongoTransactions.test.cjs
 
   frontend:
     runs-on: ubuntu-latest
