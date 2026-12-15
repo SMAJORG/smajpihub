@@ -237,3 +237,19 @@
   font-size: 14px;
   line-height: 1;
 }
+
+
+/* Keep the shared profile verification badge aligned with store names. */
+.all-stores-card-copy > strong > .trust-badge {
+  display: inline-flex;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  align-items: center;
+  justify-content: center;
+}
+.all-stores-card-copy > strong > .trust-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
