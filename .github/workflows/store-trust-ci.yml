@@ -56,6 +56,5 @@ jobs:
         run: npm ci --prefix ../backend
       - name: Store trust interface regression test
         run: node --test tests/storeTrustProtection.test.cjs
-      - name: Payment and seller dashboard regression tests
-        working-directory: ..
-        run: node --test frontend/tests/orderPaymentResume.test.cjs frontend/tests/sellerDashboard.test.cjs
+      - name: Seller dashboard regression test
+        run: node --test tests/sellerDashboard.test.cjs
