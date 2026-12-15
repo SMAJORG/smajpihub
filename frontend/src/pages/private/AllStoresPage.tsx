@@ -53,6 +53,7 @@ export default function AllStoresPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -82,7 +83,7 @@ export default function AllStoresPage() {
       setError("Stores could not be loaded. Please try again.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [sort, activeSearch]);
+  }, [sort, activeSearch, reloadKey]);
 
   const featuredIds = useMemo(() => new Set(featuredStores.map(store => store.uid)), [featuredStores]);
   const remainingStores = sort === "newest" && !activeSearch
@@ -139,7 +140,7 @@ export default function AllStoresPage() {
       {loading ? (
         <div className="all-stores-loading" aria-label="Loading stores"><i /><i /><i /><i /></div>
       ) : error && !stores.length ? (
-        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => { setSort(current => current); setActiveSearch(value => value + " "); setActiveSearch(value => value.trim()); }}>Try again</button></div>
+        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => setReloadKey(value => value + 1)}>Try again</button></div>
       ) : !stores.length ? (
         <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>{activeSearch ? "No stores found" : "No stores yet"}</strong><p>{activeSearch ? "Try another store name, city or country." : "Published stores will appear here as sellers open their storefronts."}</p></div>
       ) : (
