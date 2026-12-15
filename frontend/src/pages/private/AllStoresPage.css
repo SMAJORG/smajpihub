@@ -216,3 +216,24 @@
   margin: 0;
   color: #1599dc;
 }
+
+
+/* Country flags stay visible while long country names truncate cleanly. */
+.all-stores-card-copy .all-stores-country-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.all-stores-country-line > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.all-stores-country-flag {
+  flex: 0 0 auto;
+  font-size: 14px;
+  line-height: 1;
+}
