@@ -23,6 +23,11 @@ const OrderTrackingPage = () => {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState(false);
+  const [dispute, setDispute] = useState<any | null>(null);
+  const [disputeLoading, setDisputeLoading] = useState(false);
+  const [evidenceMessage, setEvidenceMessage] = useState("");
+  const [evidenceLinks, setEvidenceLinks] = useState("");
+  const [evidenceSaving, setEvidenceSaving] = useState(false);
   const { isPaying, payOrder } = usePiPayment();
   const continuePayment = async () => {
     if (!order || order.buyerId !== user?.uid || order.status !== "pending") return;
@@ -36,11 +41,21 @@ const OrderTrackingPage = () => {
     });
   };
 
+  const loadDispute = useCallback(async () => {
+    if (!id) return;
+    setDisputeLoading(true);
+    try {
+      const { data } = await axiosClient.get<{ disputes: any[] }>(`/marketplace/orders/${id}/disputes`);
+      setDispute(data.disputes.find((item) => ["open", "under_review"].includes(item.status)) || data.disputes[0] || null);
+    } catch { setDispute(null); } finally { setDisputeLoading(false); }
+  }, [id]);
+
   const loadOrder = useCallback(async () => {
     try {
       const { data } = await axiosClient.get<{ order: Order }>(`/marketplace/orders/${id}`);
       setOrder(data.order);
       setError("");
+      void loadDispute();
     } catch (err: unknown) {
       setError(
         isAxiosError<{ message?: string }>(err)
@@ -50,7 +65,7 @@ const OrderTrackingPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, loadDispute]);
 
   useEffect(() => {
     void loadOrder();
@@ -81,6 +96,19 @@ const OrderTrackingPage = () => {
     } finally {
       setUpdating(false);
     }
+  };
+
+  const submitEvidence = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!order || !dispute?._id) return;
+    const links = evidenceLinks.split(/\\s*,\\s*|\\n/).map((item) => item.trim()).filter(Boolean);
+    setEvidenceSaving(true); setError(""); setMessage("");
+    try {
+      await axiosClient.post(`/marketplace/orders/${order._id}/disputes/${dispute._id}/evidence`, { message: evidenceMessage.trim(), links });
+      setEvidenceMessage(""); setEvidenceLinks(""); setMessage("Your evidence has been added to the dispute."); await loadDispute();
+    } catch (err: unknown) {
+      setError(isAxiosError<{ message?: string }>(err) ? err.response?.data?.message || "Could not submit dispute evidence." : "Could not submit dispute evidence.");
+    } finally { setEvidenceSaving(false); }
   };
 
   const statusSteps = [
@@ -160,6 +188,15 @@ const OrderTrackingPage = () => {
             </button>
           </div>
         </article>
+
+        {dispute ? (
+          <article className="tracking-card tracking-dispute-card">
+            <div className="commerce-section-head"><div><p className="private-kicker">BUYER & SELLER PROTECTION</p><h2>Dispute case</h2></div><span className={`order-status ${dispute.status}`}>{String(dispute.status).replace("_", " ")}</span></div>
+            <p>{dispute.reason}</p>
+            {Array.isArray(dispute.evidence) && dispute.evidence.length ? <div className="tracking-history"><h3>Submitted evidence</h3>{dispute.evidence.map((item: any, index: number) => <article key={`${item.createdAt}-${index}`}><strong>{item.submittedByRole === "buyer" ? "Buyer" : "Seller"} update</strong>{item.message ? <p>{item.message}</p> : null}{(item.links || []).map((url: string) => <p key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></p>)}<small>{new Date(item.createdAt).toLocaleString()}</small></article>)}</div> : <p>No additional evidence has been submitted yet.</p>}
+            {["open", "under_review"].includes(dispute.status) ? <form className="tracking-evidence-form" onSubmit={(event) => void submitEvidence(event)}><label>Message or explanation<textarea rows={4} maxLength={1000} value={evidenceMessage} onChange={(event) => setEvidenceMessage(event.target.value)} placeholder="Explain your evidence or respond to the other party..." /></label><label>Evidence links (up to 3 HTTPS links, separated by commas)<input type="text" value={evidenceLinks} onChange={(event) => setEvidenceLinks(event.target.value)} placeholder="https://..." /></label><small>Do not share passwords, identity documents or private payment information here.</small><button type="submit" className="private-primary-button" disabled={evidenceSaving || (!evidenceMessage.trim() && !evidenceLinks.trim())}>{evidenceSaving ? "Submitting..." : "Submit Evidence"}</button></form> : <div className="private-alert">This dispute is closed and no longer accepts evidence.</div>}
+          </article>
+        ) : disputeLoading ? <div className="private-alert">Loading dispute details...</div> : null}
 
         <article className="tracking-card">
           <div className="commerce-section-head">
