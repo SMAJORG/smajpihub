@@ -23703,3 +23703,35 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
   .beta-product-strip .mobile-recent-product-card .beta-product-price-row em { font-size: 7px; }
   .beta-product-strip .mobile-recent-product-card .beta-product-location, .beta-product-strip .mobile-recent-product-card .beta-product-stock { margin-inline: 9px; font-size: 8px; }
 }
+
+
+/* Remove the oversized blank area below product prices on compact marketplace cards. */
+.storefront-page .storefront-product-card .storefront-product-body,
+.storefront-page .storefront-product-card-compact .storefront-product-body {
+  display: flex !important;
+  flex-direction: column !important;
+  align-content: flex-start !important;
+  justify-content: flex-start !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 9px !important;
+  gap: 4px !important;
+}
+.storefront-page .storefront-product-card .storefront-stock-row,
+.storefront-page .storefront-product-card-compact .storefront-stock-row {
+  position: static !important;
+  inset: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+/* Dashboard listing cards: keep price, discount and availability grouped together. */
+.beta-product-card {
+  min-height: 0 !important;
+  align-content: start !important;
+  grid-auto-rows: min-content !important;
+  gap: 4px !important;
+}
+.beta-product-card .beta-product-stock,
+.beta-product-card .beta-product-location {
+  margin-top: 0 !important;
+}
