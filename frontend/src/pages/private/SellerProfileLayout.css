@@ -602,7 +602,7 @@
 }
 .seller-profile-page .seller-profile-identity-copy { overflow: hidden !important; }
 
-/* Store description: three-line preview with an accessible expand/collapse control. */
+/* Store description: 90-character compact preview, expandable to the 160-character limit. */
 .seller-profile-page .seller-profile-description-wrap {
   display: grid;
   justify-items: start;
@@ -610,17 +610,13 @@
   min-width: 0;
 }
 .seller-profile-page .seller-profile-store-description {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  display: block;
+  max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal !important;
 }
 .seller-profile-page .seller-profile-store-description.is-expanded {
   display: block;
-  overflow: visible;
-  -webkit-line-clamp: unset;
 }
 .seller-profile-page .seller-profile-description-toggle {
   display: inline-flex;
