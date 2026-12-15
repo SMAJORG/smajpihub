@@ -74,6 +74,7 @@ type MarketplaceProductCardProps = {
   variant?: "default" | "compact";
   saved?: boolean;
   onFavorite?: (product: Product) => void;
+  onAddToCart?: (product: Product) => void;
   onBuy?: (product: Product) => void;
 };
 
