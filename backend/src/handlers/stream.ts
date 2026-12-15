@@ -461,6 +461,10 @@ const mountStreamEndpoints = (router: Router) => {
     const selected = streamPlans[plan];
     const pricing = streamPlanPrice(selected.priceUsd);
     if (selected.priceUsd > 0) {
+      // Never create a paid checkout with a zero/unknown PI amount.
+      if (!Number.isFinite(pricing.pricePi) || pricing.pricePi <= 0) {
+        return res.status(503).json({ error: "stream_pricing_unavailable", message: "Paid Stream plans are temporarily unavailable until PI pricing is configured." });
+      }
       const checkout = { id: randomUUID(), plan, amountPi: pricing.pricePi, memo: `SMAJ Stream ${selected.name} monthly plan`, createdAt: new Date() };
       await req.app.locals.userCollection.updateOne({ _id: user._id }, { $set: { [pendingStreamSubscriptionField]: checkout } });
       return res.status(201).json({ checkout: { id: checkout.id, plan, amountPi: pricing.pricePi, memo: checkout.memo } });
