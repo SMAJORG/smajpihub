@@ -43,6 +43,7 @@ const StoreCard = ({ seller, featured = false }: { seller: SellerSummary; featur
 
 export default function AllStoresPage() {
   const [stores, setStores] = useState<SellerSummary[]>([]);
+  const [featuredStores, setFeaturedStores] = useState<SellerSummary[]>([]);
   const [sort, setSort] = useState<StoreSort>("newest");
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -57,17 +58,25 @@ export default function AllStoresPage() {
     let active = true;
     setLoading(true);
     setError("");
-    axiosClient.get<StoresResponse>("/marketplace/stores", {
-      params: { page: 1, limit: PAGE_SIZE, sort, search: activeSearch },
-    }).then(({ data }) => {
+    Promise.all([
+      axiosClient.get<StoresResponse>("/marketplace/stores", {
+        params: { page: 1, limit: PAGE_SIZE, sort, search: activeSearch },
+      }),
+      sort === "newest" && !activeSearch
+        ? axiosClient.get<StoresResponse>("/marketplace/stores", { params: { page: 1, limit: 3, sort: "top-rated" } }).catch(() => null)
+        : Promise.resolve(null),
+    ]).then(([mainResponse, featuredResponse]) => {
       if (!active) return;
+      const data = mainResponse.data;
       setStores(data.stores || []);
+      setFeaturedStores(featuredResponse?.data.stores || []);
       setPage(1);
       setTotal(data.pagination?.total ?? data.stores?.length ?? 0);
       setHasMore(Boolean(data.pagination?.hasMore));
     }).catch(() => {
       if (!active) return;
       setStores([]);
+      setFeaturedStores([]);
       setTotal(0);
       setHasMore(false);
       setError("Stores could not be loaded. Please try again.");
@@ -75,11 +84,6 @@ export default function AllStoresPage() {
     return () => { active = false; };
   }, [sort, activeSearch]);
 
-  const featuredStores = useMemo(() => sort === "newest" && !activeSearch
-    ? [...stores].filter(store => Number(store.reviewCount || 0) > 0)
-      .sort((a, b) => Number(b.averageRating || 0) - Number(a.averageRating || 0) || Number(b.reviewCount || 0) - Number(a.reviewCount || 0))
-      .slice(0, 3)
-    : [], [stores, sort, activeSearch]);
   const featuredIds = useMemo(() => new Set(featuredStores.map(store => store.uid)), [featuredStores]);
   const remainingStores = sort === "newest" && !activeSearch
     ? stores.filter(store => !featuredIds.has(store.uid))
@@ -144,7 +148,7 @@ export default function AllStoresPage() {
       {loading ? (
         <div className="all-stores-loading" aria-label="Loading stores"><i /><i /><i /><i /></div>
       ) : error && !stores.length ? (
-        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => setActiveSearch(value => value + " ")}>Try again</button></div>
+        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></div>
       ) : !stores.length ? (
         <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>{activeSearch ? "No stores found" : "No stores yet"}</strong><p>{activeSearch ? "Try another store name, city or country." : "Published stores will appear here as sellers open their storefronts."}</p></div>
       ) : (
