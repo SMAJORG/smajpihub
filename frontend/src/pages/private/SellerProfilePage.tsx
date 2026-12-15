@@ -186,7 +186,7 @@ const SellerProfilePage = () => {
           </div>
         );
       })() : null}
-      <div className="seller-profile-topbar"><button type="button" className="seller-profile-back" aria-label="Go back" onClick={() => navigate(-1)}><ArrowBackOutlinedIcon /></button><h2>{data.seller.store ? "Storefront" : "Seller Profile"}</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu"><Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
+      <div className="seller-profile-topbar"><button type="button" className="seller-profile-back" aria-label="Go back" onClick={() => navigate(-1)}><ArrowBackOutlinedIcon /></button><h2>{data.seller.store ? "Storefront" : "Seller Profile"}</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu">{data.seller.uid !== user?.uid ? <Link role="menuitem" to={chatLink(data.seller)} onClick={() => setReportMenuOpen(false)}>Message seller</Link> : null}<Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
       {data.seller.store?.coverImageUrl ? <div className="seller-profile-store-cover"><img src={data.seller.store.coverImageUrl} alt={data.seller.store.storeName + " store cover"} /></div> : null}
       <section className="seller-profile-hero">
         <UserAvatarFrame className="profile-avatar seller-profile-avatar" name={data.seller.displayName} image={data.seller.avatar} frame={data.seller.avatarFrame} size={92} />
@@ -204,8 +204,6 @@ const SellerProfilePage = () => {
               <ShareOutlinedIcon /><span>Share</span>
             </button>
           </div>
-          {data.seller.uid !== user?.uid ? <Link className="private-primary-button" to={chatLink(data.seller)}>Message</Link> : null}
-          
         </div>
         <div className="seller-profile-stats">
           <strong>{data.seller.totalProducts || 0}<span>Products</span></strong>
