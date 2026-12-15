@@ -89,9 +89,7 @@ The assistant's scope is platform-related assistance. It is not intended to prov
 
 ### 7.3 Pricing and Payments
 
-The planned payment model uses Pi exclusively. Prices for goods and services will be displayed in Pi, and payments will use Pi Network's payment infrastructure.
-
-This approach is intended to make pricing clear and support a native Pi economy within the hub.
+The payment model uses Pi exclusively. All listing prices and checkout totals are denominated directly in Pi. A listed amount of 1 Pi is charged as 1 Pi; no separate valuation or conversion multiplier is applied. This keeps the displayed price and the Pi amount paid consistent throughout the transaction.
 
 ### 7.4 Verification and Trust
 
@@ -118,9 +116,11 @@ These measures are development objectives, not a claim that every control is alr
 
 ### 7.6 Marketplace Role
 
-SMAJ PI HUB is designed as a digital marketplace connecting people with products, work, and services. It is not intended to provide banking services or hold user funds in a custodial manner.
+SMAJ PI HUB operates as a digital marketplace connecting people with products, work, and services. It is not a bank and does not provide banking services.
 
-Escrow-related features described in this paper remain planned capabilities. Their implementation must be consistent with the platform's intended non-custodial model.
+In the current SMAJ STORE payment flow, a buyer makes a Pi User-to-App payment to the SMAJ PI HUB app wallet. The platform records the seller's payable amount as held and releases a separate App-to-User payout only after the order is completed, provided no active dispute or refund blocks settlement. During this interval, SMAJ PI HUB controls the funds in its app wallet.
+
+This is an app-wallet hold-and-release model. It is custodial-like in operation; it is not a non-custodial arrangement or a third-party escrow service. The legal and regulatory treatment of this model depends on applicable law and must be reviewed before rollout in each market.
 
 ## 8. The Opportunity
 
@@ -140,7 +140,7 @@ The following 15 concepts describe the long-term architecture. They are not a si
 
 | Platform | Category | Planned purpose and capabilities |
 | --- | --- | --- |
-| **SMAJ STORE** | Commerce | A marketplace for buying and selling goods, with vendor verification, Pi payments, and planned escrow-related protections. |
+| **SMAJ STORE** | Commerce | A marketplace for buying and selling goods, with vendor verification, Pi payments, app-wallet hold-and-release seller settlement, and dispute support. |
 | **SMAJ FOOD DELIVERY** | Daily life | Connect customers with verified restaurants, with delivery tracking, loyalty rewards, logistics coordination, and Pi payments. |
 | **SMAJ PI JOBS** | Economy | Connect freelancers, professionals, and employers through verified profiles, Pi payments, and planned agreement support, including exploration of smart contracts. |
 | **SMAJ PI HEALTH** | Health | Provide access to verified healthcare providers, virtual consultations, and secure management of health records. |
@@ -202,7 +202,7 @@ Establish the core infrastructure and introduce the SMAJ STORE minimum viable pr
 - Product listings.
 - Buyer–seller chat.
 - Pi payment integration.
-- Escrow-related transaction logic.
+- Seller settlement hold-and-release logic with dispute and refund controls.
 - Reviews and ratings.
 - Dispute support.
 - An initial version of the SMAJ AI Assistant.
