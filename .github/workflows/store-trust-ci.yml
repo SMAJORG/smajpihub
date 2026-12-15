@@ -54,6 +54,8 @@ jobs:
       - run: npm run build
       - name: Install backend dependencies required by frontend regression tests
         run: npm ci --prefix ../backend
-      - name: Store trust interface regression tests
+      - name: Store trust interface regression test
+        run: node --test tests/storeTrustProtection.test.cjs
+      - name: Payment and seller dashboard regression tests
         working-directory: ..
-        run: node --test frontend/tests/storeTrustProtection.test.cjs frontend/tests/orderPaymentResume.test.cjs frontend/tests/sellerDashboard.test.cjs
+        run: node --test frontend/tests/orderPaymentResume.test.cjs frontend/tests/sellerDashboard.test.cjs
