@@ -82,3 +82,33 @@
 @media(max-width:360px){.all-stores-grid{grid-template-columns:1fr}}
 
 .all-stores-inline-error{max-width:1180px;margin:0 auto 12px;color:#b42318;font-size:12px}
+
+/* Cleaner directory header: count only, with an always-visible search action. */
+.all-stores-topbar{margin-bottom:14px}
+.all-stores-topbar>span{display:none}
+.all-stores-total{display:flex;align-items:baseline;gap:5px;padding:7px 11px;border:1px solid rgba(112,69,213,.18);border-radius:999px;background:rgba(112,69,213,.07)}
+.all-stores-total strong{font-size:19px;line-height:1;color:var(--primary,#7045d5)}
+.all-stores-total span{font-size:11px;font-weight:700;color:var(--muted,#778195)}
+.all-stores-search{min-height:54px;padding:6px 7px 6px 13px;border-radius:15px}
+.all-stores-search-submit{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;min-width:88px;min-height:40px;padding:9px 13px!important;border-radius:11px!important;background:var(--primary,#7045d5)!important;color:#fff!important}
+.all-stores-search-submit svg{font-size:17px}
+.all-stores-search .all-stores-clear{padding:3px 6px!important}
+.all-stores-section-head{justify-content:flex-start;margin-bottom:10px}
+.all-stores-section-head>div>span,.all-stores-section-head>small{display:none}
+.all-stores-section-head h2{margin:0;font-size:18px}
+.all-stores-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(88px,auto));grid-auto-columns:minmax(245px,1fr);grid-template-columns:none;gap:9px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 1px 9px}
+.all-stores-grid::-webkit-scrollbar{display:none}
+.all-stores-grid .all-stores-card{scroll-snap-align:start}
+.all-stores-card{min-height:88px}
+.all-stores-empty.compact{margin-top:0}
+@media(max-width:640px){
+ .all-stores-topbar{margin-bottom:12px}
+ .all-stores-total{padding:6px 10px}
+ .all-stores-total strong{font-size:18px}
+ .all-stores-search{min-height:51px}
+ .all-stores-search-submit{min-width:82px;min-height:38px;padding:8px 10px!important}
+ .all-stores-search-submit span{font-size:11px}
+ .all-stores-grid{grid-auto-columns:minmax(235px,78vw);grid-template-rows:repeat(2,82px);gap:8px}
+ .all-stores-grid .all-stores-card{min-height:82px}
+ .all-stores-section-head h2{font-size:17px}
+}
