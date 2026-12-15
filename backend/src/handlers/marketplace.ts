@@ -575,6 +575,47 @@ export default function mountMarketplaceEndpoints(router: Router) {
     return res.status(200).json({ disputes: disputes.map(serialize) });
   });
 
+  // Buyers and sellers can append a short written update or HTTPS evidence link
+  // to an active dispute. Identity documents and private payment data must not be uploaded here.
+  router.post("/orders/:id/disputes/:disputeId/evidence", async (req, res) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    if (!ObjectId.isValid(req.params.id) || !ObjectId.isValid(req.params.disputeId)) {
+      return res.status(400).json({ error: "bad_request", message: "Invalid order or dispute id" });
+    }
+    const order = await req.app.locals.marketplaceOrderCollection.findOne({
+      _id: new ObjectId(req.params.id),
+      $or: [{ buyerId: user.uid }, { sellerId: user.uid }],
+    });
+    if (!order) return res.status(404).json({ error: "not_found", message: "Order not found" });
+    const dispute = await req.app.locals.orderDisputeCollection.findOne({
+      _id: new ObjectId(req.params.disputeId),
+      orderId: req.params.id,
+      status: { $in: ["open", "under_review"] },
+    });
+    if (!dispute) return res.status(404).json({ error: "not_found", message: "Active dispute not found" });
+    const message = String(req.body?.message || "").trim().slice(0, 1000);
+    const links = Array.isArray(req.body?.links) ? req.body.links.slice(0, 3).map((value: unknown) => String(value || "").trim()) : [];
+    if (!message && !links.length) return res.status(400).json({ error: "bad_request", message: "Add a message or evidence link." });
+    if (links.some((value: string) => {
+      try { const url = new URL(value); return url.protocol !== "https:" || value.length > 500; }
+      catch { return true; }
+    })) return res.status(400).json({ error: "bad_request", message: "Evidence links must be valid HTTPS URLs." });
+    const evidence = {
+      submittedBy: user.uid,
+      submittedByRole: order.buyerId === user.uid ? "buyer" : "seller",
+      message,
+      links,
+      createdAt: new Date(),
+    };
+    const saved = await req.app.locals.orderDisputeCollection.updateOne(
+      { _id: dispute._id, status: { $in: ["open", "under_review"] } },
+      { $push: { evidence: { $each: [evidence], $slice: -20 } }, $set: { updatedAt: evidence.createdAt } },
+    );
+    if (!saved.modifiedCount) return res.status(409).json({ error: "dispute_changed", message: "The dispute is no longer accepting evidence." });
+    return res.status(201).json({ message: "Evidence added to dispute", evidence });
+  });
+
   router.get("/saved", async (req, res) => {
     const user = await resolveCurrentUser(req); if (!user) return res.status(200).json({ products: [] });
     const favorites = await req.app.locals.favoriteCollection.find({ userId: user.uid }).sort({ createdAt: -1 }).toArray();
@@ -618,7 +659,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
         { $group: { _id: "$sellerId", total: { $sum: 1 } } },
       ]).toArray(),
       req.app.locals.reviewCollection.aggregate([
-        { $match: { sellerId: { $in: ids } } },
+        { $match: { sellerId: { $in: ids }, verifiedPurchase: true } },
         { $group: { _id: "$sellerId", averageRating: { $avg: "$rating" }, reviewCount: { $sum: 1 } } },
       ]).toArray(),
     ]) : [[], []];
@@ -680,7 +721,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const [products, filteredProducts, reviews, completedOrders, totalProducts] = await Promise.all([
       req.app.locals.productCollection.find(productQuery).sort(productSort).skip((page - 1) * limit).limit(limit).toArray(),
       req.app.locals.productCollection.countDocuments(productQuery),
-      req.app.locals.reviewCollection.find({ sellerId: seller.uid }).sort({ createdAt: -1 }).toArray(),
+      req.app.locals.reviewCollection.find({ sellerId: seller.uid, verifiedPurchase: true }).sort({ createdAt: -1 }).toArray(),
       req.app.locals.marketplaceOrderCollection.countDocuments({ sellerId: seller.uid, status: "completed" }),
       req.app.locals.productCollection.countDocuments({ sellerId: seller.uid, hidden: { $ne: true }, active: true, approved: true, reviewStatus: "approved" }),
     ]);
@@ -693,13 +734,14 @@ export default function mountMarketplaceEndpoints(router: Router) {
     if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ error: "bad_request", message: "Invalid order id" });
     const order = await req.app.locals.marketplaceOrderCollection.findOne({ _id: new ObjectId(req.params.id), buyerId: user.uid, status: { $in: ["delivered", "completed"] } });
     if (!order) return res.status(404).json({ error: "not_found", message: "Delivered or completed order not found" });
+    if (order.paymentStatus !== "paid") return res.status(409).json({ error: "unpaid_order", message: "Only a Pi-paid order can receive a verified-purchase review." });
     const rating = Number(req.body?.rating); const review = String(req.body?.message || req.body?.review || "").trim();
     if (!Number.isInteger(rating) || rating < 1 || rating > 5 || review.length > 300) return res.status(400).json({ error: "bad_request", message: "Rating must be 1-5 stars" });
     await req.app.locals.reviewCollection.updateOne(
       { orderId: req.params.id },
       {
         $set: { rating, message: review, updatedAt: new Date() },
-        $setOnInsert: { orderId: req.params.id, sellerId: order.sellerId, buyerId: user.uid, buyerName: user.displayName || user.username, createdAt: new Date() },
+        $setOnInsert: { orderId: req.params.id, sellerId: order.sellerId, buyerId: user.uid, buyerName: user.displayName || user.username, verifiedPurchase: true, createdAt: new Date() },
       },
       { upsert: true }
     );
@@ -816,7 +858,7 @@ export default function mountMarketplaceEndpoints(router: Router) {
     if (!user) return res.status(200).json({ products: [], orders: [], stats: { totalProducts: 0, totalOrders: 0, pendingOrders: 0, paidOrders: 0, averageRating: 0, totalReviews: 0 } });
     const products = await req.app.locals.productCollection.find({ sellerId: user.uid }).sort({ createdAt: -1 }).toArray();
     const orders = await req.app.locals.marketplaceOrderCollection.find({ sellerId: user.uid }).sort({ createdAt: -1 }).toArray();
-    const reviews = await req.app.locals.reviewCollection.find({ sellerId: user.uid }).toArray();
+    const reviews = await req.app.locals.reviewCollection.find({ sellerId: user.uid, verifiedPurchase: true }).toArray();
     const enrichedOrders = await enrichOrdersWithProductPrices(req, orders);
     const averageRating = reviews.length ? reviews.reduce((sum: number, review: any) => sum + Number(review.rating || 0), 0) / reviews.length : 0;
     return res.status(200).json({

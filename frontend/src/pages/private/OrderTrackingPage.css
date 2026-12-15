@@ -1,0 +1,7 @@
+.tracking-dispute-card { display: grid; gap: 14px; }
+.tracking-evidence-form { display: grid; gap: 12px; margin-top: 12px; }
+.tracking-evidence-form label { display: grid; gap: 7px; font-weight: 600; }
+.tracking-evidence-form textarea,
+.tracking-evidence-form input { width: 100%; box-sizing: border-box; border: 1px solid var(--smaj-border); border-radius: 10px; padding: 12px; color: var(--smaj-text); background: var(--smaj-card); font: inherit; }
+.tracking-evidence-form small { color: var(--smaj-muted); line-height: 1.5; }
+.tracking-dispute-card a { overflow-wrap: anywhere; }
