@@ -574,21 +574,6 @@ const StorePage = () => {
         {loading ? <PrivateSkeleton variant="grid" count={6} /> : null}
         {!loading && !catalogError && !showSearchResults && (products.length > 0 || sellerStores.some(seller => seller.store?.slug && seller.store.published !== false)) ? (
           <div className="storefront-home-sections">
-            {products.length > 0 ? storefrontSections.map((section, sectionIndex) => {
-              return (
-                <section className="storefront-search-results storefront-home-section" key={`${section.title}-${sectionIndex}`}>
-                  <div className="storefront-section-head">
-                    <h2>{section.title}</h2>
-                    <div className="storefront-section-actions">
-                      <button type="button" className="storefront-see-all" onClick={() => openStorefrontSection(section)}>See all <span aria-hidden="true">→</span></button>
-                    </div>
-                  </div>
-                  <div className="storefront-product-grid storefront-section-rail">
-                    {section.products.map((product) => <MarketplaceProductCard key={`${sectionIndex}-${product._id}`} product={product} variant="compact" saved={savedIds.includes(product._id)} onFavorite={(item) => void toggleFavorite(item)} onAddToCart={addProductToCart} onBuy={goToCheckout} />)}
-                  </div>
-                </section>
-              );
-            }) : null}
             {sellerStores.some(seller => seller.store?.slug && seller.store.published !== false) ? (
               <section className="storefront-search-results storefront-discovery-section storefront-stores-explore">
                 <div className="storefront-section-head">
@@ -613,6 +598,22 @@ const StorePage = () => {
                 </div>
               </section>
             ) : null}
+            {products.length > 0 ? storefrontSections.map((section, sectionIndex) => {
+              return (
+                <section className="storefront-search-results storefront-home-section" key={`${section.title}-${sectionIndex}`}>
+                  <div className="storefront-section-head">
+                    <h2>{section.title}</h2>
+                    <div className="storefront-section-actions">
+                      <button type="button" className="storefront-see-all" onClick={() => openStorefrontSection(section)}>See all <span aria-hidden="true">→</span></button>
+                    </div>
+                  </div>
+                  <div className="storefront-product-grid storefront-section-rail">
+                    {section.products.map((product) => <MarketplaceProductCard key={`${sectionIndex}-${product._id}`} product={product} variant="compact" saved={savedIds.includes(product._id)} onFavorite={(item) => void toggleFavorite(item)} onAddToCart={addProductToCart} onBuy={goToCheckout} />)}
+                  </div>
+                </section>
+              );
+            }) : null}
+
           </div>
         ) : null}
 
