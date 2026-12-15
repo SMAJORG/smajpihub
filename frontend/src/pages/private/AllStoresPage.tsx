@@ -115,24 +115,15 @@ export default function AllStoresPage() {
   return (
     <main className="private-page all-stores-page">
       <header className="all-stores-topbar">
-        <Link to="/store" className="all-stores-back"><ArrowBackIosNewOutlinedIcon /> <span>Back to Store</span></Link>
-        <span>STORE DIRECTORY</span>
+        <Link to="/store" className="all-stores-back"><ArrowBackIosNewOutlinedIcon /> <span>Back</span></Link>
+        <div className="all-stores-total"><strong>{total.toLocaleString()}</strong><span>stores</span></div>
       </header>
 
-      <section className="all-stores-intro">
-        <div>
-          <span className="all-stores-eyebrow">DISCOVER SMAJ STORES</span>
-          <h1>Find your next favourite store</h1>
-          <p>Explore independent stores and trusted sellers across the SMAJ Marketplace.</p>
-        </div>
-        <div className="all-stores-total"><strong>{total.toLocaleString()}</strong><span>stores</span></div>
-      </section>
-
-      <form className="all-stores-search" onSubmit={submitSearch}>
+      <form className="all-stores-search" onSubmit={submitSearch} role="search">
         <SearchOutlinedIcon />
         <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Search stores, city or country" aria-label="Search stores, city or country" />
-        {searchInput ? <button type="button" onClick={() => { setSearchInput(""); setActiveSearch(""); }} aria-label="Clear search">×</button> : null}
-        <button type="submit">Search</button>
+        {searchInput ? <button type="button" className="all-stores-clear" onClick={() => { setSearchInput(""); setActiveSearch(""); }} aria-label="Clear search">×</button> : null}
+        <button type="submit" className="all-stores-search-submit"><SearchOutlinedIcon /> <span>Search</span></button>
       </form>
 
       <nav className="all-stores-filters" aria-label="Store filters">
@@ -148,7 +139,7 @@ export default function AllStoresPage() {
       {loading ? (
         <div className="all-stores-loading" aria-label="Loading stores"><i /><i /><i /><i /></div>
       ) : error && !stores.length ? (
-        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => window.location.reload()}>Try again</button></div>
+        <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>We couldn't load the stores</strong><p>{error}</p><button type="button" onClick={() => { setSort(current => current); setActiveSearch(value => value + " "); setActiveSearch(value => value.trim()); }}>Try again</button></div>
       ) : !stores.length ? (
         <div className="all-stores-empty"><StorefrontOutlinedIcon /><strong>{activeSearch ? "No stores found" : "No stores yet"}</strong><p>{activeSearch ? "Try another store name, city or country." : "Published stores will appear here as sellers open their storefronts."}</p></div>
       ) : (
@@ -156,13 +147,13 @@ export default function AllStoresPage() {
           {error ? <p className="all-stores-inline-error" role="status">{error}</p> : null}
           {featuredStores.length ? (
             <section className="all-stores-section">
-              <div className="all-stores-section-head"><div><span>COMMUNITY FAVOURITES</span><h2>Top rated stores</h2></div><small>Based on customer reviews</small></div>
+              <div className="all-stores-section-head"><h2>Top rated stores</h2></div>
               <div className="all-stores-featured-rail">{featuredStores.map(seller => <StoreCard key={seller.uid} seller={seller} featured />)}</div>
             </section>
           ) : null}
 
           <section className="all-stores-section">
-            <div className="all-stores-section-head"><div><span>{sort === "top-rated" ? "CUSTOMER REVIEWS" : sort === "most-products" ? "ACTIVE INVENTORY" : "EXPLORE THE DIRECTORY"}</span><h2>{sort === "top-rated" ? "Highest rated" : sort === "most-products" ? "Stores with more listings" : activeSearch ? "Search results" : "More stores"}</h2></div><small>{total.toLocaleString()} {total === 1 ? "store" : "stores"}</small></div>
+            <div className="all-stores-section-head"><h2>{sort === "top-rated" ? "Highest rated" : sort === "most-products" ? "Most listings" : activeSearch ? "Search results" : featuredStores.length ? "More stores" : "All stores"}</h2></div>
             {remainingStores.length ? <div className="all-stores-grid">{remainingStores.map(seller => <StoreCard key={seller.uid} seller={seller} />)}</div> : !featuredStores.length ? <div className="all-stores-empty compact"><strong>No stores match this filter yet</strong><p>Try All stores to explore every published storefront.</p></div> : null}
           </section>
           {hasMore ? <button type="button" className="all-stores-load-more" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more stores"} <ChevronRightOutlinedIcon /></button> : null}
