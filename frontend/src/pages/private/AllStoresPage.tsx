@@ -4,9 +4,8 @@ import ArrowBackIosNewOutlinedIcon from "@mui/icons-material/ArrowBackIosNewOutl
 import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
-import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
+import TrustBadge from "../../components/TrustBadge";
 import { getCountryFlag } from "../../lib/countryFlag";
 import { axiosClient } from "../../lib/axiosClient";
 import type { SellerSummary } from "../../types/marketplace";
@@ -20,7 +19,7 @@ type StoresResponse = {
 
 const PAGE_SIZE = 30;
 
-const StoreCard = ({ seller, featured = false, verified = false }: { seller: SellerSummary; featured?: boolean; verified?: boolean }) => {
+const StoreCard = ({ seller, featured = false }: { seller: SellerSummary; featured?: boolean }) => {
   const name = seller.store?.storeName || seller.displayName;
   const country = seller.store?.country || seller.country || "";
   const flag = getCountryFlag(country);
@@ -34,7 +33,7 @@ const StoreCard = ({ seller, featured = false, verified = false }: { seller: Sel
         {logoUrl && !logoFailed ? <img src={logoUrl} alt="" onError={() => setLogoFailed(true)} /> : <StorefrontOutlinedIcon />}
       </span>
       <span className="all-stores-card-copy">
-        <strong>{name}{verified ? <VerifiedOutlinedIcon className="all-stores-verified" aria-label="Verified seller" /> : null}</strong>
+        <strong>{name}<TrustBadge userId={seller.uid} /></strong>
         <small className="all-stores-country-line">{flag ? <span role="img" aria-label={`${country} flag`} className="all-stores-country-flag">{flag}</span> : null}<span>{location || "SMAJ Marketplace"}</span></small>
         <span className="all-stores-card-stats">
           {hasRating ? <span className="all-stores-rating"><StarRoundedIcon /> {Number(seller.averageRating).toFixed(1)} <i>({seller.reviewCount})</i></span> : <span className="all-stores-no-rating">New store</span>}
@@ -59,7 +58,6 @@ export default function AllStoresPage() {
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const storeVerifications = useSmajVerifications([...stores, ...featuredStores].map(seller => seller.uid));
 
   useEffect(() => {
     let active = true;
@@ -155,14 +153,14 @@ export default function AllStoresPage() {
           {featuredStores.length ? (
             <section className="all-stores-section">
               <div className="all-stores-section-head"><h2>Top rated stores</h2></div>
-              <div className="all-stores-featured-rail">{featuredStores.map(seller => <StoreCard key={seller.uid} seller={seller} featured verified={isSmajVerificationApproved(storeVerifications[seller.uid])} />)}</div>
+              <div className="all-stores-featured-rail">{featuredStores.map(seller => <StoreCard key={seller.uid} seller={seller} featured />)}</div>
             </section>
           ) : null}
 
           {(remainingStores.length > 0 || !featuredStores.length) ? (
             <section className="all-stores-section">
               <div className="all-stores-section-head"><h2>{sort === "top-rated" ? "Highest rated" : sort === "most-products" ? "Most listings" : activeSearch ? "Search results" : featuredStores.length ? "More stores" : "All stores"}</h2></div>
-              {remainingStores.length ? <div className="all-stores-grid">{remainingStores.map(seller => <StoreCard key={seller.uid} seller={seller} verified={isSmajVerificationApproved(storeVerifications[seller.uid])} />)}</div> : <div className="all-stores-empty compact"><strong>No stores match this filter yet</strong><p>Try All stores to explore every published storefront.</p></div>}
+              {remainingStores.length ? <div className="all-stores-grid">{remainingStores.map(seller => <StoreCard key={seller.uid} seller={seller} />)}</div> : <div className="all-stores-empty compact"><strong>No stores match this filter yet</strong><p>Try All stores to explore every published storefront.</p></div>}
             </section>
           ) : null}
           {hasMore ? <button type="button" className="all-stores-load-more" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more stores"} <ChevronRightOutlinedIcon /></button> : null}
