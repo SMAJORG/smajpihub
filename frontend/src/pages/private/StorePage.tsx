@@ -15,7 +15,6 @@ import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import MenuOutlinedIcon from "@mui/icons-material/MenuOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
-import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import { getCountryFlag } from "../../lib/countryFlag";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import { axiosClient } from "../../lib/axiosClient";
@@ -29,7 +28,8 @@ import type { Product, SellerSummary } from "../../types/marketplace";
 import { heroSlides, promoStripItems } from "../../content/storefront";
 import { getHeroBannerState, getHeroBannerLabel, getHeroBannerTarget, getHeroBannerButtonText } from "../../lib/heroBanners";
 import logoImage from "/assets/services/store.png";
-import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
+import { useSmajVerifications } from "../../lib/smajVerification";
+import TrustBadge from "../../components/TrustBadge";
 
 const StoreOutlinedFallback = () => <span aria-hidden="true">⌂</span>;
 
@@ -80,7 +80,6 @@ const StorePage = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [sellerStores, setSellerStores] = useState<SellerSummary[]>([]);
   const sellerVerifications = useSmajVerifications(products.map(product => product.sellerId));
-  const storeVerifications = useSmajVerifications(sellerStores.map(seller => seller.uid));
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
@@ -571,7 +570,7 @@ const StorePage = () => {
                       <Link className="storefront-seller-store-card storefront-explore-store-card" to={`/store/${encodeURIComponent(seller.store!.slug)}`} key={seller.uid}>
                         <span className="storefront-seller-store-logo">{seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : <StoreOutlinedFallback />}</span>
                         <span className="storefront-seller-store-copy">
-                          <strong className="storefront-explore-store-name">{seller.store?.storeName || seller.displayName}{isSmajVerificationApproved(storeVerifications[seller.uid]) ? <VerifiedOutlinedIcon className="storefront-explore-store-verified" aria-label="Verified seller" /> : null}</strong>
+                          <strong className="storefront-explore-store-name">{seller.store?.storeName || seller.displayName}<TrustBadge userId={seller.uid} /></strong>
                           <small className="storefront-explore-store-location">{flag ? <span className="storefront-store-country-flag" role="img" aria-label={`${country} flag`}>{flag}</span> : null}<span className="storefront-explore-store-country">{country || "SMAJ seller"}</span>{Number(seller.totalProducts || 0) > 0 ? <span className="storefront-explore-store-count">· {seller.totalProducts} products</span> : null}{Number(seller.reviewCount || 0) > 0 ? <span>· ★ {Number(seller.averageRating || 0).toFixed(1)}</span> : null}</small>
                         </span>
                         <span className="storefront-seller-store-open">Visit store →</span>
