@@ -155,7 +155,7 @@ const SellerProfilePage = () => {
 
       <div className="seller-profile-tabs" role="tablist" aria-label="Seller information"><button type="button" role="tab" aria-selected={activeTab === "products"} className={activeTab === "products" ? "active" : ""} onClick={() => setActiveTab("products")}>Products</button><button type="button" role="tab" aria-selected={activeTab === "reviews"} className={activeTab === "reviews" ? "active" : ""} onClick={() => setActiveTab("reviews")}>Buyer reviews</button></div>
       {activeTab === "products" ? <>
-      <section className="section-title seller-products-title"><div><h2>Products listed</h2><p>Showing {data.products.length} of {productTotal}</p></div></section>
+      <section className="section-title seller-products-title"><h2>Products listed</h2><p>Showing {data.products.length} of {productTotal}</p></section>
       {hasAnyProducts ? <><div className="seller-profile-filterbar"><label className="seller-product-search"><SearchOutlinedIcon aria-hidden="true" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} placeholder="Search seller products..." aria-label="Search seller products" /></label><button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}><TuneOutlinedIcon /> Filters</button></div>{filtersOpen ? <section className="seller-product-tools seller-profile-advanced" aria-label="Filter seller products">
         <select value={category} onChange={(event) => { setCategory(event.target.value); resetPage(); }} aria-label="Filter by category">
           <option value="">All categories</option>

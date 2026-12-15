@@ -401,3 +401,22 @@
   .seller-profile-page .seller-profile-store-policies>summary{min-height:30px;font-size:11px;gap:4px}
   .seller-profile-page .seller-profile-store-actions svg{width:17px;height:17px;flex-basis:17px}
 }
+
+
+/* Seller profile: compact marketplace-style information and product cards. */
+.seller-profile-page > .seller-joined { margin: 6px 0 10px !important; padding: 0 !important; font-size: 12px !important; line-height: 16px !important; color: var(--smaj-secondary-text, #687386) !important; }
+.seller-profile-page > .seller-products-title { display: flex !important; flex-direction: row !important; align-items: baseline !important; justify-content: space-between !important; gap: 8px !important; margin: 14px 0 10px !important; padding: 0 !important; }
+.seller-profile-page > .seller-products-title h2 { min-width: 0 !important; margin: 0 !important; font-size: 20px !important; line-height: 1.25 !important; }
+.seller-profile-page > .seller-products-title p { flex: 0 0 auto !important; margin: 0 !important; font-size: 11px !important; line-height: 1.3 !important; white-space: nowrap !important; color: var(--smaj-secondary-text, #687386) !important; }
+.seller-profile-page .seller-product-grid .storefront-product-body { display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-content: flex-start !important; gap: 4px !important; min-height: 0 !important; height: auto !important; padding: 8px !important; }
+.seller-profile-page .seller-product-grid .storefront-product-body h2 { min-height: 0 !important; height: 2.5em !important; margin: 0 !important; overflow: hidden !important; font-size: 12px !important; line-height: 1.25 !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; }
+.seller-profile-page .seller-product-grid .storefront-product-rating { display: flex !important; align-items: center !important; gap: 4px !important; min-height: 14px !important; }
+.seller-profile-page .seller-product-grid .storefront-product-rating small { font-size: 10px !important; white-space: nowrap !important; }
+.seller-profile-page .seller-product-grid .storefront-price-stack { display: flex !important; align-items: center !important; flex-wrap: nowrap !important; gap: 5px !important; width: 100% !important; min-width: 0 !important; white-space: nowrap !important; margin: 0 !important; }
+.seller-profile-page .seller-product-grid .storefront-price-stack > strong { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13px !important; line-height: 18px !important; }
+.seller-profile-page .seller-product-grid .storefront-discount-price { display: inline-flex !important; align-items: center !important; flex: 0 1 auto !important; min-width: 0 !important; gap: 3px !important; font-size: 9px !important; white-space: nowrap !important; }
+.seller-profile-page .seller-product-grid .storefront-discount-price b { flex: 0 0 auto !important; padding: 2px 4px !important; border-radius: 4px !important; font-size: 8px !important; line-height: 11px !important; }
+.seller-profile-page .seller-product-grid .storefront-inline-stock { display: inline-flex !important; align-items: center !important; gap: 3px !important; flex: 0 0 auto !important; margin-left: auto !important; color: #168348 !important; font-size: 9px !important; font-weight: 750 !important; line-height: 14px !important; white-space: nowrap !important; }
+.seller-profile-page .seller-product-grid .storefront-inline-stock i { width: 6px !important; height: 6px !important; flex: 0 0 6px !important; border-radius: 50% !important; background: #22c55e !important; }
+.seller-profile-page .seller-product-grid .storefront-inline-stock.is-out-of-stock { color: #b42318 !important; }
+@media (max-width: 600px) { .seller-profile-page > .seller-products-title h2 { font-size: 18px !important; } .seller-profile-page > .seller-products-title p { font-size: 10px !important; } .seller-profile-page .seller-product-grid { gap: 8px !important; } }

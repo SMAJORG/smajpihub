@@ -191,15 +191,9 @@ const MarketplaceProductCard = ({
                       <s>{formatPiAmount(originalPrice)}</s>
                       <b>{discountPercent}% OFF</b>
                     </span>
-                  ) : (
-                    <span className="storefront-inline-stock"><i />{availabilityLabel}</span>
-                  )}
+                  ) : null}
+                  <span className={`storefront-inline-stock${availabilityLabel === "Out of Stock" ? " is-out-of-stock" : ""}`}><i />{availabilityLabel}</span>
                 </div>
-                {hasDiscount ? (
-                  <div className={`storefront-stock-row${availabilityLabel === "Out of Stock" ? " storefront-stock-row-empty" : ""}`}>
-                    <span><i />{availabilityLabel}</span>
-                  </div>
-                ) : null}
               </>
             );
           })()}
