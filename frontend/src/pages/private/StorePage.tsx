@@ -28,7 +28,7 @@ import type { Product, SellerSummary } from "../../types/marketplace";
 import { heroSlides, promoStripItems } from "../../content/storefront";
 import { getHeroBannerState, getHeroBannerLabel, getHeroBannerTarget, getHeroBannerButtonText } from "../../lib/heroBanners";
 import logoImage from "/assets/services/store.png";
-import { useSmajVerifications } from "../../lib/smajVerification";
+import { isSmajVerificationApproved, useSmajVerifications } from "../../lib/smajVerification";
 import TrustBadge from "../../components/TrustBadge";
 
 const StoreOutlinedFallback = () => <span aria-hidden="true">⌂</span>;

@@ -22,7 +22,7 @@ export const getCountryFlag = (country?: string): string => {
 
   const countryData = code
     ? Country.getCountryByCode(code)
-    : Country.getCountryByName(value);
+    : Country.getAllCountries().find(item => item.name.toLowerCase() === value.toLowerCase());
 
   return countryData?.flag || "";
 };
