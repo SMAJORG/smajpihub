@@ -589,7 +589,7 @@ const StorePage = () => {
                         <span className="storefront-seller-store-logo">{seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : <StoreOutlinedFallback />}</span>
                         <span className="storefront-seller-store-copy">
                           <strong>{seller.store?.storeName || seller.displayName}</strong>
-                          <small>{flag ? <><span className="storefront-store-country-flag" aria-label={country}>{flag}</span> </> : null}{country || "SMAJ seller"} · {seller.totalProducts || 0} products</small>
+                          <small>{flag ? <><span className="storefront-store-country-flag" aria-label={country}>{flag}</span> </> : null}{country || "SMAJ seller"} · {seller.totalProducts || 0} products{Number(seller.reviewCount || 0) > 0 ? ` · ★ ${Number(seller.averageRating || 0).toFixed(1)}` : ""}</small>
                         </span>
                         <span className="storefront-seller-store-open">Visit store →</span>
                       </Link>
