@@ -9,6 +9,7 @@ import { localizeText } from "../../localization/catalog";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ArrowBackIosNewOutlinedIcon from "@mui/icons-material/ArrowBackIosNewOutlined";
 import ArrowForwardIosOutlinedIcon from "@mui/icons-material/ArrowForwardIosOutlined";
+import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import KeyboardArrowDownOutlinedIcon from "@mui/icons-material/KeyboardArrowDownOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
@@ -573,7 +574,7 @@ const StorePage = () => {
                           <strong className="storefront-explore-store-name">{seller.store?.storeName || seller.displayName}<TrustBadge userId={seller.uid} /></strong>
                           <small className="storefront-explore-store-location">{flag ? <span className="storefront-store-country-flag" role="img" aria-label={`${country} flag`}>{flag}</span> : null}<span className="storefront-explore-store-country">{country || "SMAJ seller"}</span>{Number(seller.totalProducts || 0) > 0 ? <span className="storefront-explore-store-count">· {seller.totalProducts} products</span> : null}{Number(seller.reviewCount || 0) > 0 ? <span>· ★ {Number(seller.averageRating || 0).toFixed(1)}</span> : null}</small>
                         </span>
-                        <span className="storefront-seller-store-open">Visit store →</span>
+                        <span className="storefront-seller-store-open" aria-hidden="true"><ChevronRightOutlinedIcon /></span>
                       </Link>
                     );
                   })}

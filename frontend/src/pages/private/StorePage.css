@@ -169,7 +169,8 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-stores-explore-rail .storefront-explore-store-card{display:flex;align-items:center;gap:10px;flex:0 0 min(78%,270px);width:min(78%,270px);min-height:82px;padding:10px 12px}
 .storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-logo{flex:0 0 48px;width:48px;height:48px}
 .storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-copy{flex:1;min-width:0}
-.storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-open{grid-column:auto;margin-left:auto;white-space:nowrap;font-size:10px}
+.storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-open{display:flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;grid-column:auto;margin-left:auto;color:var(--smaj-text-secondary,#687386)}
+.storefront-stores-explore-rail .storefront-explore-store-card .storefront-seller-store-open svg{display:block;width:24px;height:24px}
 @media(min-width:700px){.storefront-stores-explore-rail .storefront-explore-store-card{flex-basis:260px;width:260px}}
 
 
