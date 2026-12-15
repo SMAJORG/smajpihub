@@ -181,6 +181,26 @@ const PopularSearchSection = ({ compact = false }: { compact?: boolean }) => (
   </section>
 );
 
+const FeaturedStoresSection = ({ compact = false }: { compact?: boolean }) => {
+  const [stores, setStores] = useState<import("../../types/marketplace").SellerSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    axiosClient.get<{ stores: import("../../types/marketplace").SellerSummary[] }>("/marketplace/stores")
+      .then(({ data }) => { if (active) setStores((data.stores || []).filter((seller) => seller.store?.slug && seller.store.published !== false)); })
+      .catch(() => { if (active) setStores([]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  return <section className={compact ? "mobile-feed-section beta-home-section smaj-refined-home-section" : "desktop-feed-section beta-home-section smaj-refined-home-section"}>
+    <div className="desktop-feed-section-head mobile-section-heading"><div><h2>Featured Stores</h2><p>Explore published seller stores.</p></div><Link to="/store">See all</Link></div>
+    {loading ? <PrivateSkeleton variant="grid" count={2} /> : stores.length ? <div className="beta-seller-grid">{stores.slice(0, 6).map((seller) => <Link className="beta-seller-card mobile-seller-card" to={`/store/${encodeURIComponent(seller.store!.slug)}`} key={seller.uid}>
+      <div className="mobile-seller-identity"><span className="mobile-seller-avatar">{seller.store?.logoUrl || seller.avatar ? <img src={seller.store?.logoUrl || seller.avatar} alt="" /> : (seller.store?.storeName || seller.displayName).slice(0, 1).toUpperCase()}</span><div><strong>{seller.store?.storeName || seller.displayName}</strong><span>{[seller.store?.city, seller.store?.country || seller.country].filter(Boolean).join(", ") || "SMAJ seller"}</span></div></div>
+      <div className="mobile-seller-meta"><small>{seller.totalProducts || 0} products</small><ChevronRightOutlinedIcon /></div>
+    </Link>)}</div> : <p className="beta-section-empty">Published stores will appear here.</p>}
+  </section>;
+};
+
 const RecentlyAddedSection = ({ products, loading, error, compact = false }: { products: Product[]; loading: boolean; error: string; compact?: boolean }) => (
   <section className={compact ? "mobile-feed-section beta-home-section smaj-refined-home-section" : "desktop-feed-section beta-home-section smaj-refined-home-section"}>
     <div className="desktop-feed-section-head mobile-section-heading"><div><h2>Recently Added</h2><p>Fresh products and services from sellers.</p></div><Link to="/store">See all</Link></div>
@@ -451,6 +471,7 @@ const MobileHome = ({ activeTab, onTabChange, products, productsLoading, product
     <div ref={tabsAnchorRef} className={`mobile-home-tabs-anchor ${tabsPinned ? "is-pinned" : ""}`}><DiscoveryTabButtons className="mobile-home-tabs" activeTab={activeTab} onTabChange={handleTabChange} /></div>
     {activeTab === "for-you" ? <InvitePromoCard placement="home" /> : null}
     {activeTab === "for-you" ? <ManagedHomeFeed entries={[
+ {id:"stores",content:<FeaturedStoresSection compact={true}/>},
  {id:"recent",content:<RecentlyAddedSection compact={true} products={products} loading={productsLoading} error={productsError}/>},
  {id:"sellers",content:<FeaturedSellersSection compact={true} sellers={sellers} loading={productsLoading} error={productsError}/>},
  {id:"activity",content:<ActivityFeedSection compact={true} products={products} loading={productsLoading} error={productsError}/>},
@@ -468,6 +489,7 @@ const DesktopFeedHome = ({ activeTab, onTabChange, products, productsLoading, pr
   <DiscoveryTabButtons className="desktop-feed-tabs" activeTab={activeTab} onTabChange={onTabChange} />
   {activeTab === "for-you" ? <InvitePromoCard placement="home" /> : null}
   {activeTab === "for-you" ? <><div className="desktop-feed-priority-grid"><ContinueSection items={recentItems}/><PopularSearchSection/></div><ManagedHomeFeed compact={false} entries={[
+ {id:"stores",content:<FeaturedStoresSection compact={false}/>},
  {id:"recent",content:<RecentlyAddedSection compact={false} products={products} loading={productsLoading} error={productsError}/>},
  {id:"sellers",content:<FeaturedSellersSection compact={false} sellers={sellers} loading={productsLoading} error={productsError}/>},
  {id:"activity",content:<ActivityFeedSection compact={false} products={products} loading={productsLoading} error={productsError}/>},
