@@ -54,8 +54,9 @@
 .seller-store-publish-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px;border-radius:17px;background:linear-gradient(120deg,#f3efff,#faf8ff);border:1px solid #e8defe}
 .seller-store-publish-card h2{margin-top:7px}.seller-store-publish-card p{max-width:460px}
 .seller-store-field{display:grid;gap:8px;font-size:13px;font-weight:750;color:var(--ss-ink)}
-.seller-store-field input,.seller-store-field textarea{width:100%;min-width:0;border:1px solid #dfe2e9;border-radius:11px;padding:13px;background:#fafbfc;color:var(--ss-ink);font:inherit;font-weight:450;outline:none}
-.seller-store-field input:focus,.seller-store-field textarea:focus{border-color:var(--ss-purple);box-shadow:0 0 0 3px rgba(112,69,213,.1)}
+.seller-store-field input,.seller-store-field textarea,.seller-store-field select{width:100%;min-width:0;border:1px solid #dfe2e9;border-radius:11px;padding:13px;background:#fafbfc;color:var(--ss-ink);font:inherit;font-weight:450;outline:none}
+.seller-store-field input:focus,.seller-store-field textarea:focus,.seller-store-field select:focus{border-color:var(--ss-purple);box-shadow:0 0 0 3px rgba(112,69,213,.1)}
+.seller-store-field select{cursor:pointer}
 .seller-store-field textarea{resize:vertical;min-height:100px;line-height:1.5}.seller-store-field small,.seller-store-image-field small{font-size:11px;color:var(--ss-muted);font-weight:450;line-height:1.5}
 .seller-store-url-input{display:flex;align-items:center;min-width:0;border:1px solid #dfe2e9;border-radius:11px;background:#fafbfc;overflow:hidden}
 .seller-store-url-input:focus-within{border-color:var(--ss-purple);box-shadow:0 0 0 3px rgba(112,69,213,.1)}
