@@ -1,13 +1,9 @@
 import { Link } from "react-router-dom";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import FavoriteIcon from "@mui/icons-material/Favorite";
-import AddShoppingCartOutlinedIcon from "@mui/icons-material/AddShoppingCartOutlined";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
 import StarHalfIcon from "@mui/icons-material/StarHalf";
-import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
-import TrustBadge from "./TrustBadge";
-import UserAvatarFrame from "./UserAvatarFrame";
 import type { Product } from "../types/marketplace";
 import {
   countryCode,
@@ -78,7 +74,6 @@ type MarketplaceProductCardProps = {
   variant?: "default" | "compact";
   saved?: boolean;
   onFavorite?: (product: Product) => void;
-  onAddToCart?: (product: Product) => void;
   onBuy?: (product: Product) => void;
 };
 
@@ -87,7 +82,6 @@ const MarketplaceProductCard = ({
   variant = "default",
   saved,
   onFavorite,
-  onAddToCart,
 }: MarketplaceProductCardProps) => {
   const compact = variant === "compact";
 
@@ -95,8 +89,7 @@ const MarketplaceProductCard = ({
   const country = countryDisplayName(countrySource);
   const flagCode = countryCode(countrySource);
 
-  const locationParts = (product.location || "").split(/\s+-\s+/).map((item) => item.trim());
-  const city = product.city?.trim() || locationParts[2] || "City unavailable";
+
 
   const reviewCount = product.reviewCount || 0;
   const rating = reviewCount > 0 ? Math.max(0, Math.min(5, product.rating || 0)) : 0;
@@ -184,38 +177,23 @@ const MarketplaceProductCard = ({
           </div>
 
           <div className="storefront-price-stack">
-            <strong>{formatPiAmount(pi(product))}</strong>
-          </div>
-
-          <div className="storefront-seller-block">
-            <span className="storefront-seller-avatar">
-              <UserAvatarFrame name={product.sellerName || "Seller"} image={product.sellerAvatar} frame={product.sellerAvatarFrame} size={31} />
-            </span>
-
-            <span className="storefront-seller-details">
-              <span className="storefront-seller-name">
-                <small className="seller-name-text">
-                  {product.sellerName || "SMAJ Seller"}
-                </small>
-
-                <TrustBadge userId={product.sellerId} />
-              </span>
-
-              <small className="storefront-seller-location">
-                <LocationOnOutlinedIcon />
-
-                <span>{city}</span>
-
-                {flagCode ? (
-                  <span
-                    className="seller-country-flag"
-                    aria-label={country}
-                  >
-                    <img src={`https://flagcdn.com/w40/${flagCode.toLowerCase()}.png`} alt="" loading="lazy" />
-                  </span>
-                ) : null}
-              </small>
-            </span>
+            {(() => {
+              const specs = product.specifications || {};
+              const originalPrice = Number(specs["Original Price (PI)"] || 0);
+              const discountPercent = Number(specs["Discount Percent"] || 0);
+              const hasDiscount = Number.isFinite(originalPrice) && originalPrice > pi(product) && discountPercent > 0;
+              return (
+                <>
+                  <strong>{formatPiAmount(pi(product))}</strong>
+                  {hasDiscount ? (
+                    <span className="storefront-discount-price">
+                      <s>{formatPiAmount(originalPrice)}</s>
+                      <b>{discountPercent}% OFF</b>
+                    </span>
+                  ) : null}
+                </>
+              );
+            })()}
           </div>
 
           <div
@@ -233,18 +211,6 @@ const MarketplaceProductCard = ({
         </div>
       </Link>
 
-      <div className="storefront-product-actions">
-        <button
-          className="product-action-button product-action-secondary storefront-product-cart"
-          type="button"
-          onClick={() => onAddToCart?.(product)}
-          aria-label={`Add ${product.title} to cart`}
-          title="Add to cart"
-          disabled={availabilityLabel === "Out of Stock"}
-        >
-          <AddShoppingCartOutlinedIcon />
-        </button>
-      </div>
     </article>
   );
 };
