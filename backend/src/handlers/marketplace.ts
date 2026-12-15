@@ -787,9 +787,9 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const current = await req.app.locals.userCollection.findOne({ uid: user.uid });
     if (!current) return res.status(404).json({ error: "not_found", message: "Seller account not found." });
 
-    const storeName = String(req.body?.storeName || "").trim().slice(0, 80);
+    const storeName = String(req.body?.storeName || "").trim();
     const slug = String(req.body?.slug || "").trim().toLowerCase();
-    const description = String(req.body?.description || "").trim().slice(0, 1000);
+    const description = String(req.body?.description || "").trim();
     const country = String(req.body?.country || "").trim().slice(0, 80);
     const city = String(req.body?.city || "").trim().slice(0, 80);
     const contactEmail = String(req.body?.contactEmail || "").trim().slice(0, 160);
@@ -801,7 +801,8 @@ export default function mountMarketplaceEndpoints(router: Router) {
     const displayColumns = [2, 3, 4, 5].includes(Number(req.body?.displayColumns)) ? Number(req.body.displayColumns) : Number(current.sellerStore?.displayColumns || 2);
     const displayMode = req.body?.displayMode === "swipe" ? "swipe" : req.body?.displayMode === "grid" ? "grid" : current.sellerStore?.displayMode === "swipe" ? "swipe" : "grid";
     const displayScroll = typeof req.body?.displayScroll === "boolean" ? req.body.displayScroll : current.sellerStore?.displayScroll !== false;
-    if (storeName.length < 2) return res.status(400).json({ error: "invalid_store_name", message: "Store name must contain at least 2 characters." });
+    if (storeName.length < 3 || storeName.length > 24) return res.status(400).json({ error: "invalid_store_name", message: "Store name must contain 3–24 characters, including spaces." });
+    if (description.length > 300) return res.status(400).json({ error: "invalid_store_description", message: "Store description must be 300 characters or fewer." });
     if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug)) return res.status(400).json({ error: "invalid_store_slug", message: "Store URL must be 3–40 characters and use lowercase letters, numbers, and hyphens." });
     if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return res.status(400).json({ error: "invalid_contact_email", message: "Enter a valid store contact email." });
 
