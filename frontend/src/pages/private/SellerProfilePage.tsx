@@ -8,6 +8,11 @@ import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
+import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
+import FacebookOutlinedIcon from "@mui/icons-material/FacebookOutlined";
+import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
@@ -45,6 +50,8 @@ const SellerProfilePage = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [reportMenuOpen, setReportMenuOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
   const [activeTab, setActiveTab] = useState<"products" | "reviews">("products");
   const [showBackToTop, setShowBackToTop] = useState(false);
   const { addProductToCart, cartToast } = useAddToCartToast();
@@ -73,21 +80,52 @@ const SellerProfilePage = () => {
 
   const resetPage = () => setPage(1);
 
-  const shareStore = async () => {
-    const shareData = {
-      title: data?.seller.store?.storeName || data?.seller.displayName || "SMAJ PI HUB store",
-      text: data?.seller.store?.description || "Visit this store on SMAJ PI HUB.",
-      url: window.location.href,
-    };
+  const getStoreShareData = () => ({
+    title: data?.seller.store?.storeName || data?.seller.displayName || "SMAJ PI HUB store",
+    text: data?.seller.store?.description || "Visit this store on SMAJ PI HUB.",
+    url: window.location.href,
+  });
+
+  const shareStore = () => {
+    setShareFeedback("");
+    setShareOpen(true);
+  };
+
+  const copyStoreLink = async () => {
+    const url = getStoreShareData().url;
     try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareData.url);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
       } else {
+        const field = document.createElement("textarea");
+        field.value = url;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(field);
+        if (!copied) throw new Error("Copy command was not accepted.");
       }
+      setShareFeedback("Store link copied successfully!");
+    } catch {
+      setShareFeedback("Couldn't copy automatically. Please use your browser's copy option.");
+    }
+  };
+
+  const shareWithDevice = async () => {
+    const shareData = getStoreShareData();
+    if (!navigator.share) {
+      setShareFeedback("Device sharing isn't available here. Choose an app above or copy the link.");
+      return;
+    }
+    try {
+      await navigator.share(shareData);
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        setShareFeedback("Sharing couldn't be opened. Please choose an app or copy the link.");
+      }
     }
   };
 
@@ -108,6 +146,45 @@ const SellerProfilePage = () => {
   return (
     <main className="private-page seller-profile-page">
       {cartToast}
+      {shareOpen ? (() => {
+        const shareData = getStoreShareData();
+        const encodedUrl = encodeURIComponent(shareData.url);
+        const shareMessage = encodeURIComponent(`${shareData.title} — ${shareData.text} ${shareData.url}`);
+        return (
+          <div className="seller-share-backdrop" role="presentation" onClick={() => setShareOpen(false)}>
+            <section className="seller-share-sheet" role="dialog" aria-modal="true" aria-labelledby="seller-share-title" onClick={(event) => event.stopPropagation()}>
+              <div className="seller-share-handle" />
+              <div className="seller-share-heading">
+                <div><h2 id="seller-share-title">Share this store</h2><p>Invite others to discover this store.</p></div>
+                <button type="button" className="seller-share-close" aria-label="Close share panel" onClick={() => setShareOpen(false)}><CloseOutlinedIcon /></button>
+              </div>
+              <div className="seller-share-preview">
+                <div className="seller-share-store-icon"><StorefrontOutlinedIcon /></div>
+                <div className="seller-share-store-copy">
+                  <strong>{data.seller.store?.storeName || data.seller.displayName}</strong>
+                  <span>@{data.seller.piUsername || data.seller.username}</span>
+                  <small>SMAJ PI HUB Store</small>
+                </div>
+              </div>
+              <h3 className="seller-share-label">Share via</h3>
+              <div className="seller-share-apps">
+                <a className="seller-share-app whatsapp" href={`https://wa.me/?text=${shareMessage}`} target="_blank" rel="noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a>
+                <a className="seller-share-app telegram" href={`https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(shareData.title)}`} target="_blank" rel="noreferrer"><SendOutlinedIcon /><span>Telegram</span></a>
+                <a className="seller-share-app facebook" href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noreferrer"><FacebookOutlinedIcon /><span>Facebook</span></a>
+                <a className="seller-share-app email" href={`mailto:?subject=${encodeURIComponent(shareData.title)}&body=${shareMessage}`}><EmailOutlinedIcon /><span>Email</span></a>
+              </div>
+              <div className="seller-share-link-block">
+                <h3 className="seller-share-label">Store link</h3>
+                <div className="seller-share-link-row"><span>{shareData.url}</span></div>
+                <button type="button" className="seller-share-copy" onClick={() => void copyStoreLink()}><ContentCopyOutlinedIcon /> Copy store link</button>
+                {shareFeedback ? <p className={shareFeedback.includes("successfully") ? "seller-share-feedback success" : "seller-share-feedback"} role="status">{shareFeedback.includes("successfully") ? <CheckCircleOutlineOutlinedIcon /> : null}{shareFeedback}</p> : null}
+              </div>
+              <button type="button" className="seller-share-device" onClick={() => void shareWithDevice()}><ShareOutlinedIcon /> More sharing options</button>
+              <p className="seller-share-footer">Share SMAJ PI HUB with your friends.</p>
+            </section>
+          </div>
+        );
+      })() : null}
       <div className="seller-profile-topbar"><button type="button" className="seller-profile-back" aria-label="Go back" onClick={() => navigate(-1)}><ArrowBackOutlinedIcon /></button><h2>{data.seller.store ? "Storefront" : "Seller Profile"}</h2><div className="seller-profile-menu-anchor"><button type="button" aria-label="More seller options" aria-haspopup="menu" aria-expanded={reportMenuOpen} onClick={() => setReportMenuOpen(open => !open)}><MoreHorizOutlinedIcon /></button>{reportMenuOpen ? <><button type="button" className="seller-profile-menu-dismiss" aria-label="Close seller options" onClick={() => setReportMenuOpen(false)} /><div className="seller-profile-dropdown" role="menu"><Link role="menuitem" to="/report-abuse" onClick={() => setReportMenuOpen(false)}>Report seller</Link></div></> : null}</div></div>
       {data.seller.store?.coverImageUrl ? <div className="seller-profile-store-cover"><img src={data.seller.store.coverImageUrl} alt={data.seller.store.storeName + " store cover"} /></div> : null}
       <section className="seller-profile-hero">
