@@ -177,38 +177,32 @@ const MarketplaceProductCard = ({
             <small>{reviewLabel}</small>
           </div>
 
-          <div className="storefront-price-stack">
-            {(() => {
-              const specs = product.specifications || {};
-              const originalPrice = Number(specs["Original Price (PI)"] || 0);
-              const discountPercent = Number(specs["Discount Percent"] || 0);
-              const hasDiscount = Number.isFinite(originalPrice) && originalPrice > pi(product) && discountPercent > 0;
-              return (
-                <>
+          {(() => {
+            const specs = product.specifications || {};
+            const originalPrice = Number(specs["Original Price (PI)"] || 0);
+            const discountPercent = Number(specs["Discount Percent"] || 0);
+            const hasDiscount = Number.isFinite(originalPrice) && originalPrice > pi(product) && discountPercent > 0;
+            return (
+              <>
+                <div className={`storefront-price-stack ${hasDiscount ? "has-discount" : "no-discount"}`}>
                   <strong>{formatPiAmount(pi(product))}</strong>
                   {hasDiscount ? (
                     <span className="storefront-discount-price">
                       <s>{formatPiAmount(originalPrice)}</s>
                       <b>{discountPercent}% OFF</b>
                     </span>
-                  ) : null}
-                </>
-              );
-            })()}
-          </div>
-
-          <div
-            className={`storefront-stock-row${
-              availabilityLabel === "Out of Stock"
-                ? " storefront-stock-row-empty"
-                : ""
-            }`}
-          >
-            <span>
-              <i />
-              {availabilityLabel}
-            </span>
-          </div>
+                  ) : (
+                    <span className="storefront-inline-stock"><i />{availabilityLabel}</span>
+                  )}
+                </div>
+                {hasDiscount ? (
+                  <div className={`storefront-stock-row${availabilityLabel === "Out of Stock" ? " storefront-stock-row-empty" : ""}`}>
+                    <span><i />{availabilityLabel}</span>
+                  </div>
+                ) : null}
+              </>
+            );
+          })()}
         </div>
       </Link>
 

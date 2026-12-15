@@ -23679,3 +23679,27 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
     top: 0 !important;
   }
 }
+
+/* Recently Added cards use the same compact price and stock alignment as SMAJ Store. */
+.beta-product-card { gap: 4px; padding-bottom: 8px; }
+.beta-product-card > strong { min-width: 0; margin: 0 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; }
+.beta-product-card > img, .beta-product-card > .beta-product-placeholder { aspect-ratio: 1 / 1; }
+.beta-product-card .beta-product-price-row { min-width: 0; margin: 0 9px; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
+.beta-product-card .beta-product-price-row b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--smaj-primary); font-size: 11px; line-height: 15px; }
+.beta-product-card .beta-product-price-row s { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--smaj-text-secondary); font-size: 9px; text-overflow: ellipsis; }
+.beta-product-card .beta-product-price-row em { flex: 0 0 auto; padding: 2px 4px; border-radius: 4px; background: #fff0f0; color: #d93636; font-size: 8px; font-style: normal; font-weight: 800; line-height: 11px; }
+.beta-product-card .beta-product-price-row small { flex: 0 0 auto; margin: 0; font-size: 9px; line-height: 14px; white-space: nowrap; }
+.beta-product-card .beta-product-price-row .is-in-stock, .beta-product-card .beta-product-stock.is-in-stock { color: #168348; font-weight: 750; }
+.beta-product-card .beta-product-price-row .is-out-of-stock, .beta-product-card .beta-product-stock.is-out-of-stock { color: #b42318; font-weight: 750; }
+.beta-product-card .beta-product-stock, .beta-product-card .beta-product-location { margin: 0 9px; font-size: 9px; line-height: 13px; }
+.beta-product-card .beta-product-location { color: var(--smaj-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1023px) {
+  .beta-product-strip .mobile-recent-product-card { gap: 3px; padding-bottom: 7px; }
+  .beta-product-strip .mobile-recent-product-card > strong { display: block; min-height: 0; margin: 0 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 15px; }
+  .beta-product-strip .mobile-recent-product-card .mobile-product-category { max-width: calc(100% - 18px); margin: 0 9px; font-size: 9px; line-height: 12px; }
+  .beta-product-strip .mobile-recent-product-card .beta-product-price-row { margin: 0 9px; gap: 3px; }
+  .beta-product-strip .mobile-recent-product-card .beta-product-price-row b { font-size: 10px; }
+  .beta-product-strip .mobile-recent-product-card .beta-product-price-row s { font-size: 8px; }
+  .beta-product-strip .mobile-recent-product-card .beta-product-price-row em { font-size: 7px; }
+  .beta-product-strip .mobile-recent-product-card .beta-product-location, .beta-product-strip .mobile-recent-product-card .beta-product-stock { margin-inline: 9px; font-size: 8px; }
+}

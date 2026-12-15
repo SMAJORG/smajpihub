@@ -205,7 +205,27 @@ const RecentlyAddedSection = ({ products, loading, error, compact = false }: { p
   <section className={compact ? "mobile-feed-section beta-home-section smaj-refined-home-section" : "desktop-feed-section beta-home-section smaj-refined-home-section"}>
     <div className="desktop-feed-section-head mobile-section-heading"><div><h2>Recently Added</h2><p>Fresh products and services from sellers.</p></div><Link to="/store">See all</Link></div>
     <SectionState loading={loading} error={error} empty={!products.length ? "New listings coming soon. Explore SMAJ Store for available products." : ""}>
-      <div className="beta-product-strip">{products.slice(0, 6).map((product) => { const country = countryDisplayName(product.country || product.location?.split(" - ")[0]); const flag = countryFlag(country); const city = product.city || product.stateRegion?.replace(" Emirate", "") || product.location?.split(" - ")[1]?.replace(" Emirate", "") || ""; return <Link to={`/product/${product._id}`} className={`beta-product-card${compact ? " mobile-recent-product-card" : ""}`} key={product._id}>{product.image ? <img src={product.image} alt="" /> : <span className="beta-product-placeholder" /> }<strong>{product.title}</strong>{compact ? <><span className="mobile-product-category">{product.category}</span><span className="mobile-product-details"><b>{formatPiAmount(product.pricePi)}</b><small>{flag ? <span role="img" aria-label={country}>{flag}</span> : "📍"} {city || country || "Global"}</small></span></> : <small>{product.category} - {product.location || "Global"}</small>}</Link>; })}</div>
+      <div className="beta-product-strip">{products.slice(0, 6).map((product) => {
+        const country = countryDisplayName(product.country || product.location?.split(" - ")[0]);
+        const flag = countryFlag(country);
+        const city = product.city || product.stateRegion?.replace(" Emirate", "") || product.location?.split(" - ")[1]?.replace(" Emirate", "") || "";
+        const specs = product.specifications || {};
+        const originalPrice = Number(specs["Original Price (PI)"] || 0);
+        const discountPercent = Number(specs["Discount Percent"] || 0);
+        const hasDiscount = Number.isFinite(originalPrice) && originalPrice > product.pricePi && discountPercent > 0;
+        const inStock = product.productStatus !== "out_of_stock" && (product.quantity === undefined || product.quantity > 0);
+        return <Link to={`/product/${product._id}`} className={`beta-product-card${compact ? " mobile-recent-product-card" : ""}`} key={product._id}>
+          {product.image ? <img src={product.image} alt="" /> : <span className="beta-product-placeholder" /> }
+          <strong>{product.title}</strong>
+          {compact ? <span className="mobile-product-category">{product.category}</span> : <small>{product.category} - {product.location || "Global"}</small>}
+          <span className="beta-product-price-row">
+            <b>{formatPiAmount(product.pricePi)}</b>
+            {hasDiscount ? <><s>{formatPiAmount(originalPrice)}</s><em>{discountPercent}% OFF</em></> : <small className={inStock ? "is-in-stock" : "is-out-of-stock"}>{inStock ? "● In Stock" : "● Out of Stock"}</small>}
+          </span>
+          {hasDiscount ? <small className={inStock ? "beta-product-stock is-in-stock" : "beta-product-stock is-out-of-stock"}>{inStock ? "● In Stock" : "● Out of Stock"}</small> : null}
+          {compact ? <small className="beta-product-location">{flag ? <span role="img" aria-label={country}>{flag}</span> : "📍"} {city || country || "Global"}</small> : null}
+        </Link>;
+      })}</div>
     </SectionState>
   </section>
 );

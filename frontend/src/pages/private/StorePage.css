@@ -183,3 +183,19 @@ html[dir="rtl"] .storefront-page :is([data-testid^="ArrowBack"], [data-testid^="
 .storefront-stores-explore .storefront-section-head>div{flex:1;min-width:0}
 .storefront-stores-explore .storefront-section-head h2{margin:0!important;text-align:left!important}
 .storefront-stores-explore .storefront-section-head .storefront-see-all{margin:0!important;flex:0 0 auto!important;padding:0!important;border:0!important;background:transparent!important;white-space:nowrap}
+
+/* Compact marketplace cards: single-line titles and tightly aligned price rows. */
+.storefront-page .storefront-product-card-compact .storefront-product-body { gap: 4px; padding: 9px 9px 12px; }
+.storefront-page .storefront-product-card-compact .storefront-product-body h2 { min-height: 0; height: 17px; margin: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 17px; }
+.storefront-page .storefront-product-card-compact .storefront-product-rating { gap: 3px; min-height: 13px; }
+.storefront-page .storefront-product-card-compact .storefront-product-rating small { font-size: 9px; line-height: 13px; white-space: nowrap; }
+.storefront-page .storefront-product-card-compact .storefront-price-stack { width: 100%; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; white-space: nowrap; }
+.storefront-page .storefront-product-card-compact .storefront-price-stack strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; }
+.storefront-page .storefront-product-card-compact .storefront-discount-price { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 9px; line-height: 14px; white-space: nowrap; }
+.storefront-page .storefront-product-card-compact .storefront-discount-price s { font-size: 9px; }
+.storefront-page .storefront-product-card-compact .storefront-discount-price b { flex: 0 0 auto; padding: 2px 4px; border-radius: 4px; font-size: 8px; line-height: 11px; }
+.storefront-page .storefront-product-card-compact .storefront-inline-stock { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; color: #168348; font-size: 9px; font-weight: 750; line-height: 14px; white-space: nowrap; }
+.storefront-page .storefront-product-card-compact .storefront-inline-stock i, .storefront-page .storefront-product-card-compact .storefront-stock-row i { width: 6px; height: 6px; flex: 0 0 6px; margin: 0; border-radius: 50%; background: #22c55e; }
+.storefront-page .storefront-product-card-compact .storefront-stock-row { margin: 0; padding: 0; font-size: 9px; line-height: 14px; }
+.storefront-page .storefront-product-card-compact .storefront-stock-row span { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .storefront-page .storefront-product-card-compact .storefront-product-image-wrap { height: auto; aspect-ratio: 1 / 1; padding: 0; } .storefront-page .storefront-product-card-compact .storefront-product-body { padding: 8px; gap: 3px; } .storefront-page .storefront-product-card-compact .storefront-product-body h2 { font-size: 11px; } }

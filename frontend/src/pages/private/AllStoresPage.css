@@ -112,3 +112,34 @@
  .all-stores-grid .all-stores-card{min-height:82px}
  .all-stores-section-head h2{font-size:17px}
 }
+
+/* Keep the complete Stores to explore directory visible and scroll vertically. */
+.all-stores-page { overflow-x: clip; }
+.all-stores-search { min-height: 44px; gap: 7px; padding: 4px 5px 4px 11px; border-radius: 12px; }
+.all-stores-search-submit { min-width: 38px !important; width: 38px; min-height: 34px !important; height: 34px; padding: 0 !important; border-radius: 9px !important; }
+.all-stores-search-submit span { display: none; }
+.all-stores-search-submit svg { font-size: 18px; }
+.all-stores-filters { gap: 7px; margin-bottom: 16px; }
+.all-stores-filters button { min-height: 34px; padding: 7px 12px; font-size: 11px; }
+.all-stores-grid { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-columns: auto; gap: 9px; overflow: visible; padding: 0; }
+.all-stores-grid .all-stores-card { min-width: 0; width: 100%; }
+.all-stores-card { min-height: 76px; gap: 8px; padding: 9px; border-radius: 11px; }
+.all-stores-avatar { flex-basis: 40px; width: 40px; height: 40px; }
+.all-stores-card-copy { gap: 3px; }
+.all-stores-card-copy>strong { font-size: 11px; }
+.all-stores-card-copy>small, .all-stores-card-stats { font-size: 9px; }
+.all-stores-section { margin-bottom: 18px; }
+.all-stores-section-head { margin-bottom: 8px; }
+.all-stores-section-head h2 { font-size: 16px; }
+.all-stores-load-more { min-height: 36px; margin-top: 12px; padding: 8px 13px; font-size: 11px; }
+@media (max-width: 640px) {
+  .all-stores-page { padding: 12px 10px 24px; }
+  .all-stores-topbar { margin-bottom: 10px; }
+  .all-stores-search { min-height: 42px; }
+  .all-stores-search-submit { min-width: 34px !important; width: 34px; min-height: 32px !important; height: 32px; }
+  .all-stores-featured-rail .all-stores-card { flex-basis: min(78vw, 270px); }
+  .all-stores-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-columns: auto; gap: 7px; }
+  .all-stores-grid .all-stores-card { min-height: 74px; padding: 7px; }
+  .all-stores-avatar { flex-basis: 34px; width: 34px; height: 34px; }
+}
+@media (max-width: 340px) { .all-stores-grid { grid-template-columns: 1fr; } }
