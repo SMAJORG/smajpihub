@@ -577,10 +577,10 @@ export default function mountCourseEndpoints(router: Router) {
         course_type: courseType,
         price_pi: pricePi,
         price_usdt: priceUsdt,
-        discount_price_pi: body.discount_price_pi
+        discount_price_pi: body.discount_price_pi !== undefined && body.discount_price_pi !== null && body.discount_price_pi !== ""
           ? safeNumber(body.discount_price_pi)
           : undefined,
-        discount_price_usdt: body.discount_price_usdt
+        discount_price_usdt: body.discount_price_usdt !== undefined && body.discount_price_usdt !== null && body.discount_price_usdt !== ""
           ? safeNumber(body.discount_price_usdt)
           : undefined,
         instructor_id: currentUser._id.toString(),
@@ -919,7 +919,7 @@ export default function mountCourseEndpoints(router: Router) {
         });
 
       await assertInstitutionCourse(req, course, "enroll");
-      if (course.course_type === "paid") await assertInstitutionCourse(req, course, "payment");
+      if (course.course_type === "paid" && !(typeof course.discount_price_pi === "number" && course.discount_price_pi === 0)) await assertInstitutionCourse(req, course, "payment");
       const existing = await enrollmentCollection.findOne({
         user_id: currentUser._id.toString(),
         course_id: course._id.toString(),
