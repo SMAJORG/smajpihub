@@ -27,7 +27,6 @@ const CourseDetailPage = () => {
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [payment, setPayment] = useState<CoursePayment | null>(null);
   const [message, setMessage] = useState("");
-  const [query, setQuery] = useState("");
 
   useEffect(() => {
     let cancelled = false;
