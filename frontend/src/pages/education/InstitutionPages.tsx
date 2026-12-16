@@ -348,7 +348,7 @@ export function InstitutionsPage() {
               <button type="button" onClick={() => { setParams({}); setFiltersOpen(false); }}>Clear filters</button>
             </section>
           ) : null}
-          <div className="institution-actions">
+          <div className="institution-actions institutions-pagination">
             <button
               disabled={!result || result.page <= 1}
               onClick={() => {
