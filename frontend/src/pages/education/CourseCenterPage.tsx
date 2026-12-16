@@ -94,7 +94,7 @@ const CourseCenterPage = () => {
           </button>
           {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
           <aside className={`courses-catalog-filters education-filter-sheet${filtersOpen ? " open" : ""}`} aria-label="Course filters" role="dialog" aria-modal="true">
-            <div className="courses-filter-heading"><div><span>REFINE RESULTS</span><h2>Filter courses</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
+            <div className="courses-filter-heading"><div><h2>Filter courses</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
             <label>
               Search
               <span className="courses-filter-search">
