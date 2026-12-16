@@ -1,13 +1,13 @@
 /* Shared mobile filter sheet used across Education directories. */
 .education-filter-trigger {
   display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
-  min-height: 44px; padding: .65rem 1rem; border: 1px solid #d8dde5;
-  border-radius: 12px; background: #fff; color: #243244; font: inherit;
+  min-height: 44px; padding: .65rem 1rem; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface); color: var(--text); font: inherit;
   font-weight: 700; cursor: pointer;
 }
 .education-filter-backdrop {
   position: fixed; inset: 0; z-index: 1400; border: 0; padding: 0;
-  background: rgba(10, 18, 32, .58); backdrop-filter: blur(3px);
+  background: color-mix(in srgb, var(--text) 58%, transparent); backdrop-filter: blur(3px);
 }
 .education-filter-sheet {
   box-sizing: border-box;
@@ -17,31 +17,31 @@
   margin: 0 0 .4rem;
 }
 .education-filter-sheet-heading span {
-  display: block; color: #28749a; font-size: .68rem; font-weight: 800;
+  display: block; color: var(--primary); font-size: .68rem; font-weight: 800;
   letter-spacing: .12em; margin-bottom: .2rem;
 }
 .education-filter-sheet-heading h2,
 .universities-filter-heading h2,
-.courses-filter-heading h2 { margin: 0; color: #17212e; font-size: 1.12rem; }
+.courses-filter-heading h2 { margin: 0; color: var(--text); font-size: 1.12rem; }
 .universities-filter-heading,
 .courses-filter-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .universities-filter-heading span,
-.courses-filter-heading > div > span { display: block; color: #28749a; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
+.courses-filter-heading > div > span { display: block; color: var(--primary); font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
 .universities-filter-heading > button,
-.courses-filter-heading > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #17212e; cursor: pointer; }
+.courses-filter-heading > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
 .education-filter-sheet-heading > button {
   display: grid; place-items: center; width: 36px; height: 36px;
-  border: 0; border-radius: 50%; background: transparent; color: #17212e; cursor: pointer;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
 }
 .education-filter-sheet-actions {
   display: grid; grid-template-columns: 1fr 1.35fr; gap: .55rem; margin-top: .4rem;
 }
 .education-filter-sheet-actions button {
-  min-height: 44px; border: 1px solid #d7dce2; border-radius: 9px;
-  background: #fff; color: #344054; font: inherit; font-weight: 700; cursor: pointer;
+  min-height: 44px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
 }
 .education-filter-sheet-actions button:last-child {
-  background: #28749a; border-color: #28749a; color: #fff;
+  background: var(--primary); border-color: var(--primary); color: var(--surface);
 }
 @media (max-width: 767px) {
   .universities-catalog-filters.education-filter-sheet,
@@ -52,9 +52,9 @@
     display: none; position: fixed; z-index: 1401; left: 0; right: 0; bottom: 0;
     width: 100%; max-height: min(78vh, 620px); overflow-y: auto;
     box-sizing: border-box; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-    gap: .65rem; flex-direction: column; align-items: stretch; transform: translateY(0); transition: transform .22s ease; border: 1px solid #e4e7ec; border-bottom: 0;
-    border-radius: 22px 22px 0 0; background: #fff;
-    box-shadow: 0 -14px 45px rgba(16, 24, 40, .18);
+    gap: .65rem; flex-direction: column; align-items: stretch; transform: translateY(0); transition: transform .22s ease; border: 1px solid var(--border); border-bottom: 0;
+    border-radius: 22px 22px 0 0; background: var(--surface);
+    box-shadow: 0 -14px 45px var(--shadow-soft);
   }
   .universities-catalog-filters.education-filter-sheet.open,
   .courses-catalog-filters.education-filter-sheet.open,
@@ -65,7 +65,7 @@
   .institution-filter.education-filter-sheet label,
   .tutors-filter-sheet label {
     display: flex; flex-direction: column; gap: .25rem; min-width: 0;
-    color: #344054; font-size: .78rem; font-weight: 700;
+    color: var(--text); font-size: .78rem; font-weight: 700;
   }
   .education-filter-sheet input,
   .education-filter-sheet select,
@@ -74,8 +74,8 @@
   .tutors-filter-sheet input,
   .tutors-filter-sheet select {
     box-sizing: border-box; width: 100%; min-height: 40px; padding: .55rem .7rem;
-    border: 1px solid #d9dee6; border-radius: 8px; background: #fff;
-    color: #344054; font: inherit; font-size: .85rem;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    color: var(--text); font: inherit; font-size: .85rem;
   }
   .education-filter-sheet .universities-filter-search,
   .education-filter-sheet .courses-filter-search { width: 100%; }
@@ -85,6 +85,6 @@
   .universities-filter-heading > button,
   .courses-filter-heading > button { display: inline-flex; }
   .universities-filter-backdrop,
-  .courses-filter-backdrop { display: block; position: fixed; inset: 0; z-index: 1400; background: rgba(10, 18, 32, .58); backdrop-filter: blur(3px); }
+  .courses-filter-backdrop { display: block; position: fixed; inset: 0; z-index: 1400; background: color-mix(in srgb, var(--text) 58%, transparent); backdrop-filter: blur(3px); }
   .education-filter-backdrop { display: block; }
 }
