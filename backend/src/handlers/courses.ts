@@ -945,7 +945,7 @@ export default function mountCourseEndpoints(router: Router) {
 
       const originalPricePi = safeNumber(course.price_pi, 0);
       const hasValidDiscount = course.course_type === "paid" && typeof course.discount_price_pi === "number" && Number.isFinite(course.discount_price_pi) && course.discount_price_pi >= 0 && course.discount_price_pi < originalPricePi;
-      const payablePricePi = hasValidDiscount ? course.discount_price_pi : originalPricePi;
+      const payablePricePi = hasValidDiscount ? (course.discount_price_pi as number) : originalPricePi;
       const originalPriceUsdt = safeNumber(course.price_usdt, 0);
       const payablePriceUsdt = hasValidDiscount ? (typeof course.discount_price_usdt === "number" ? Math.max(0, course.discount_price_usdt) : originalPricePi > 0 ? originalPriceUsdt * payablePricePi / originalPricePi : 0) : originalPriceUsdt;
       const enrollmentType = course.course_type === "free" || payablePricePi === 0 ? "free" : "paid";
