@@ -50,7 +50,6 @@ export const OnlineCourseCard = ({ course }: { course: Course }) => {
           {course.estimated_duration && <span>{course.estimated_duration}</span>}
         </div>
         <footer className="course-card-footer">
-          {<></>}
           <div className="course-card-pricing">
             {courseTypeBadge(course)}
             {coursePricing(course).hasDiscount && <span className="course-card-discount"><s>{formatPiAmount(coursePricing(course).original)} π</s><b>{coursePricing(course).discountPercent}% OFF</b></span>}
