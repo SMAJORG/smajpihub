@@ -187,3 +187,49 @@
   appearance: none !important;
   -webkit-appearance: none !important;
 }
+
+
+/* Filter sheet: one clean panel edge and a single outlined search control. */
+@media (max-width: 767px) {
+  .education-filter-sheet {
+    border: 0 !important;
+    outline: 0 !important;
+  }
+  .education-filter-sheet .tutors-search-input {
+    gap: .3rem !important;
+  }
+  .education-filter-sheet .tutors-search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 .7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .education-filter-sheet .tutors-search-field > svg {
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
+    margin-right: .45rem;
+    color: var(--muted, #8994a3);
+  }
+  .education-filter-sheet .tutors-search-field > input[type="search"] {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: .45rem 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .education-filter-sheet .tutors-search-field:focus-within {
+    border-color: var(--primary);
+  }
+}
