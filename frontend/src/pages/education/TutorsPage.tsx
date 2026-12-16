@@ -27,7 +27,8 @@ const TutorsPage = () => {
 
   const subjects = useMemo(() => [...new Set(verifiedTutors.flatMap(tutor => tutor.subjects))].sort(), [verifiedTutors]);
   const languages = useMemo(() => [...new Set(verifiedTutors.flatMap(tutor => tutor.languages))].sort(), [verifiedTutors]);
-  const hasFilters = Boolean(query || subject || language);
+  const activeFilterCount = [query, subject, language].filter(Boolean).length;
+  const hasFilters = activeFilterCount > 0;
   const tutors = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return verifiedTutors.filter(tutor => {
@@ -51,7 +52,7 @@ const TutorsPage = () => {
           <p>Search approved tutors by subject and language. Review their profile before requesting a lesson.</p>
         </section>
         <section className="tutors-search-panel" aria-label="Find a tutor">
-          <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters {hasFilters && <span>3</span>}</button>
+          <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters {hasFilters && <span>{activeFilterCount}</span>}</button>
           {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
           <div className={"courses-catalog-filters education-filter-sheet tutors-filter-sheet" + (filtersOpen ? " open" : "")} role="dialog" aria-modal="true" aria-label="Filter tutors">
             <div className="courses-filter-heading"><div><span>REFINE RESULTS</span><h2>Filter tutors</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
