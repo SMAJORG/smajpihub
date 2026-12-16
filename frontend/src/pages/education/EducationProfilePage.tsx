@@ -24,6 +24,7 @@ const EducationProfilePage = () => {
   const completion = useMemo(() => [displayName, user?.country, avatar, user?.bio, user?.language].filter(Boolean).length * 20, [avatar, displayName, user]);
   const confirm = () => { if (avatar) window.localStorage.setItem(PHOTO_KEY, avatar); setPhotoChoice("confirmed"); };
   const shownAvatar = photoChoice === "confirmed" ? avatar : "";
+  return <AppLayout showHeader={false} showFooter={false}><main className="edu-profile-page">
     <EducationBackBar current="My Profile" />
     <section className="edu-profile-hero"><span>MY EDUCATION</span><h1>Your learning profile</h1><p>Keep your courses, certificates, tutor activity, and education identity together.</p></section>
     <section className="edu-profile-card"><div className="edu-profile-avatar">{shownAvatar ? <img src={shownAvatar} alt={`${displayName} profile`} /> : initials}</div><div><span className="edu-profile-label">SMAJ PI EDUCATION PROFILE</span><h2>{displayName}</h2><p><LocationOnOutlinedIcon /> {user?.country || "Add your country in SMAJ profile"}</p><p><VerifiedOutlinedIcon /> @{user?.piUsername || user?.username || "Pi user"}</p></div><Link to="/profile">Edit SMAJ profile</Link></section>
