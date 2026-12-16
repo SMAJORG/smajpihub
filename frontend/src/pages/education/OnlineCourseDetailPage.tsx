@@ -4,7 +4,6 @@ import { Link, useParams } from "react-router-dom";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import AppLayout from "../../layouts/AppLayout";
-import EducationHeader from "./EducationHeader";
 import {
   approveCoursePayment,
   completeCoursePayment,
@@ -136,7 +135,6 @@ const CourseDetailPage = () => {
     return (
       <AppLayout showHeader={false} showFooter={false}>
         <main className="courses-page">
-          <EducationHeader query={query} onQueryChange={setQuery} />
           <div className="courses-loading">Loading course...</div>
         </main>
       </AppLayout>
@@ -147,7 +145,6 @@ const CourseDetailPage = () => {
     return (
       <AppLayout showHeader={false} showFooter={false}>
         <main className="courses-page">
-          <EducationHeader query={query} onQueryChange={setQuery} />
           <div className="courses-error">
             <p>{error || "Course not found."}</p>
             <Link to="/services/education/courses" className="courses-primary-btn">
@@ -173,7 +170,6 @@ const CourseDetailPage = () => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="courses-page">
-        <EducationHeader query={query} onQueryChange={setQuery} />
         <div className="course-detail">
           <Link to="/services/education/courses" className="course-back-link">
             <ArrowBackOutlinedIcon />
