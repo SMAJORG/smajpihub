@@ -48,7 +48,6 @@ const commaList = (value: string) =>
     .map(item => item.trim())
     .filter(Boolean);
 function EducationShell({ children }: { children: ReactNode }) {
-  const [query, setQuery] = useState("");
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="education-page institution-page">
