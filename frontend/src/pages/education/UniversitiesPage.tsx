@@ -7,7 +7,6 @@ import AppLayout from "../../layouts/AppLayout";
 import UniversityCard from "../../components/education/UniversityCard";
 import { getUniversities } from "../../lib/educationApi";
 import type { University } from "../../types/education";
-import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import "../../components/education/education.css";
 import "../../components/education/education-filter-sheet.css";
@@ -92,7 +91,6 @@ const UniversitiesPage = () => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="universities-page">
-        <EducationHeader
           query={applied.q}
           onQueryChange={value => {
             setDraft(current => ({ ...current, q: value }));
