@@ -161,7 +161,12 @@ const CourseDetailPage = () => {
   }
 
   const isEnrolled = enrollment?.status === "active" || enrollment?.status === "completed";
-  const isPaid = course.course_type === "paid";
+  const originalPricePi = Number(course.price_pi) || 0;
+  const hasDiscount = course.course_type === "paid" && typeof course.discount_price_pi === "number" && Number.isFinite(course.discount_price_pi) && course.discount_price_pi >= 0 && course.discount_price_pi < originalPricePi;
+  const currentPricePi = hasDiscount ? course.discount_price_pi as number : originalPricePi;
+  const discountPercent = hasDiscount && originalPricePi > 0 ? Math.round(((originalPricePi - currentPricePi) / originalPricePi) * 100) : 0;
+  const isFree = course.course_type === "free" || (hasDiscount && currentPricePi === 0);
+  const isPaid = !isFree;
   const institutionEnrollmentAllowed = !course.institutionId || course.institutionEnrollmentEnabled === true;
   const needsPayment = institutionEnrollmentAllowed && isPaid && !isEnrolled && payment && payment.status === "pending";
 
@@ -191,12 +196,10 @@ const CourseDetailPage = () => {
                   {course.certificate_enabled && (!course.institutionId || course.institutionCertificateEnabled) && <span>Certificate Available</span>}
                 </div>
                 <footer className="course-detail-actions">
-                  <strong className={course.course_type === "free" ? "course-price-free" : "course-price-paid"}>
-                    {course.course_type === "free" ? "FREE" : `${formatPiAmount(course.price_pi)} Pi`}
-                  </strong>
+                  <div className="course-detail-pricing"><strong className={isFree ? "course-price-free" : "course-price-paid"}>{isFree ? "FREE" : `${formatPiAmount(currentPricePi)} Pi`}</strong>{hasDiscount && <span className="course-detail-discount"><s>{formatPiAmount(originalPricePi)} Pi</s><b>{discountPercent}% OFF</b></span>}</div>
                   {!isEnrolled && institutionEnrollmentAllowed && (
                     <button className="course-primary-btn" onClick={handleEnroll} disabled={enrolling}>
-                      {enrolling ? "Enrolling..." : course.course_type === "free" ? "Enroll Free" : "Enroll with Pi"}
+                      {enrolling ? "Enrolling..." : isFree ? "Enroll Free" : "Enroll with Pi"}
                       {isPaid && <AccountBalanceWalletOutlinedIcon />}
                     </button>
                   )}
