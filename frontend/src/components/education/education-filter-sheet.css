@@ -20,7 +20,15 @@
   display: block; color: #28749a; font-size: .68rem; font-weight: 800;
   letter-spacing: .12em; margin-bottom: .2rem;
 }
-.education-filter-sheet-heading h2 { margin: 0; color: #17212e; font-size: 1.12rem; }
+.education-filter-sheet-heading h2,
+.universities-filter-heading h2,
+.courses-filter-heading h2 { margin: 0; color: #17212e; font-size: 1.12rem; }
+.universities-filter-heading,
+.courses-filter-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.universities-filter-heading span,
+.courses-filter-heading > div > span { display: block; color: #28749a; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
+.universities-filter-heading > button,
+.courses-filter-heading > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #17212e; cursor: pointer; }
 .education-filter-sheet-heading > button {
   display: grid; place-items: center; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: transparent; color: #17212e; cursor: pointer;
@@ -44,7 +52,7 @@
     display: none; position: fixed; z-index: 1401; left: 0; right: 0; bottom: 0;
     width: 100%; max-height: min(78vh, 620px); overflow-y: auto;
     box-sizing: border-box; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-    gap: .65rem; border: 1px solid #e4e7ec; border-bottom: 0;
+    gap: .65rem; transform: translateY(0); transition: transform .22s ease; border: 1px solid #e4e7ec; border-bottom: 0;
     border-radius: 22px 22px 0 0; background: #fff;
     box-shadow: 0 -14px 45px rgba(16, 24, 40, .18);
   }
@@ -74,5 +82,9 @@
   .education-filter-sheet .universities-filter-search input,
   .education-filter-sheet .courses-filter-search input { padding-left: 2rem; }
   .education-filter-trigger { width: 100%; justify-content: flex-start; }
+  .universities-filter-heading > button,
+  .courses-filter-heading > button { display: inline-flex; }
+  .universities-filter-backdrop,
+  .courses-filter-backdrop { display: block; position: fixed; inset: 0; z-index: 1400; background: rgba(10, 18, 32, .58); backdrop-filter: blur(3px); }
   .education-filter-backdrop { display: block; }
 }
