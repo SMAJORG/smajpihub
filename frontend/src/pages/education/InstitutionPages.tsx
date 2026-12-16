@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
@@ -22,6 +24,7 @@ import {
   type InstitutionRecord,
 } from "../../types/institutions";
 import "./Institutions.css";
+import "../../components/education/education-filter-sheet.css";
 const errorText = (error: unknown) =>
   isAxiosError<{ message?: string }>(error)
     ? error.response?.data?.message || error.message
@@ -206,6 +209,7 @@ function ProfileFields({
 }
 export function InstitutionsPage() {
   const [params, setParams] = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [result, setResult] = useState<{
     institutions: Institution[];
     total: number;
@@ -242,6 +246,7 @@ export function InstitutionsPage() {
       if (String(value).trim()) next.set(key, String(value).trim());
     });
     setParams(next);
+    setFiltersOpen(false);
   };
   return (
     <EducationShell>
@@ -253,7 +258,10 @@ export function InstitutionsPage() {
         <Link to="/education/institution-portal">Institution Portal</Link>
         <Link to="/education/institution-learning">My institution learning</Link>
       </div>
-      <form className="institution-filter" onSubmit={filter} key={query}>
+      <button className="education-filter-trigger" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters</button>
+      {filtersOpen && <button className="education-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
+      <form className={"institution-filter education-filter-sheet" + (filtersOpen ? " open" : "")} onSubmit={filter} key={query} role="dialog" aria-modal="true" aria-label="Filter institutions">
+        <div className="education-filter-sheet-heading"><div><span>REFINE RESULTS</span><h2>Filter institutions</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
         <label>
           Search
           <input name="q" defaultValue={params.get("q") || ""} placeholder="Institution or subject" />
@@ -302,10 +310,7 @@ export function InstitutionsPage() {
             <option value="directory">NOT YET A SMAJ PARTNER</option>
           </select>
         </label>
-        <button type="submit">Apply filters</button>
-        <button type="button" onClick={() => setParams({})}>
-          Clear
-        </button>
+        <div className="education-filter-sheet-actions"><button type="button" onClick={() => { setParams({}); setFiltersOpen(false); }}>Reset</button><button type="submit">Show results</button></div>
       </form>
       <p>
         Directory inclusion does not imply a SMAJ partnership. Non-partner listings provide public information only.
