@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
-import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import EducationHeader from "./EducationHeader";
@@ -51,14 +51,14 @@ const TutorsPage = () => {
           <p>Search approved tutors by subject and language. Review their profile before requesting a lesson.</p>
         </section>
         <section className="tutors-search-panel" aria-label="Find a tutor">
-          <button className="education-filter-trigger" type="button" onClick={() => setFiltersOpen(true)}><TuneRoundedIcon /> Filters {hasFilters ? "•" : ""}</button>
-          {filtersOpen && <button className="education-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
-          <div className={"education-filter-sheet tutors-filter-sheet" + (filtersOpen ? " open" : "")} role="dialog" aria-modal="true" aria-label="Filter tutors">
-            <div className="education-filter-sheet-heading"><div><span>REFINE RESULTS</span><h2>Filter tutors</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
+          <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters {hasFilters && <span>3</span>}</button>
+          {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
+          <div className={"courses-catalog-filters education-filter-sheet tutors-filter-sheet" + (filtersOpen ? " open" : "")} role="dialog" aria-modal="true" aria-label="Filter tutors">
+            <div className="courses-filter-heading"><div><span>REFINE RESULTS</span><h2>Filter tutors</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
             <label className="tutors-search-input">Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search tutor, subject, or skill" aria-label="Search verified tutors" /></label>
             <label><span>Subject</span><select value={subject} onChange={event => setSubject(event.target.value)}><option value="">All subjects</option>{subjects.map(value => <option key={value}>{value}</option>)}</select></label>
             <label><span>Language</span><select value={language} onChange={event => setLanguage(event.target.value)}><option value="">All languages</option>{languages.map(value => <option key={value}>{value}</option>)}</select></label>
-            <div className="education-filter-sheet-actions"><button type="button" onClick={clearFilters}>Reset</button><button type="button" onClick={() => setFiltersOpen(false)}>Show results</button></div>
+            <div className="courses-filter-actions"><button className="courses-clear-filters" type="button" onClick={clearFilters}>Reset</button><button className="courses-apply-filters" type="button" onClick={() => setFiltersOpen(false)}>Show results</button></div>
           </div>
           <p className="tutors-results-count">{loading ? "Loading verified tutors…" : `${tutors.length} verified ${tutors.length === 1 ? "tutor" : "tutors"} found`}</p>
         </section>
