@@ -7,7 +7,6 @@ import AppLayout from "../../layouts/AppLayout";
 import OnlineCourseCard from "../../components/education/OnlineCourseCard";
 import { getCourses } from "../../lib/coursesApi";
 import type { Course, CourseType, CourseLevel } from "../../types/courses";
-import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import "../../components/education/courses.css";
 import "../../components/education/education-filter-sheet.css";
@@ -80,7 +79,6 @@ const CourseCenterPage = () => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="courses-page">
-        <EducationHeader query={query} onQueryChange={(value) => { setPage(1); updateFilter("q", value); }} searchPath="/services/education/courses" />
         <EducationBackBar current="Online Courses" to="/services/education" />
         <section className="courses-hero">
           <span className="courses-kicker">ONLINE COURSES</span>
