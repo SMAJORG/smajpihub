@@ -13,7 +13,6 @@ import "../../pages/EducationPage.css";
 const CourseDetailPage = () => {
   const { courseId } = useParams();
   const [course, setCourse] = useState<EducationCourse | undefined>(undefined);
-  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
