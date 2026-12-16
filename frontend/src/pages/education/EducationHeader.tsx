@@ -39,7 +39,7 @@ const EducationHeader = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const isEducationHome = pathname.replace(/\\/+$/, "") === "/services/education";
+  const isEducationHome = pathname === "/services/education" || pathname === "/services/education/";
 
   if (!isEducationHome) return null;
 
