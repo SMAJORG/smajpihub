@@ -25,6 +25,12 @@ services:
     envVars:
       - key: PI_NETWORK
         sync: false
+      # Keep Pi Platform API credentials in Render's encrypted environment.
+      # Set the key matching PI_COMMERCE_MODE; never commit the value.
+      - key: PI_API_KEY
+        sync: false
+      - key: PI_MAINNET_API_KEY
+        sync: false
       - key: TRANSLATION_API_URL
         value: https://smajpihub-translate.onrender.com
       - key: TRANSLATION_API_URL_AR
