@@ -1,0 +1,73 @@
+.dashboard-desktop-coming-soon {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-desktop-coming-soon {
+    min-height: calc(100vh - 72px);
+    display: grid;
+    place-items: center;
+    padding: 48px 24px;
+    background: var(--private-page-bg, #f5f7fb);
+  }
+
+  .dashboard-desktop-coming-soon + .private-home {
+    display: none;
+  }
+}
+
+.dashboard-coming-soon-card {
+  width: min(100%, 560px);
+  padding: 52px 44px;
+  border: 1px solid var(--private-border, #e6eaf0);
+  border-radius: 24px;
+  background: var(--private-card-bg, #fff);
+  box-shadow: 0 18px 55px rgba(20, 35, 60, 0.08);
+  text-align: center;
+}
+
+.dashboard-coming-soon-mark {
+  display: inline-grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 18px;
+  background: #6d4aff;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.dashboard-coming-soon-eyebrow {
+  margin: 18px 0 8px;
+  color: var(--private-muted, #778196);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.dashboard-coming-soon-card h1 {
+  margin: 0;
+  color: var(--private-text, #172033);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+}
+
+.dashboard-coming-soon-pill {
+  display: inline-flex;
+  margin: 18px 0 10px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #f0ecff;
+  color: #6242d9;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.dashboard-coming-soon-card > p:last-child {
+  max-width: 420px;
+  margin: 8px auto 0;
+  color: var(--private-muted, #697386);
+  font-size: 15px;
+  line-height: 1.7;
+}
