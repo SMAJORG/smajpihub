@@ -6,7 +6,6 @@ import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import AppLayout from "../../layouts/AppLayout";
-import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { axiosClient } from "../../lib/axiosClient";
@@ -53,7 +52,6 @@ function EducationShell({ children }: { children: ReactNode }) {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="education-page institution-page">
-        <EducationHeader query={query} onQueryChange={setQuery} />
         <EducationBackBar current="Institutions" />
         <section className="institution-content">{children}</section>
       </main>
