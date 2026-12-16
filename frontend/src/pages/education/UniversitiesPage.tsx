@@ -91,16 +91,6 @@ const UniversitiesPage = () => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="universities-page">
-          query={applied.q}
-          onQueryChange={value => {
-            setDraft(current => ({ ...current, q: value }));
-            const next = new URLSearchParams(searchParams);
-            value.trim() ? next.set("q", value) : next.delete("q");
-            setPage(1);
-            setSearchParams(next);
-          }}
-          searchPath="/services/education/universities"
-        />
         <EducationBackBar current="Universities" />
         <section className="universities-hero">
           <span className="universities-kicker">GLOBAL DISCOVERY</span>
