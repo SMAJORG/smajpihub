@@ -271,7 +271,7 @@ const NotificationsPage = () => {
               ? "Important SMAJ PI HUB updates can also appear in your Pi App Notification Center."
               : piNotifications?.configured
                 ? "Choose whether SMAJ PI HUB may send updates to your Pi App Notification Center."
-                : "Pi App notifications are not configured on this server yet."}
+                : "Server setup required: configure PI_MAINNET_API_KEY for Mainnet, or PI_API_KEY for legacy/Testnet, in the backend hosting environment. Never add this key to the app or GitHub source."}
           </p>
         </div>
         <button
