@@ -1,7 +1,6 @@
 import SmajVerifiedBadge from "../../components/SmajVerifiedBadge";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
