@@ -253,6 +253,16 @@ const isEmployer = (user: any) =>
   isAdmin(user) || user.role === "seller" || user.jobsRole === "employer";
 const validObjectIds = (ids: string[]) =>
   ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id));
+const findJobUserById = async (req: Request, id: unknown) => {
+  const value = String(id || "").trim();
+  if (!value || !req.app.locals.userCollection) return null;
+  return req.app.locals.userCollection.findOne({
+    $or: [
+      { uid: value },
+      ...(ObjectId.isValid(value) ? [{ _id: new ObjectId(value) }] : []),
+    ],
+  });
+};
 const enrichApplicationsWithCandidateProfiles = async (req: Request, applications: any[]) => {
   const candidateIds = Array.from(new Set(applications.map((application) => application.candidateId).filter(Boolean)));
   if (!candidateIds.length) return applications;
@@ -1085,9 +1095,7 @@ export default function mountJobsEndpoints(router: Router) {
     const result =
       await req.app.locals.jobApplicationCollection.insertOne(application);
     await audit(req, user, "application.created", req.params.jobId);
-    const employer = ObjectId.isValid(job.employerId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(job.employerId) })
-      : null;
+    const employer = await findJobUserById(req, job.employerId);
     if (employer) {
       await createNotification(req.app, {
         userId: employer.uid,
@@ -1251,9 +1259,7 @@ export default function mountJobsEndpoints(router: Router) {
     await audit(req, user, "application.status_changed", req.params.id, {
       status,
     });
-    const candidate = ObjectId.isValid(application.candidateId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.candidateId) })
-      : null;
+    const candidate = await findJobUserById(req, application.candidateId);
     if (candidate) {
       await createNotification(req.app, {
         userId: candidate.uid,
@@ -1309,9 +1315,7 @@ export default function mountJobsEndpoints(router: Router) {
       { $push: { interviews: interview } },
     );
     await audit(req, user, "application.interview_scheduled", req.params.id, { scheduledAt: interview.scheduledAt });
-    const candidate = ObjectId.isValid(application.candidateId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.candidateId) })
-      : null;
+    const candidate = await findJobUserById(req, application.candidateId);
     if (candidate) {
       await createNotification(req.app, {
         userId: candidate.uid,
@@ -1623,9 +1627,7 @@ export default function mountJobsEndpoints(router: Router) {
       { $set: { offer, status: "offer_sent", updatedAt: now }, $push: { statusHistory: { status: "offer_sent", at: now, actorId: userId(user) } } },
     );
     await audit(req, user, "application.offer_sent", req.params.id, { amountPi, period });
-    const candidate = ObjectId.isValid(application.candidateId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.candidateId) })
-      : await req.app.locals.userCollection?.findOne({ uid: application.candidateId });
+    const candidate = await findJobUserById(req, application.candidateId);
     if (candidate) await createNotification(req.app, {
       userId: candidate.uid,
       actorId: userId(user),
@@ -1657,9 +1659,7 @@ export default function mountJobsEndpoints(router: Router) {
       { $set: { "offer.status": decision, "offer.respondedAt": now, status, updatedAt: now }, $push: { statusHistory: { status, at: now, actorId: userId(user) } } },
     );
     await audit(req, user, `application.offer_${decision}`, req.params.id);
-    const employer = ObjectId.isValid(application.employerId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.employerId) })
-      : null;
+    const employer = await findJobUserById(req, application.employerId);
     if (employer) await createNotification(req.app, {
       userId: employer.uid,
       actorId: userId(user),
@@ -1703,9 +1703,7 @@ export default function mountJobsEndpoints(router: Router) {
     };
     await req.app.locals.jobPaymentCollection.insertOne(payment);
     await audit(req, user, "salary.recorded", payment.paymentRecordId, { amountPi, txid });
-    const candidate = ObjectId.isValid(application.candidateId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.candidateId) })
-      : await req.app.locals.userCollection?.findOne({ uid: application.candidateId });
+    const candidate = await findJobUserById(req, application.candidateId);
     if (candidate) await createNotification(req.app, {
       userId: candidate.uid,
       actorId: userId(user),
@@ -1751,9 +1749,7 @@ export default function mountJobsEndpoints(router: Router) {
         { $set: { status: "completed", confirmedAt: now, updatedAt: now } },
       );
       await audit(req, user, "salary.confirmed", payment.paymentRecordId);
-      const employer = ObjectId.isValid(application.employerId) && req.app.locals.userCollection
-        ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.employerId) })
-        : null;
+      const employer = await findJobUserById(req, application.employerId);
       if (employer) await createNotification(req.app, {
         userId: employer.uid,
         actorId: userId(user),
@@ -1786,9 +1782,7 @@ export default function mountJobsEndpoints(router: Router) {
       { $set: { status: "disputed", disputeId: dispute.disputeId, updatedAt: now } },
     );
     await audit(req, user, "salary.disputed", payment.paymentRecordId, { disputeId: dispute.disputeId });
-    const employer = ObjectId.isValid(application.employerId) && req.app.locals.userCollection
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.employerId) })
-      : null;
+    const employer = await findJobUserById(req, application.employerId);
     if (employer) await createNotification(req.app, {
       userId: employer.uid,
       actorId: userId(user),
