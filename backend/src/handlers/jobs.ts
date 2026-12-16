@@ -1098,7 +1098,7 @@ export default function mountJobsEndpoints(router: Router) {
     const employer = await findJobUserById(req, job.employerId);
     if (employer) {
       await createNotification(req.app, {
-        userId: employer.uid,
+        userId: employer.uid || employer._id?.toString() || String(job.employerId),
         actorId: userId(user),
         type: "jobs_new_application",
         title: "New application received",
@@ -1108,6 +1108,15 @@ export default function mountJobsEndpoints(router: Router) {
         dedupeKey: `jobs:application:${result.insertedId}`,
       });
     }
+    await createNotification(req.app, {
+      userId: user.uid || user._id?.toString() || userId(user),
+      type: "jobs_application_submitted",
+      title: "Application submitted",
+      message: `Your application for ${job.title} at ${job.company} was sent successfully.`,
+      relatedId: result.insertedId.toString(),
+      actionUrl: "/services/jobs/saved?tab=applied",
+      dedupeKey: `jobs:application-submitted:${result.insertedId}`,
+    });
     res.status(201).json({
       application: serializeJobDocument({
         ...application,
