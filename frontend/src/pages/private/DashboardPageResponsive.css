@@ -2,7 +2,7 @@
   display: none;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .dashboard-desktop-coming-soon {
     min-height: calc(100vh - 72px);
     display: grid;
