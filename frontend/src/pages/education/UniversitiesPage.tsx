@@ -129,7 +129,6 @@ const UniversitiesPage = () => {
           >
             <div className="universities-filter-heading">
               <div>
-                <span>REFINE RESULTS</span>
                 <h2>Filter universities</h2>
               </div>
               <button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}>
