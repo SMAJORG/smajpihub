@@ -1840,7 +1840,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="jobs-page">
-        {kind !== "job" && kind !== "job-apply" ? (
+        {kind !== "job" && kind !== "job-apply" && kind !== "profile" && kind !== "search" && kind !== "saved" && kind !== "applications" && !(kind === "home" && homeTab === "messages") ? (
           <JobsHeader
             query={query}
             onQueryChange={setQuery}
@@ -4461,36 +4461,6 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                     </form>
                   </div>
                 ) : null}
-                <section className="job-form jobs-verification-form">
-                  <h2>Professional verification</h2>
-                  <p>
-                    Status: <b>{({
-                      unverified: "Not Verified",
-                      pending: "Pending Review",
-                      verified: "Verified",
-                      rejected: "Rejected",
-                    } as const)[profile?.verificationStatus || "unverified"]}</b>
-                  </p>
-                  {profile?.verificationStatus === "rejected" ? (
-                    <p role="alert"><b>Reason:</b> {profile.verificationRejectionReason || "No reason was recorded. Contact support for clarification."}</p>
-                  ) : null}
-                  <p>
-                    Review uses your existing SMAJ Jobs profile, including your professional details, skills, work history,
-                    portfolio, summary, and CV. Update those details above before requesting review if needed.
-                  </p>
-                  {profile?.verificationStatus !== "pending" && profile?.verificationStatus !== "verified" ? (
-                    <button
-                      type="button"
-                      onClick={() => void submitCandidateVerification()}
-                      disabled={!profile?.title || !(profile.summary || "").trim()}
-                    >
-                      {profile?.verificationStatus === "rejected" ? "Resubmit for review" : "Request verification review"}
-                    </button>
-                  ) : null}
-                  {!profile?.title || !(profile.summary || "").trim() ? (
-                    <p>Add a professional headline and summary to your existing profile to request verification.</p>
-                  ) : null}
-                </section>
                 {actionMessage ? <p className="jobs-action-message">{actionMessage}</p> : null}
               </div>
             ) : kind === "employer" ? (
