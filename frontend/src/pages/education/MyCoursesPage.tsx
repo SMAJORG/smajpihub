@@ -4,7 +4,6 @@ import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import AppLayout from "../../layouts/AppLayout";
-import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import { getMyLearning } from "../../lib/coursesApi";
 import type { Enrollment } from "../../types/courses";
@@ -29,7 +28,6 @@ const MyCoursesPage = () => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="courses-page my-courses-page">
-        <EducationHeader query="" onQueryChange={() => undefined} searchPath="/services/education/courses" />
         <EducationBackBar current="My Courses" />
         <section className="courses-hero my-courses-hero">
           <span className="courses-kicker">MY LEARNING</span>
