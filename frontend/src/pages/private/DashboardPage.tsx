@@ -1,4 +1,5 @@
 import HeroBannerAction from "../../components/HeroBannerAction";
+import "./DashboardPageResponsive.css";
 import PiDashboardAd from "../../components/PiDashboardAd";
 import ManagedHomeFeed, { DashboardEventsSection } from "../../components/ManagedHomeFeed";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
@@ -630,7 +631,7 @@ const DashboardPage = () => {
 
   if (!dashboardStartupComplete && dashboardLoading) return <main className="dashboard-circle-loading" role="status" aria-live="polite" aria-label="Opening dashboard"><span /></main>;
 
-  return <main className="private-home"><LanguageSoonButton dashboardPrompt /><PullToRefresh onRefresh={() => loadProducts(false)} /><DesktopFeedHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><MobileHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} recommendedServices={recommendedServices} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><PiDashboardAd /></main>;
+  return <><main className="dashboard-desktop-coming-soon"><div className="dashboard-coming-soon-card"><span className="dashboard-coming-soon-mark">S</span><p className="dashboard-coming-soon-eyebrow">SMAJ PI HUB</p><h1>Private Dashboard</h1><span className="dashboard-coming-soon-pill">Coming soon</span><p>We are preparing the desktop experience. For now, open your private dashboard on a tablet or mobile device, including iPhone.</p></div></main><main className="private-home"><LanguageSoonButton dashboardPrompt /><PullToRefresh onRefresh={() => loadProducts(false)} /><DesktopFeedHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><MobileHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} recommendedServices={recommendedServices} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><PiDashboardAd /></main></>;
 };
 
 export default DashboardPage;
