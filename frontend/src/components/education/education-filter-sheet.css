@@ -127,3 +127,63 @@
     -webkit-appearance: none;
   }
 }
+
+
+/* Shared filter-sheet polish: remove decorative kicker text from every panel. */
+.education-filter-sheet-heading > span,
+.universities-filter-heading > span,
+.courses-filter-heading > div > span {
+  display: none !important;
+}
+
+/* Keep tutor search label above its field; never float it over the input border. */
+.education-filter-sheet .tutors-search-input {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: .3rem !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.education-filter-sheet .tutors-search-input > span {
+  position: static !important;
+  display: block !important;
+  order: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--text) !important;
+  font-size: .78rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-align: left !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.education-filter-sheet .tutors-search-input > input[type="search"] {
+  position: static !important;
+  display: block !important;
+  order: 1 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: .55rem .7rem !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font: inherit !important;
+  font-size: .85rem !important;
+  text-align: left !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
