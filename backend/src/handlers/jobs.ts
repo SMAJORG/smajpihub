@@ -1166,9 +1166,7 @@ export default function mountJobsEndpoints(router: Router) {
       return res.status(404).json({ error: "not_found" });
     if (!isAdmin(user) && (await isCandidateBlockingEmployer(req, userId(user), application.candidateId)))
       return res.status(403).json({ error: "candidate_blocked", message: "This candidate has restricted employer access." });
-    const candidate = req.app.locals.userCollection && ObjectId.isValid(application.candidateId)
-      ? await req.app.locals.userCollection.findOne({ _id: new ObjectId(application.candidateId) })
-      : null;
+    const candidate = await findJobUserById(req, application.candidateId);
     if (!candidate) return res.status(404).json({ error: "candidate_not_found" });
     const employerId = user.uid;
     const candidateId = candidate.uid;
