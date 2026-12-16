@@ -10,6 +10,7 @@ import type { University } from "../../types/education";
 import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import "../../components/education/education.css";
+import "../../components/education/education-filter-sheet.css";
 
 type UniversityFilters = { q: string; country: string; city: string; institution_type: string; partnership: string };
 
@@ -121,8 +122,10 @@ const UniversitiesPage = () => {
             />
           )}
           <aside
-            className={`universities-catalog-filters${filtersOpen ? " open" : ""}`}
+            className={`universities-catalog-filters education-filter-sheet${filtersOpen ? " open" : ""}`}
             aria-label="University filters"
+            role="dialog"
+            aria-modal="true"
           >
             <div className="universities-filter-heading">
               <div>
