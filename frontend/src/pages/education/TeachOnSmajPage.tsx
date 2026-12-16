@@ -22,6 +22,7 @@ const TeachOnSmajPage = () => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [draftReady, setDraftReady] = useState(false);
+  const locked = application?.status === "approved" || application?.status === "under_review" || application?.status === "submitted";
   const draftKey = "smaj-teacher-application-draft:" + (user?.uid || user?.piUsername || user?.username || "guest");
   const set = (key: string, value: string | boolean) => setForm(current => ({ ...current, [key]: value }));
 
@@ -55,7 +56,6 @@ const TeachOnSmajPage = () => {
   const payload = () => ({ ...form, experience_years: Number(form.experience_years), proposed_price_pi: Number(form.proposed_price_pi), discount_percent: Number(form.discount_percent), subjects: split(form.subjects), languages: split(form.languages), evidence_documents: documents });
   const save = async (action: "draft" | "submit") => { setBusy(true); setMessage(""); try { const saved = await saveTeacherApplication({ ...payload(), action }); setApplication(saved); setReview(false); if (action === "submit") { try { window.localStorage.removeItem(draftKey); } catch { /* Ignore storage cleanup errors. */ } } setMessage(action === "submit" ? "Application submitted. SMAJ Education will review your evidence." : "Draft saved."); } catch (error: any) { setMessage(error?.response?.data?.error || "Application could not be saved."); } finally { setBusy(false); } };
   const upload = async (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (!file) return; setBusy(true); try { const uploaded = await uploadTeacherEvidence(file); setDocuments(items => [...items, uploaded].slice(0, 8)); setMessage("Evidence uploaded securely. Save your draft to keep it."); } catch (error: any) { setMessage(error.message || "Evidence upload failed."); } finally { setBusy(false); event.target.value = ""; } };
-  const locked = application?.status === "approved" || application?.status === "under_review" || application?.status === "submitted";
 
   return <AppLayout showHeader={false} showFooter={false}><main className="teach-page"><EducationHeader query="" onQueryChange={() => undefined} searchPath="/services/education/courses" />
     <EducationBackBar current="Teach on SMAJ" />
