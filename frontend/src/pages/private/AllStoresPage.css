@@ -268,3 +268,66 @@
 .all-stores-filter-actions button{min-height:36px;padding:8px 13px;border-radius:9px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .all-stores-filter-reset{border:1px solid var(--border,#e5e7ee);background:transparent;color:var(--muted,#667085)}
 .all-stores-filter-apply{border:1px solid var(--primary,#7045d5);background:var(--primary,#7045d5);color:#fff}
+
+
+/* Search and filters share one responsive row; the filter menu stays inside the viewport. */
+.all-stores-toolbar{
+  position:relative;
+  z-index:6;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  max-width:1180px;
+  min-width:0;
+  margin:0 auto 18px;
+  box-sizing:border-box;
+}
+.all-stores-toolbar .all-stores-search{
+  flex:1 1 auto;
+  width:auto;
+  min-width:0;
+  max-width:none;
+  margin:0;
+  box-sizing:border-box;
+}
+.all-stores-toolbar .all-stores-filter-wrap{
+  position:relative;
+  z-index:7;
+  flex:0 0 auto;
+  width:auto;
+  max-width:none;
+  min-width:0;
+  margin:0;
+}
+.all-stores-filter-panel{
+  box-sizing:border-box;
+  left:auto;
+  right:0;
+  width:min(320px, calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  min-width:0;
+  z-index:20;
+}
+.all-stores-filter-panel label,
+.all-stores-filter-panel select{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+.all-stores-filter-actions{min-width:0;flex-wrap:wrap}
+.all-stores-filter-actions button{min-width:0;white-space:nowrap}
+.all-stores-page,.all-stores-toolbar{overflow:visible}
+@media(max-width:640px){
+  .all-stores-toolbar{gap:8px;margin:0 0 14px}
+  .all-stores-toolbar .all-stores-search{flex:1 1 0;min-width:0}
+  .all-stores-toolbar .all-stores-filter-trigger{min-height:42px;padding:0 11px;white-space:nowrap}
+  .all-stores-filter-panel{right:0;left:auto;width:min(300px,calc(100vw - 24px));padding:13px}
+}
+@media(max-width:360px){
+  .all-stores-toolbar{gap:6px}
+  .all-stores-toolbar .all-stores-filter-trigger{gap:5px;padding:0 8px;font-size:11px}
+  .all-stores-toolbar .all-stores-search>svg{font-size:18px}
+  .all-stores-toolbar .all-stores-search input{font-size:11px}
+}
