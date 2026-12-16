@@ -131,6 +131,7 @@ export default function AllStoresPage() {
         <div className="all-stores-total"><strong>{total.toLocaleString()}</strong><span>stores</span></div>
       </header>
 
+      <div className="all-stores-toolbar">
       <form className="all-stores-search" onSubmit={submitSearch} role="search">
         <SearchOutlinedIcon />
         <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Search stores, city or country" aria-label="Search stores, city or country" />
@@ -163,6 +164,7 @@ export default function AllStoresPage() {
             </div>
           </section>
         ) : null}
+      </div>
       </div>
 
       {loading ? (
