@@ -251,14 +251,16 @@ export function InstitutionsPage() {
   };
   return (
     <EducationShell>
-      <p className="private-kicker">EDUCATION PROVIDERS</p>
-      <h1>Institutions</h1>
-      <p>Discover schools, academies, training institutes and other education providers.</p>
-      <div className="institution-actions">
-        <Link to="/education/institutions/apply">Apply to join SMAJ</Link>
-        <Link to="/education/institution-portal">Institution Portal</Link>
-        <Link to="/education/institution-learning">My institution learning</Link>
-      </div>
+      <section className="institutions-hero">
+        <span className="private-kicker">EDUCATION PROVIDERS</span>
+        <h1>Find the right institution for your learning journey.</h1>
+        <p>Discover schools, academies, training institutes and trusted education providers in one place.</p>
+      </section>
+      <nav className="institutions-shortcuts" aria-label="Institution services">
+        <Link to="/education/institutions/apply"><span className="institutions-shortcut-icon"><SchoolOutlinedIcon /></span><span><strong>Join SMAJ</strong><small>Apply as an education provider</small></span><span aria-hidden="true">›</span></Link>
+        <Link to="/education/institution-portal"><span className="institutions-shortcut-icon"><SchoolOutlinedIcon /></span><span><strong>Institution portal</strong><small>Manage your institution</small></span><span aria-hidden="true">›</span></Link>
+        <Link to="/education/institution-learning"><span className="institutions-shortcut-icon"><SchoolOutlinedIcon /></span><span><strong>My learning</strong><small>View your institution courses</small></span><span aria-hidden="true">›</span></Link>
+      </nav>
       <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters</button>
       {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
       <form className={"institution-filter courses-catalog-filters education-filter-sheet" + (filtersOpen ? " open" : "")} onSubmit={filter} key={query} role="dialog" aria-modal="true" aria-label="Filter institutions">
@@ -313,9 +315,7 @@ export function InstitutionsPage() {
         </label>
         <div className="courses-filter-actions"><button className="courses-clear-filters" type="button" onClick={() => { setParams({}); setFiltersOpen(false); }}>Reset</button><button className="courses-apply-filters" type="submit">Show results</button></div>
       </form>
-      <p>
-        Directory inclusion does not imply a SMAJ partnership. Non-partner listings provide public information only.
-      </p>
+      <aside className="institutions-directory-note"><SchoolOutlinedIcon /><p><strong>Explore with confidence</strong><span>Directory inclusion does not imply a SMAJ partnership. Non-partner listings provide public information only.</span></p></aside>
       {error ? (
         <p role="alert" className="institution-error">
           {error}
@@ -325,7 +325,7 @@ export function InstitutionsPage() {
         <p role="status">Loading institutions...</p>
       ) : (
         <>
-          <p>{result?.total || 0} institutions</p>
+          <div className="institutions-results-count"><strong>{result?.total || 0}</strong><span>institutions found</span></div>
           <div className="institution-grid">
             {result?.institutions.map(item => (
               <article className="institution-card" key={item.id}>
@@ -341,7 +341,12 @@ export function InstitutionsPage() {
             ))}
           </div>
           {!result?.institutions.length ? (
-            <p>No institutions match these filters. Try another search or apply to join SMAJ.</p>
+            <section className="institutions-empty-state">
+              <span className="institutions-empty-icon"><SchoolOutlinedIcon /></span>
+              <h2>No institutions found</h2>
+              <p>We couldn't find institutions matching these filters. Try adjusting your search or apply to join SMAJ.</p>
+              <button type="button" onClick={() => { setParams({}); setFiltersOpen(false); }}>Clear filters</button>
+            </section>
           ) : null}
           <div className="institution-actions">
             <button
