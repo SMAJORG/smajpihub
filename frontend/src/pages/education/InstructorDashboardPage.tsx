@@ -8,7 +8,6 @@ import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import AppLayout from "../../layouts/AppLayout";
-import EducationBackBar from "../../components/education/EducationBackBar";
 import { getMyLearning, getAdminCourses, getAdminCourseStats, updateAdminCourse } from "../../lib/coursesApi";
 import type { Course, Enrollment } from "../../types/courses";
 import "../../components/education/courses.css";
