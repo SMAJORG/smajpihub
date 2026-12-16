@@ -183,3 +183,152 @@
     flex-shrink: 0;
   }
 }
+
+
+/* Institutions directory refresh */
+.institutions-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  margin: 0 0 1rem;
+  border: 1px solid var(--border-color, #dce4ef);
+  border-radius: 1.35rem;
+  background: linear-gradient(135deg, #f2edff 0%, #edf5ff 58%, #f8fbff 100%);
+}
+.institutions-hero::after {
+  content: "";
+  position: absolute;
+  width: 12rem;
+  height: 12rem;
+  right: -4rem;
+  top: -5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(126 76 232 / 18%), transparent 70%);
+  pointer-events: none;
+}
+.institutions-hero .private-kicker {
+  display: inline-block;
+  margin: 0 0 .55rem;
+  color: #7040c7;
+  font-size: .68rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+.institutions-hero h1 {
+  max-width: 38rem;
+  margin: 0 0 .65rem;
+  color: #17233a;
+  font-size: clamp(1.65rem, 5vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.institutions-hero > p {
+  max-width: 40rem;
+  margin: 0;
+  color: #536176;
+  font-size: .98rem;
+}
+.institutions-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .7rem;
+  margin: 0 0 1rem;
+}
+.institutions-shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid var(--border-color, #e0e5ed);
+  border-radius: .95rem;
+  background: var(--card-bg, #fff);
+  color: var(--text-primary, #202a3a);
+  text-decoration: none;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.institutions-shortcuts a:hover {
+  border-color: #a98ae9;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgb(42 31 76 / 8%);
+}
+.institutions-shortcuts a > span:nth-child(2) { display: grid; gap: .18rem; min-width: 0; }
+.institutions-shortcuts strong { font-size: .88rem; }
+.institutions-shortcuts small { color: #718096; font-size: .72rem; line-height: 1.35; }
+.institutions-shortcuts a > span:last-child { margin-left: auto; color: #7647d5; font-size: 1.4rem; }
+.institutions-shortcut-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .75rem;
+  background: #f0eaff;
+  color: #7040c7;
+}
+.institutions-directory-note {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin: .9rem 0 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid #e3e8f0;
+  border-radius: .9rem;
+  background: #f8fafc;
+  color: #64748b;
+}
+.institutions-directory-note > svg { flex: 0 0 auto; margin-top: .12rem; color: #7650c8; }
+.institutions-directory-note p { display: grid; gap: .18rem; margin: 0; font-size: .8rem; line-height: 1.45; }
+.institutions-directory-note strong { color: #344256; font-size: .84rem; }
+.institutions-results-count { display: flex; align-items: baseline; gap: .35rem; margin: 1.1rem 0 .7rem; color: #748095; font-size: .82rem; }
+.institutions-results-count strong { color: var(--text-primary, #18212f); font-size: 1.25rem; }
+.institutions-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+  margin: .7rem 0 1.1rem;
+  padding: 2rem 1.2rem;
+  border: 1px solid var(--border-color, #e1e6ee);
+  border-radius: 1.15rem;
+  background: var(--card-bg, #fff);
+  text-align: center;
+}
+.institutions-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 1rem;
+  background: #f1ebff;
+  color: #7647d5;
+}
+.institutions-empty-icon svg { font-size: 1.7rem; }
+.institutions-empty-state h2 { margin: .35rem 0 0; font-size: 1.12rem; color: var(--text-primary, #18212f); }
+.institutions-empty-state p { max-width: 27rem; margin: 0 0 .5rem; color: #718096; font-size: .88rem; }
+.institution-content .institutions-empty-state button {
+  padding: .65rem 1rem;
+  border-radius: .7rem;
+  background: #7040c7;
+  font-size: .85rem;
+}
+.institutions-pagination { align-items: center; justify-content: center; gap: .8rem; }
+.institution-content .institutions-pagination button {
+  min-width: 5.5rem;
+  padding: .62rem .9rem;
+  border-radius: .7rem;
+  background: #7040c7;
+  font-size: .82rem;
+}
+.institution-content .institutions-pagination button:disabled { background: #c8c1d8; }
+.institutions-pagination span { color: #596579; font-size: .82rem; font-weight: 700; }
+@media (max-width: 650px) {
+  .institutions-hero { padding: 1.2rem; border-radius: 1rem; }
+  .institutions-hero h1 { font-size: 1.7rem; }
+  .institutions-hero > p { font-size: .88rem; }
+  .institutions-shortcuts { grid-template-columns: 1fr; gap: .55rem; }
+  .institutions-shortcuts a { padding: .7rem .8rem; }
+  .institutions-shortcuts strong { font-size: .84rem; }
+  .institutions-shortcuts small { font-size: .7rem; }
+  .institutions-directory-note { margin: .8rem 0; padding: .75rem; }
+  .institutions-empty-state { padding: 1.6rem 1rem; }
+}
