@@ -1481,6 +1481,7 @@ export default function mountEducationEndpoints(router: Router) {
     const submit = body.action === "submit";
     const existing = await collection.findOne({ user_id: user._id.toString() });
     if (existing?.status === "approved") return res.status(409).json({ error: "Application is already approved" });
+    if (existing && ["submitted", "under_review"].includes(existing.status)) return res.status(409).json({ error: "Your application has already been submitted and is awaiting review. You cannot submit it again." });
     const required = [body.full_name, body.email, body.country, body.headline, body.biography, body.proposed_course_title];
     if (submit && (required.some((value) => !safeString(value)) || !body.identity_confirmed || !body.quality_agreed || !body.terms_agreed)) {
       return res.status(400).json({ error: "Complete all required fields and confirmations before submitting." });
@@ -1497,6 +1498,7 @@ export default function mountEducationEndpoints(router: Router) {
       experience_years: clamp(safeNumber(body.experience_years), 0, 80),
       languages: Array.isArray(body.languages) ? body.languages.map((v: unknown) => safeString(v)).filter(Boolean).slice(0, 15) : [],
       education: safeString(body.education), certifications: safeString(body.certifications),
+      certification_documents: Array.isArray(body.certification_documents) ? body.certification_documents.filter((v: any) => safeString(v?.url)).slice(0, 3).map((v: any) => ({ name: safeString(v.name), url: safeString(v.url) })) : (existing?.certification_documents || []),
       proposed_course_title: safeString(body.proposed_course_title), proposed_category: safeString(body.proposed_category),
       proposed_level: safeString(body.proposed_level), delivery_method: safeString(body.delivery_method),
       proposed_price_pi: Math.max(0, safeNumber(body.proposed_price_pi)),
