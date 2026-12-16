@@ -39,10 +39,6 @@ const EducationHeader = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const isEducationHome = pathname === "/services/education" || pathname === "/services/education/";
-
-  if (!isEducationHome) return null;
-
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setMenuOpen(false);
