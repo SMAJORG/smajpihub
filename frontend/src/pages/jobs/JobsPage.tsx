@@ -43,7 +43,6 @@ import {
   getJobsActivity,
   getSavedJobs,
   saveJobsProfileSection,
-  requestCandidateVerification,
   recordJobSalaryPayment,
   respondToJobOffer,
   respondToJobSalaryPayment,
@@ -1751,28 +1750,6 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setVerificationCompanyId("");
     } catch {
       setActionMessage("Company verification request could not be submitted.");
-    }
-  };
-  const submitCandidateVerification = async () => {
-    if (profile?.verificationStatus === "pending" || profile?.verificationStatus === "verified") return;
-    if (!profile?.title || !(profile.summary || "").trim()) {
-      setActionMessage("Add a professional headline and summary to your existing Jobs profile before requesting verification.");
-      return;
-    }
-    try {
-      const result = await requestCandidateVerification();
-      const status = result.verificationStatus || "pending";
-      setProfile(current => (current ? {
-        ...current,
-        verificationStatus: status,
-        verificationRejectionReason: undefined,
-      } : current));
-      setActionMessage(status === "pending"
-        ? "Your existing Jobs profile was submitted for professional verification."
-        : `Professional verification is ${status.replace(/_/g, " ")}.`);
-    } catch (error) {
-      const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
-      setActionMessage(message || "Your professional verification request could not be submitted.");
     }
   };
   const refreshEmployerPayments = async () => {
