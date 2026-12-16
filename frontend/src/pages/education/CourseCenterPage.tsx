@@ -10,6 +10,7 @@ import type { Course, CourseType, CourseLevel } from "../../types/courses";
 import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import "../../components/education/courses.css";
+import "../../components/education/education-filter-sheet.css";
 
 const FALLBACK_CATEGORIES = [
   "Technology",
@@ -92,7 +93,7 @@ const CourseCenterPage = () => {
             <FilterListOutlinedIcon /> Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
           </button>
           {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
-          <aside className={`courses-catalog-filters${filtersOpen ? " open" : ""}`} aria-label="Course filters">
+          <aside className={`courses-catalog-filters education-filter-sheet${filtersOpen ? " open" : ""}`} aria-label="Course filters" role="dialog" aria-modal="true">
             <div className="courses-filter-heading"><div><span>REFINE RESULTS</span><h2>Filter courses</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
             <label>
               Search
