@@ -8,7 +8,6 @@ import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import AppLayout from "../../layouts/AppLayout";
-import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import { getMyLearning, getAdminCourses, getAdminCourseStats, updateAdminCourse } from "../../lib/coursesApi";
 import type { Course, Enrollment } from "../../types/courses";
@@ -27,7 +26,6 @@ const InstructorDashboardPage = () => {
     ["Total courses", stats?.totalCourses || 0, <AutoStoriesRoundedIcon />], ["Published", stats?.publishedCourses || 0, <SchoolRoundedIcon />], ["Drafts", stats?.draftCourses || 0, <EditRoundedIcon />], ["Pending review", stats?.pendingReview || 0, <BarChartRoundedIcon />], ["Enrollments", stats?.totalEnrollments || 0, <GroupsRoundedIcon />], ["Certificates", stats?.totalCertificates || 0, <WorkspacePremiumRoundedIcon />],
   ] as const;
   return <AppLayout showHeader={false} showFooter={false}><main className="courses-page instructor-dashboard-page">
-    <EducationHeader query="" onQueryChange={() => undefined} searchPath="/services/education/courses" /><EducationBackBar current="Instructor Dashboard" />
     <section className="instructor-dashboard-hero"><div><span>INSTRUCTOR STUDIO</span><h1>Build courses that move learners forward</h1><p>Create lessons, manage publishing, and see your learner progress in one place.</p></div><Link to="/app/services/education/courses/new"><AddRoundedIcon /> Create a course</Link></section>
     <div className="instructor-dashboard-body">{message && <div className="course-alert success">{message}</div>}
       <section className="instructor-stats" aria-label="Instructor performance">{statCards.map(([label,value,icon]) => <article key={label}><i>{icon}</i><div><strong>{value}</strong><span>{label}</span></div></article>)}</section>
