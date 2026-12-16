@@ -264,7 +264,7 @@ export function InstitutionsPage() {
       <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters</button>
       {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
       <form className={"institution-filter courses-catalog-filters education-filter-sheet" + (filtersOpen ? " open" : "")} onSubmit={filter} key={query} role="dialog" aria-modal="true" aria-label="Filter institutions">
-        <div className="courses-filter-heading"><div><span>REFINE RESULTS</span><h2>Filter institutions</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
+        <div className="courses-filter-heading"><div><h2>Filter institutions</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
         <label>
           Search
           <input name="q" defaultValue={params.get("q") || ""} placeholder="Institution or subject" />
