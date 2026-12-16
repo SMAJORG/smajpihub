@@ -4,7 +4,6 @@ import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import AppLayout from "../../layouts/AppLayout";
-import EducationHeader from "./EducationHeader";
 import EducationBackBar from "../../components/education/EducationBackBar";
 import { createCourse, getCourse, submitCourseForReview, updateCourse, uploadCourseVideo } from "../../lib/coursesApi";
 import { uploadImage } from "../../lib/uploadImage";
@@ -246,7 +245,6 @@ const CourseBuilderPage = () => {
   return (
     <AppLayout showHeader={false} showFooter={false}>
       <main className="courses-page course-builder-page">
-        <EducationHeader query="" onQueryChange={() => undefined} searchPath="/services/education/courses" />
         <EducationBackBar current={editing ? "Edit Course" : "Create Course"} />
         <div className="course-builder-heading">
           <div>
