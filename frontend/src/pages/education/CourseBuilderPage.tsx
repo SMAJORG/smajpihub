@@ -50,6 +50,7 @@ const CourseBuilderPage = () => {
     subcategory: "",
     course_type: "free" as CourseType,
     price_usdt: 0,
+    discount_price_pi: "" as number | "",
     language: "en",
     level: "beginner" as CourseLevel,
     estimated_duration: "",
@@ -85,6 +86,7 @@ const CourseBuilderPage = () => {
           subcategory: course.subcategory || "",
           course_type: course.course_type,
           price_usdt: course.price_usdt,
+          discount_price_pi: typeof course.discount_price_pi === "number" ? course.discount_price_pi : "",
           language: course.language,
           level: course.level,
           estimated_duration: course.estimated_duration || "",
@@ -190,6 +192,7 @@ const CourseBuilderPage = () => {
   };
   const payload = () => ({
     ...form,
+    discount_price_pi: form.discount_price_pi === "" ? undefined : Number(form.discount_price_pi),
     learning_objectives: form.learning_objectives
       .split("\n")
       .map(value => value.trim())
@@ -417,6 +420,11 @@ const CourseBuilderPage = () => {
                 value={form.price_usdt}
                 onChange={event => setField("price_usdt", Number(event.target.value))}
               />
+            </label>
+            <label>
+              Discounted price (Pi)
+              <input type="number" min="0" step="0.0001" disabled={form.course_type === "free"} value={form.discount_price_pi} onChange={event => setField("discount_price_pi", event.target.value === "" ? "" : Number(event.target.value))} placeholder="Leave blank for no discount" />
+              <small>Enter 0 for a 100% discount. The original price will appear crossed out on the course card.</small>
             </label>
             <label className="course-builder-check">
               <input
