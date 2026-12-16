@@ -6,12 +6,21 @@ import "./courses.css";
 
 const formatStudents = (count: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(count);
 
+const coursePricing = (course: Course) => {
+  const original = Number(course.price_pi) || 0;
+  const discounted = course.discount_price_pi;
+  const hasDiscount = course.course_type === "paid" && typeof discounted === "number" && Number.isFinite(discounted) && discounted >= 0 && discounted < original;
+  const current = hasDiscount ? discounted : original;
+  const discountPercent = hasDiscount && original > 0 ? Math.round(((original - current) / original) * 100) : 0;
+  const isFree = course.course_type === "free" || (hasDiscount && current === 0);
+  return { original, current, hasDiscount, discountPercent, isFree };
+};
+
 const courseTypeBadge = (course: Course) => {
   if (course.institutionId && !course.institutionEnrollmentEnabled) return <span className="course-badge">Informational</span>;
-  if (course.course_type === "free") {
-    return <span className="course-badge free">FREE</span>;
-  }
-  return <span className="course-badge paid">{"p"} {formatPiAmount(course.price_pi)}</span>;
+  const pricing = coursePricing(course);
+  if (pricing.isFree) return <span className="course-badge free">FREE</span>;
+  return <span className="course-badge paid">{"π"} {formatPiAmount(pricing.current)}</span>;
 };
 
 export const OnlineCourseCard = ({ course }: { course: Course }) => {
@@ -41,7 +50,11 @@ export const OnlineCourseCard = ({ course }: { course: Course }) => {
           {course.estimated_duration && <span>{course.estimated_duration}</span>}
         </div>
         <footer className="course-card-footer">
-          {courseTypeBadge(course)}
+          {<></>}
+          <div className="course-card-pricing">
+            {courseTypeBadge(course)}
+            {coursePricing(course).hasDiscount && <span className="course-card-discount"><s>{formatPiAmount(coursePricing(course).original)} π</s><b>{coursePricing(course).discountPercent}% OFF</b></span>}
+          </div>
           <Link to={`/services/education/courses/${course.slug}`} className="course-primary-btn">
             View Course
           </Link>
