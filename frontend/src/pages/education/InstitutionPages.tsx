@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import EducationHeader from "./EducationHeader";
@@ -258,7 +259,7 @@ export function InstitutionsPage() {
         <Link to="/education/institution-portal">Institution Portal</Link>
         <Link to="/education/institution-learning">My institution learning</Link>
       </div>
-      <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><SchoolOutlinedIcon /> Filters</button>
+      <button className="courses-filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters</button>
       {filtersOpen && <button className="courses-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
       <form className={"institution-filter courses-catalog-filters education-filter-sheet" + (filtersOpen ? " open" : "")} onSubmit={filter} key={query} role="dialog" aria-modal="true" aria-label="Filter institutions">
         <div className="courses-filter-heading"><div><span>REFINE RESULTS</span><h2>Filter institutions</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
