@@ -23842,3 +23842,45 @@ html[data-private-theme="dark"] .chat-panel.chat-panel-fullscreen { background-c
     white-space: nowrap !important;
   }
 }
+
+
+/* Product detail related-products cards should size to their content like SMAJ Store cards.
+   Remove the reserved action/footer space that created a large blank area on mobile. */
+.related-products-rail > .storefront-product-card {
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: start;
+}
+.related-products-rail .storefront-product-card > a {
+  height: auto !important;
+}
+.related-products-rail .storefront-product-body {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 9px 9px 12px !important;
+  gap: 4px !important;
+  align-content: start;
+}
+.related-products-rail .storefront-product-body h2 {
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: 2.7em;
+  margin: 0 !important;
+  line-height: 1.35 !important;
+}
+.related-products-rail .storefront-product-rating {
+  min-height: 0 !important;
+}
+.related-products-rail .storefront-price-stack {
+  margin-top: 0 !important;
+}
+@media (max-width: 640px) {
+  .related-products-rail > .storefront-product-card {
+    min-height: 0 !important;
+  }
+  .related-products-rail .storefront-product-body {
+    min-height: 0 !important;
+    padding: 8px !important;
+    gap: 3px !important;
+  }
+}
