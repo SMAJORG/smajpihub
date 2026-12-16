@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import CourseCard from "../../components/education/CourseCard";
 import { toEducationCategorySlug } from "../../utils/education";
@@ -9,6 +10,7 @@ import { getEducationCategories, getEducationCourses } from "../../lib/education
 import type { EducationCourse } from "../../types/education";
 import EducationHeader from "./EducationHeader";
 import "../EducationPage.css";
+import "../../components/education/education-filter-sheet.css";
 
 const titleFromSlug = (slug: string) =>
   slug
@@ -90,11 +92,10 @@ const EducationCatalogPage = () => {
         </section>
 
         <section className="education-catalog-layout">
-          <button className="education-filter-toggle" type="button" onClick={() => setFiltersOpen(open => !open)}>
-            <FilterListOutlinedIcon /> Filters
-          </button>
-          <aside className={`education-catalog-filters${filtersOpen ? " open" : ""}`} aria-label="Course filters">
-            <h2>Filter courses</h2>
+          <button className="education-filter-trigger" type="button" onClick={() => setFiltersOpen(true)}><FilterListOutlinedIcon /> Filters</button>
+          {filtersOpen && <button className="education-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
+          <aside className={`education-catalog-filters education-filter-sheet${filtersOpen ? " open" : ""}`} aria-label="Course filters" role="dialog" aria-modal="true">
+            <div className="education-filter-sheet-heading"><div><span>REFINE RESULTS</span><h2>Filter courses</h2></div><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><CloseOutlinedIcon /></button></div>
             <label>
               Search
               <span className="education-filter-search">
@@ -115,7 +116,7 @@ const EducationCatalogPage = () => {
                 <option value="advanced">Advanced</option>
               </select>
             </label>
-            <Link to="/services/education/courses">Clear all filters</Link>
+            <div className="education-filter-sheet-actions"><button type="button" onClick={() => { setSearchParams(new URLSearchParams()); setFiltersOpen(false); }}>Reset</button><button type="button" onClick={() => setFiltersOpen(false)}>Show results</button></div>
           </aside>
 
           <div className="education-catalog-results">
