@@ -51,7 +51,7 @@ const TeachOnSmajPage = () => {
     try {
       window.localStorage.setItem(draftKey, JSON.stringify({ form, documents, saved_at: new Date().toISOString() }));
     } catch { setMessage("Automatic draft saving is unavailable on this device."); }
-  }, [form, documents, draftReady, draftKey]);
+  }, [form, documents, draftReady, draftKey, locked]);
 
   const payload = () => ({ ...form, experience_years: Number(form.experience_years), proposed_price_pi: Number(form.proposed_price_pi), discount_percent: Number(form.discount_percent), subjects: split(form.subjects), languages: split(form.languages), evidence_documents: documents });
   const save = async (action: "draft" | "submit") => { setBusy(true); setMessage(""); try { const saved = await saveTeacherApplication({ ...payload(), action }); setApplication(saved); setReview(false); if (action === "submit") { try { window.localStorage.removeItem(draftKey); } catch { /* Ignore storage cleanup errors. */ } } setMessage(action === "submit" ? "Application submitted. SMAJ Education will review your evidence." : "Draft saved."); } catch (error: any) { setMessage(error?.response?.data?.error || "Application could not be saved."); } finally { setBusy(false); } };
