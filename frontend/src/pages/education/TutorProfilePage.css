@@ -15,4 +15,4 @@
 .tutor-profile-book-button{justify-content:center;min-height:42px;margin-top:.85rem;padding:.62rem .9rem;border-radius:9px;font-size:.82rem;box-shadow:0 5px 12px #4c46d922}
 .tutor-profile-book-button span{margin-left:.35rem;font-size:1rem}
 .tutor-profile-secure-note{margin:.5rem 0 .8rem;font-size:.62rem}
-@media(max-width:760px){.tutor-profile-booking{padding:1rem}.tutor-profile-book-button{min-height:40px}}
+@media(max-width:760px){.tutor-profile-booking{padding:1rem}.tutor-profile-book-button{min-height:36px;padding:.5rem .8rem;font-size:.78rem}}

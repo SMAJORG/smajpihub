@@ -8,6 +8,7 @@ import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import { getVerifiedTutor, type TutorSummary } from "../../lib/educationApi";
+import { getTutorPricing } from "../../utils/tutorPricing";
 import "../../components/education/courses.css";
 import "./TeachOnSmajPage.css";
 import "./TutorProfilePage.css";
@@ -17,11 +18,8 @@ const TutorProfilePage = () => {
   const [tutor, setTutor] = useState<TutorSummary | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => { void getVerifiedTutor(id).then(setTutor).catch(() => setTutor(null)).finally(() => setLoading(false)); }, [id]);
-  const originalRate = tutor?.ratePi ?? 0;
-  const discountPercent = tutor?.discountPercent ?? 0;
-  const offerRate = Math.max(0, originalRate * (1 - discountPercent / 100));
-  const hasDiscount = discountPercent > 0;
-  const isFree = originalRate === 0 || (hasDiscount && offerRate === 0);
+  const pricing = getTutorPricing(tutor?.ratePi ?? 0, tutor?.discountPercent ?? 0);
+  const { originalRate, discountPercent, offerRate, hasDiscount, isFree } = pricing;
   return <AppLayout showHeader={false} showFooter={false}>
     <main className="tutor-profile-page">
       {loading ? <section className="teach-status">Loading verified tutor...</section> : !tutor ? <section className="teach-status"><h1>Tutor not found</h1><Link to="/services/education/tutors">Back to tutors</Link></section> : <>
@@ -68,12 +66,10 @@ const TutorProfilePage = () => {
               <span className="tutor-profile-price-label">LESSON PRICE</span>
               {hasDiscount && <span className="tutor-profile-offer-badge">{discountPercent}% OFF</span>}
             </div>
-            {isFree ? <div className="tutor-profile-price tutor-profile-free-price">FREE <small>/ lesson</small></div> : <>
-              <div className="tutor-profile-price">{offerRate.toFixed(2)} <small>Pi <span>/ lesson</span></small></div>
-              {hasDiscount ? <div className="tutor-profile-price-was"><s>{originalRate.toFixed(2)} Pi</s><span>You save {(originalRate - offerRate).toFixed(2)} Pi</span></div> : <div className="tutor-profile-price-regular">Standard lesson rate</div>}
-            </>}
+            {isFree ? <div className="tutor-profile-price tutor-profile-free-price">FREE <small>/ lesson</small></div> : <div className="tutor-profile-price">{offerRate.toFixed(2)} <small>Pi <span>/ lesson</span></small></div>}
+            {hasDiscount && originalRate > 0 ? <div className="tutor-profile-price-was"><s>{originalRate.toFixed(2)} Pi</s><span>You save {(originalRate - offerRate).toFixed(2)} Pi</span></div> : !hasDiscount && !isFree ? <div className="tutor-profile-price-regular">Standard lesson rate</div> : null}
             {hasDiscount && <div className="tutor-profile-discount-note"><span>✓</span> {discountPercent}% discount applied by this tutor</div>}
-            <Link className="tutor-profile-book-button" to={`/services/education/tutors/${id}/request`}>Request lesson <span>→</span></Link>
+            <Link className="tutor-profile-book-button" to={`/services/education/tutors/${id}/request`}>Enroll lesson <span>→</span></Link>
             <small className="tutor-profile-secure-note">No payment is taken when you send a request.</small>
             <div className="tutor-profile-verified-note"><VerifiedOutlinedIcon /><span><strong>Verified on SMAJ</strong><small>Identity and tutor qualifications reviewed.</small></span></div>
           </aside>
