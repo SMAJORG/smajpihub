@@ -1490,7 +1490,36 @@ export default function mountEducationEndpoints(router: Router) {
     const body = req.body || {};
     const submit = body.action === "submit";
     const existing = await collection.findOne({ user_id: user._id.toString() });
-    if (existing?.status === "approved") return res.status(409).json({ error: "Application is already approved" });
+    if (existing?.status === "approved") {
+      // Approved tutors may update lesson pricing and discounts without reopening
+      // or replacing their approved profile/application.
+      if (existing.applicant_role !== "tutor") {
+        return res.status(409).json({ error: "Application is already approved" });
+      }
+      const pricingUpdates: Record<string, any> = { updated_at: new Date().toISOString() };
+      const priceKeys = ["proposed_price_pi", "ratePi", "rate_pi"];
+      const discountKeys = ["discount_percent", "discountPercent", "discount", "offer_percent", "offerPercent"];
+      const priceKey = priceKeys.find((key) => Object.prototype.hasOwnProperty.call(body, key));
+      const discountKey = discountKeys.find((key) => Object.prototype.hasOwnProperty.call(body, key));
+      if (priceKey) {
+        const price = safeNumber(body[priceKey], -1);
+        if (price < 0) return res.status(400).json({ error: "Invalid lesson price" });
+        pricingUpdates.proposed_price_pi = price;
+      }
+      if (discountKey) {
+        const discount = safeNumber(body[discountKey], -1);
+        if (discount < 0 || discount > 100) {
+          return res.status(400).json({ error: "Discount must be between 0 and 100 percent" });
+        }
+        pricingUpdates.discount_percent = discount;
+      }
+      if (!priceKey && !discountKey) {
+        return res.status(400).json({ error: "No pricing changes were provided" });
+      }
+      await collection.updateOne({ _id: existing._id }, { $set: pricingUpdates });
+      const saved = await collection.findOne({ _id: existing._id });
+      return res.status(200).json({ application: serialize(saved), message: "Tutor pricing updated" });
+    }
     if (existing && ["submitted", "under_review"].includes(existing.status)) return res.status(409).json({ error: "Your application has already been submitted and is awaiting review. You cannot submit it again." });
     const required = [body.full_name, body.email, body.country, body.headline, body.biography, body.proposed_course_title];
     if (submit && (required.some((value) => !safeString(value)) || !body.identity_confirmed || !body.quality_agreed || !body.terms_agreed)) {
