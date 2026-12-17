@@ -64,14 +64,16 @@ const TutorProfilePage = () => {
             </section>
           </div>
           <aside className="tutor-profile-booking">
-            {hasDiscount && <div className="tutor-profile-offer"><span>TEACHER OFFER</span><strong>{discountPercent}% OFF</strong></div>}
-            <span className="tutor-profile-price-label">Lesson price</span>
-            {isFree ? <div className="tutor-profile-price">Free <small>/ lesson</small></div> : <>
-              <div className="tutor-profile-price">{offerRate.toFixed(2)} <small>Pi / lesson</small></div>
-              <div className="tutor-profile-price-was"><s>{originalRate.toFixed(2)} Pi</s><span>Save {(originalRate - offerRate).toFixed(2)} Pi</span></div>
-              {hasDiscount && <div className="tutor-profile-discount-note"><span>✓</span> {discountPercent}% discount selected by this tutor</div>}
+            <div className="tutor-profile-booking-top">
+              <span className="tutor-profile-price-label">LESSON PRICE</span>
+              {hasDiscount && <span className="tutor-profile-offer-badge">{discountPercent}% OFF</span>}
+            </div>
+            {isFree ? <div className="tutor-profile-price tutor-profile-free-price">FREE <small>/ lesson</small></div> : <>
+              <div className="tutor-profile-price">{offerRate.toFixed(2)} <small>Pi <span>/ lesson</span></small></div>
+              {hasDiscount ? <div className="tutor-profile-price-was"><s>{originalRate.toFixed(2)} Pi</s><span>You save {(originalRate - offerRate).toFixed(2)} Pi</span></div> : <div className="tutor-profile-price-regular">Standard lesson rate</div>}
             </>}
-            <Link className="tutor-profile-book-button" to={`/services/education/tutors/${id}/request`}>Request a lesson <span>→</span></Link>
+            {hasDiscount && <div className="tutor-profile-discount-note"><span>✓</span> {discountPercent}% discount applied by this tutor</div>}
+            <Link className="tutor-profile-book-button" to={`/services/education/tutors/${id}/request`}>Request lesson <span>→</span></Link>
             <small className="tutor-profile-secure-note">No payment is taken when you send a request.</small>
             <div className="tutor-profile-verified-note"><VerifiedOutlinedIcon /><span><strong>Verified on SMAJ</strong><small>Identity and tutor qualifications reviewed.</small></span></div>
           </aside>
