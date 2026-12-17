@@ -206,6 +206,7 @@ export interface TeacherApplicationData {
   proposed_level: string;
   delivery_method: string;
   proposed_price_pi: number;
+  discount_percent: number;
   evidence_documents: Array<{ name: string; url: string }>;
   sample_lesson_url?: string;
   pi_username: string;
