@@ -60,7 +60,7 @@ const tutorDiscount = (item: Record<string, any>) => {
   ];
   const values = candidates.map((value) => {
     if (typeof value === "string") {
-      const match = value.trim().match(/^([0-9]+(?:\\.[0-9]+)?)\\s*%?$/);
+      const match = value.trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*%?$/);
       return match ? Number(match[1]) : Number.NaN;
     }
     return Number(value);
