@@ -1430,7 +1430,7 @@ export default function mountEducationEndpoints(router: Router) {
 
   router.get("/tutors", async (req, res) => {
     const rows = await req.app.locals.teacherApplicationCollection?.find({ status: "approved", applicant_role: "tutor" }).sort({ reviewed_at: -1 }).toArray() || [];
-    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: item.proposed_price_pi || 0, verified: true }));
+    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: item.proposed_price_pi || 0, discountPercent: item.discount_percent || 0, verified: true }));
     return res.status(200).json({ tutors });
   });
 
@@ -1438,7 +1438,7 @@ export default function mountEducationEndpoints(router: Router) {
     if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "Tutor not found" });
     const item = await req.app.locals.teacherApplicationCollection?.findOne({ _id: new ObjectId(req.params.id), status: "approved", applicant_role: "tutor" });
     if (!item) return res.status(404).json({ error: "Tutor not found" });
-    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: item.proposed_price_pi || 0, verified: true } });
+    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: item.proposed_price_pi || 0, discountPercent: item.discount_percent || 0, verified: true } });
   });
   router.post("/tutors/:id/lesson-requests", async (req, res) => {
     const user = await requireUser(req, res);
@@ -1458,7 +1458,7 @@ export default function mountEducationEndpoints(router: Router) {
       student_id: user._id.toString(), student_name: user.displayName || user.piUsername || "Student",
       subject, preferred_date, preferred_time, timezone: safeString(body.timezone, "UTC"), delivery_mode,
       duration_minutes: Math.max(30, Math.min(180, Number(body.duration_minutes) || 60)),
-      message: safeString(body.message), rate_pi: Number(tutor.proposed_price_pi) || 0,
+      message: safeString(body.message), rate_pi: Math.max(0, (Number(tutor.proposed_price_pi) || 0) * (1 - (Number(tutor.discount_percent) || 0) / 100)), original_rate_pi: Number(tutor.proposed_price_pi) || 0, discount_percent: Number(tutor.discount_percent) || 0,
       status: "pending", created_at: now, updated_at: now,
     };
     const result = await req.app.locals.tutorLessonRequestCollection.insertOne(request);
@@ -1502,6 +1502,7 @@ export default function mountEducationEndpoints(router: Router) {
       proposed_course_title: safeString(body.proposed_course_title), proposed_category: safeString(body.proposed_category),
       proposed_level: safeString(body.proposed_level), delivery_method: safeString(body.delivery_method),
       proposed_price_pi: Math.max(0, safeNumber(body.proposed_price_pi)),
+      discount_percent: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].includes(safeNumber(body.discount_percent)) ? safeNumber(body.discount_percent) : 0,
       evidence_documents: Array.isArray(body.evidence_documents) ? body.evidence_documents.filter((v: any) => safeString(v?.url)).slice(0, 8).map((v: any) => ({ name: safeString(v.name), url: safeString(v.url) })) : [],
       sample_lesson_url: safeString(body.sample_lesson_url), pi_username: safeString(body.pi_username || user.piUsername),
       identity_confirmed: Boolean(body.identity_confirmed), quality_agreed: Boolean(body.quality_agreed), terms_agreed: Boolean(body.terms_agreed),
