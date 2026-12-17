@@ -12,17 +12,16 @@ import "../../components/education/courses.css";
 import "./TeachOnSmajPage.css";
 import "./TutorProfilePage.css";
 
-const TUTOR_DISCOUNT_PERCENT = 10;
-const discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));
-
 const TutorProfilePage = () => {
   const { id = "" } = useParams();
   const [tutor, setTutor] = useState<TutorSummary | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => { void getVerifiedTutor(id).then(setTutor).catch(() => setTutor(null)).finally(() => setLoading(false)); }, [id]);
   const originalRate = tutor?.ratePi ?? 0;
-  const offerRate = discountedRate(originalRate);
-  const isFree = originalRate === 0;
+  const discountPercent = tutor?.discountPercent ?? 0;
+  const offerRate = Math.max(0, originalRate * (1 - discountPercent / 100));
+  const hasDiscount = discountPercent > 0;
+  const isFree = originalRate === 0 || (hasDiscount && offerRate === 0);
   return <AppLayout showHeader={false} showFooter={false}>
     <main className="tutor-profile-page">
       {loading ? <section className="teach-status">Loading verified tutor...</section> : !tutor ? <section className="teach-status"><h1>Tutor not found</h1><Link to="/services/education/tutors">Back to tutors</Link></section> : <>
@@ -65,12 +64,12 @@ const TutorProfilePage = () => {
             </section>
           </div>
           <aside className="tutor-profile-booking">
-            <div className="tutor-profile-offer"><span>LIMITED-TIME OFFER</span><strong>{isFree ? "FREE" : `${TUTOR_DISCOUNT_PERCENT}% OFF`}</strong></div>
+            {hasDiscount && <div className="tutor-profile-offer"><span>TEACHER OFFER</span><strong>{discountPercent}% OFF</strong></div>}
             <span className="tutor-profile-price-label">Lesson price</span>
             {isFree ? <div className="tutor-profile-price">Free <small>/ lesson</small></div> : <>
               <div className="tutor-profile-price">{offerRate.toFixed(2)} <small>Pi / lesson</small></div>
               <div className="tutor-profile-price-was"><s>{originalRate.toFixed(2)} Pi</s><span>Save {(originalRate - offerRate).toFixed(2)} Pi</span></div>
-              <div className="tutor-profile-discount-note"><span>✓</span> {TUTOR_DISCOUNT_PERCENT}% discount applied to the tutor's listed rate</div>
+              {hasDiscount && <div className="tutor-profile-discount-note"><span>✓</span> {discountPercent}% discount selected by this tutor</div>}
             </>}
             <Link className="tutor-profile-book-button" to={`/services/education/tutors/${id}/request`}>Request a lesson <span>→</span></Link>
             <small className="tutor-profile-secure-note">No payment is taken when you send a request.</small>
