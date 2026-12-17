@@ -30,3 +30,18 @@
 .tutor-profile-tags span{border-color:var(--border);background:var(--soft-bg);color:var(--primary)}
 .tutor-profile-price-label,.tutor-profile-price small,.tutor-profile-price-was,.tutor-profile-price-regular,.tutor-profile-secure-note,.tutor-profile-verified-note small{color:var(--muted)}
 .tutor-profile-price-was span,.tutor-profile-free-price{color:var(--primary)}
+
+/* Restore the original premium navy-to-blue tutor hero and profile navigation. */
+.tutor-profile-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.15rem 0 .85rem;border-bottom:1px solid var(--border)}
+.tutor-profile-tabs button{min-height:2.45rem;padding:.5rem .9rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.tutor-profile-tabs button:hover{border-color:var(--primary);color:var(--primary)}
+.tutor-profile-tabs button.active{border-color:#151515;background:#151515;color:#fff}
+.tutor-profile-empty-copy{margin:.2rem 0 0;color:var(--muted);font-size:.85rem;line-height:1.6}
+.tutor-profile-empty-reviews{display:grid;justify-items:start;gap:.35rem;padding:.4rem 0}
+.tutor-profile-empty-reviews>span{color:#d49b2d;font-size:1.7rem;line-height:1}
+.tutor-profile-empty-reviews strong{color:var(--text);font-size:.95rem}
+.tutor-profile-empty-reviews p{max-width:34rem;margin:0;color:var(--muted);font-size:.82rem;line-height:1.55}
+.tutor-profile-rating-summary{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.tutor-profile-rating-summary strong{color:var(--text);font-size:1.25rem}
+.tutor-profile-rating-summary span{color:var(--muted);font-size:.78rem}
+@media(max-width:420px){.tutor-profile-tabs{gap:.35rem}.tutor-profile-tabs button{min-height:2.25rem;padding:.42rem .65rem;font-size:.72rem}}

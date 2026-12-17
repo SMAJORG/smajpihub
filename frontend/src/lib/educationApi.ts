@@ -274,8 +274,22 @@ export const getMyTeacherApplication = async () => (await axiosClient.get<{ appl
 export const saveTeacherApplication = async (data: Record<string, unknown>) => (await axiosClient.post<{ application: TeacherApplication }>("/education/teacher-applications", data)).data.application;
 const fileToDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Could not read this file.")); reader.readAsDataURL(file); });
 export const uploadTeacherEvidence = async (file: File, onProgress?: (percentage: number) => void) => { if (file.type !== "application/pdf") throw new Error("Upload a PDF document."); const document = await fileToDataUrl(file); const { data } = await axiosClient.post<{ url: string }>("/uploads/document", { document, name: file.name, purpose: "education-teacher-evidence" }, { onUploadProgress: event => { if (event.total) onProgress?.(Math.min(100, Math.round((event.loaded * 100) / event.total))); } }); return { name: file.name, url: data.url }; };
-export type TutorSummary = { id: string; userId?: string; name: string; avatar_url?: string; headline: string; biography?: string; subjects: string[]; languages: string[]; location: string; experience_years: number; education?: string; certifications?: string; ratePi: number; discountPercent: number; verified: boolean };
-export const getVerifiedTutors = async () => (await axiosClient.get<{ tutors: TutorSummary[] }>("/education/tutors")).data.tutors;
+export type TutorSummary = { id: string; userId?: string; name: string; avatar_url?: string; headline: string; biography?: string; subjects: string[]; languages: string[]; location: string; experience_years: number; education?: string; certifications?: string; ratePi: number; discountPercent: number; discount_percent?: number; proposed_price_pi?: number; rate_pi?: number; rating?: number; review_count?: number; verified: boolean };
+const tutorNumber = (...values: unknown[]): number => {
+  const numbers = values.map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0);
+  return numbers.find((value) => value > 0) ?? numbers[0] ?? 0;
+};
+export const normalizeTutorSummary = (tutor: TutorSummary): TutorSummary => ({
+  ...tutor,
+  ratePi: tutorNumber(tutor.proposed_price_pi, tutor.rate_pi, (tutor as any).ratePi, (tutor as any).price_pi),
+  discountPercent: Math.min(100, tutorNumber(tutor.discount_percent, (tutor as any).discountPercent, (tutor as any).discount, (tutor as any).offer_percent, (tutor as any).offerPercent)),
+  rating: tutorNumber((tutor as any).rating, (tutor as any).average_rating) || undefined,
+  review_count: tutorNumber((tutor as any).review_count, (tutor as any).reviewCount, (tutor as any).total_reviews) || undefined,
+});
+export const getVerifiedTutors = async () => {
+  const tutors = (await axiosClient.get<{ tutors: TutorSummary[] }>("/education/tutors")).data.tutors;
+  return tutors.map(normalizeTutorSummary);
+};
 export type TutorLessonRequestInput = { subject: string; preferred_date: string; preferred_time: string; timezone: string; delivery_mode: "video" | "audio" | "chat" | "in_person"; duration_minutes: number; message: string };
 export const requestTutorLesson = async (tutorId: string, input: TutorLessonRequestInput) => (await axiosClient.post<{ request: { id: string }; message: string }>(`/education/tutors/${encodeURIComponent(tutorId)}/lesson-requests`, input)).data;
-export const getVerifiedTutor = async (id: string) => (await axiosClient.get<{ tutor: TutorSummary }>(`/education/tutors/${encodeURIComponent(id)}`)).data.tutor;
+export const getVerifiedTutor = async (id: string) => normalizeTutorSummary((await axiosClient.get<{ tutor: TutorSummary }>(`/education/tutors/${encodeURIComponent(id)}`)).data.tutor);

@@ -1150,10 +1150,10 @@
 
 /* SMAJ tutor marketplace refresh: compact teacher cards, clear hierarchy and responsive pagination. */
 .tutors-marketplace-page{background:var(--bg);color:var(--text);padding-bottom:2.5rem;min-width:0}
-.tutors-marketplace-hero{background:linear-gradient(115deg,var(--surface),var(--soft-bg));color:var(--text);border-bottom:1px solid var(--border);padding:clamp(1.25rem,3vw,2.25rem) max(1rem,calc((100% - 70rem)/2))}
-.tutors-marketplace-hero .courses-kicker{color:var(--primary)}
-.tutors-marketplace-hero h1{max-width:42rem;font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.15;color:var(--text)}
-.tutors-marketplace-hero p{max-width:42rem;color:var(--muted);line-height:1.55}
+.tutors-marketplace-hero{background:linear-gradient(115deg,#0c1c34 0%,#123d61 60%,#176b91 100%);color:#fff;border-bottom:1px solid #ffffff18;padding:clamp(1.25rem,3vw,2.25rem) max(1rem,calc((100% - 70rem)/2))}
+.tutors-marketplace-hero .courses-kicker{color:#8fd5f4}
+.tutors-marketplace-hero h1{max-width:42rem;font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.15;color:#fff}
+.tutors-marketplace-hero p{max-width:42rem;color:#d7e6f2;line-height:1.55}
 .tutors-marketplace-search{display:grid;gap:.9rem;max-width:70rem;margin:1rem auto;padding:1rem;background:var(--surface);border-color:var(--border);box-shadow:0 .5rem 1.5rem var(--shadow-soft)}
 .tutors-marketplace-searchbar{display:flex;align-items:center;gap:.65rem;min-width:0}
 .tutors-marketplace-query{display:flex;align-items:center;gap:.55rem;flex:1;min-width:0;min-height:2.9rem;padding:0 .85rem;border:1px solid var(--border);border-radius:.7rem;background:var(--bg);color:var(--muted)}
