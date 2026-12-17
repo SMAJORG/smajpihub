@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
+import ArrowBackIosNewOutlinedIcon from "@mui/icons-material/ArrowBackIosNewOutlined";
 import { usePiPayment } from "../../hooks/usePiPayment";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -112,6 +113,7 @@ const CommerceFlowPage = ({ mode }: { mode: "cart" | "checkout" | "payment-metho
   if (mode === "payment-method") {
     return (
       <main className="private-page commerce-page">
+        <button type="button" className="private-route-back" onClick={() => navigate(-1)}><ArrowBackIosNewOutlinedIcon /><span>Back</span></button>
         <section className="private-page-head">
           <div>
             <p className="private-kicker">SMAJ STORE</p>
