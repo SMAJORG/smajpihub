@@ -1448,7 +1448,7 @@ export default function mountEducationEndpoints(router: Router) {
     if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "Tutor not found" });
     const item = await req.app.locals.teacherApplicationCollection?.findOne({ _id: new ObjectId(req.params.id), status: "approved", applicant_role: "tutor" });
     if (!item) return res.status(404).json({ error: "Tutor not found" });
-    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: item.proposed_price_pi || 0, discountPercent: item.discount_percent || 0, verified: true } });
+    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: tutorPrice(item), discountPercent: tutorDiscount(item), rating: safeNumber(item.rating ?? item.average_rating, 0) || undefined, review_count: safeNumber(item.review_count ?? item.reviewCount ?? item.total_reviews, 0) || undefined, verified: true } });
   });
   router.post("/tutors/:id/lesson-requests", async (req, res) => {
     const user = await requireUser(req, res);
