@@ -4,16 +4,81 @@ import { Link, useParams } from "react-router-dom";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import LanguageOutlinedIcon from "@mui/icons-material/LanguageOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
+import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import AppLayout from "../../layouts/AppLayout";
 import { getVerifiedTutor, type TutorSummary } from "../../lib/educationApi";
 import "../../components/education/courses.css";
 import "./TeachOnSmajPage.css";
+import "./TutorProfilePage.css";
+
+const TUTOR_DISCOUNT_PERCENT = 10;
+const discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));
 
 const TutorProfilePage = () => {
   const { id = "" } = useParams();
   const [tutor, setTutor] = useState<TutorSummary | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => { void getVerifiedTutor(id).then(setTutor).catch(() => setTutor(null)).finally(() => setLoading(false)); }, [id]);
-  return <AppLayout showHeader={false} showFooter={false}><main className="teach-page">{loading ? <section className="teach-status">Loading verified tutor...</section> : !tutor ? <section className="teach-status"><h1>Tutor not found</h1><Link to="/services/education/tutors">Back to tutors</Link></section> : <><section className="teach-hero"><span>VERIFIED SMAJ TUTOR</span><h1>{tutor.name}<SmajVerifiedBadge userId={tutor.userId} /></h1><p>{tutor.headline}</p><div><VerifiedOutlinedIcon /> Tutor qualifications reviewed <LanguageOutlinedIcon /> {tutor.languages.join(", ")} <SchoolOutlinedIcon /> {tutor.experience_years} years experience</div></section><section className="teach-review"><div className="teach-profile-preview">{tutor.avatar_url ? <img src={tutor.avatar_url} alt="" /> : <span>{tutor.name.slice(0,1)}</span>}<div><b>{tutor.name}</b><small>{tutor.location}</small></div></div><h2>About this tutor</h2><p>{tutor.biography}</p><h3>Subjects</h3><p>{tutor.subjects.join(" · ")}</p>{tutor.education && <><h3>Education</h3><p>{tutor.education}</p></>}{tutor.certifications && <><h3>Certifications</h3><p>{tutor.certifications}</p></>}<h3>{tutor.ratePi} Pi per lesson</h3><div className="teach-actions"><Link className="secondary" to="/services/education/tutors">Back to tutors</Link><Link className="tutor-request-primary" to={`/services/education/tutors/${id}/request`}>Request a lesson</Link></div></section></>}</main></AppLayout>;
+  const originalRate = tutor?.ratePi ?? 0;
+  const offerRate = discountedRate(originalRate);
+  const isFree = originalRate === 0;
+  return <AppLayout showHeader={false} showFooter={false}>
+    <main className="tutor-profile-page">
+      {loading ? <section className="teach-status">Loading verified tutor...</section> : !tutor ? <section className="teach-status"><h1>Tutor not found</h1><Link to="/services/education/tutors">Back to tutors</Link></section> : <>
+        <nav className="tutor-profile-topbar"><Link to="/services/education/tutors">← <span>Back to tutors</span></Link><span>Verified tutor profile</span></nav>
+        <section className="tutor-profile-hero">
+          <div className="tutor-profile-hero-glow" />
+          <div className="tutor-profile-identity">
+            <div className="tutor-profile-avatar">{tutor.avatar_url ? <img src={tutor.avatar_url} alt={tutor.name} /> : <span>{tutor.name.slice(0,1).toUpperCase()}</span>}</div>
+            <div className="tutor-profile-heading">
+              <span className="tutor-profile-eyebrow">VERIFIED SMAJ TUTOR</span>
+              <h1>{tutor.name}<SmajVerifiedBadge userId={tutor.userId} /></h1>
+              <p>{tutor.headline}</p>
+              <div className="tutor-profile-trust"><span><VerifiedOutlinedIcon /> Qualifications reviewed</span><span><SchoolOutlinedIcon /> {tutor.experience_years} years experience</span></div>
+            </div>
+          </div>
+          <div className="tutor-profile-stats">
+            <div><strong>{tutor.experience_years} yrs</strong><span>Experience</span></div>
+            <div><strong>{tutor.languages.length}</strong><span>Languages</span></div>
+            <div><strong>{tutor.subjects.length}</strong><span>Subjects</span></div>
+          </div>
+        </section>
+        <div className="tutor-profile-content">
+          <div className="tutor-profile-main">
+            <section className="tutor-profile-card tutor-profile-about">
+              <div className="tutor-profile-section-heading"><div><span>GET TO KNOW YOUR TUTOR</span><h2>About this tutor</h2></div><WorkspacePremiumOutlinedIcon /></div>
+              <p>{tutor.biography || "This tutor is ready to help you build your skills with practical, guided lessons."}</p>
+            </section>
+            <section className="tutor-profile-card">
+              <div className="tutor-profile-section-heading"><div><span>LEARNING AREAS</span><h2>Subjects & expertise</h2></div></div>
+              <div className="tutor-profile-tags">{tutor.subjects.map(subject => <span key={subject}>{subject}</span>)}</div>
+            </section>
+            <section className="tutor-profile-card">
+              <div className="tutor-profile-section-heading"><div><span>LESSON INFORMATION</span><h2>Teaching details</h2></div></div>
+              <div className="tutor-profile-details">
+                <div><LanguageOutlinedIcon /><span><small>Languages</small><strong>{tutor.languages.join(", ") || "Not specified"}</strong></span></div>
+                <div><PlaceOutlinedIcon /><span><small>Location</small><strong>{tutor.location || "Online"}</strong></span></div>
+                {tutor.education && <div><SchoolOutlinedIcon /><span><small>Education</small><strong>{tutor.education}</strong></span></div>}
+                {tutor.certifications && <div><WorkspacePremiumOutlinedIcon /><span><small>Certifications</small><strong>{tutor.certifications}</strong></span></div>}
+              </div>
+            </section>
+          </div>
+          <aside className="tutor-profile-booking">
+            <div className="tutor-profile-offer"><span>LIMITED-TIME OFFER</span><strong>{isFree ? "FREE" : `${TUTOR_DISCOUNT_PERCENT}% OFF`}</strong></div>
+            <span className="tutor-profile-price-label">Lesson price</span>
+            {isFree ? <div className="tutor-profile-price">Free <small>/ lesson</small></div> : <>
+              <div className="tutor-profile-price">{offerRate.toFixed(2)} <small>Pi / lesson</small></div>
+              <div className="tutor-profile-price-was"><s>{originalRate.toFixed(2)} Pi</s><span>Save {(originalRate - offerRate).toFixed(2)} Pi</span></div>
+              <div className="tutor-profile-discount-note"><span>✓</span> {TUTOR_DISCOUNT_PERCENT}% discount applied to the tutor's listed rate</div>
+            </>}
+            <Link className="tutor-profile-book-button" to={`/services/education/tutors/${id}/request`}>Request a lesson <span>→</span></Link>
+            <small className="tutor-profile-secure-note">No payment is taken when you send a request.</small>
+            <div className="tutor-profile-verified-note"><VerifiedOutlinedIcon /><span><strong>Verified on SMAJ</strong><small>Identity and tutor qualifications reviewed.</small></span></div>
+          </aside>
+        </div>
+      </>}
+    </main>
+  </AppLayout>;
 };
 export default TutorProfilePage;
