@@ -270,8 +270,32 @@ export const cancelUniversityPayment = async (paymentId: string): Promise<{ mess
 export type TeacherApplication = {
   id: string; applicant_role: "tutor" | "education_provider"; full_name: string; email: string; phone?: string; country: string; avatar_url?: string; headline: string; biography: string; subjects: string[]; experience_years: number; languages: string[]; education: string; certifications: string; proposed_course_title: string; proposed_category: string; proposed_level: string; delivery_method: string; proposed_price_pi: number; discount_percent: number; evidence_documents: Array<{ name: string; url: string }>; sample_lesson_url?: string; pi_username: string; identity_confirmed: boolean; quality_agreed: boolean; terms_agreed: boolean; status: "draft" | "submitted" | "under_review" | "changes_required" | "approved" | "rejected"; reviewer_notes?: string; submitted_at?: string; created_at: string; updated_at: string;
 };
-export const getMyTeacherApplication = async () => (await axiosClient.get<{ application: TeacherApplication | null }>("/education/teacher-applications/me")).data.application;
-export const saveTeacherApplication = async (data: Record<string, unknown>) => (await axiosClient.post<{ application: TeacherApplication }>("/education/teacher-applications", data)).data.application;
+const normalizeTeacherApplication = (application: TeacherApplication | null): TeacherApplication | null => {
+  if (!application) return null;
+  const raw = application as any;
+  const nested = [raw.pricing, raw.offer, raw.promotion].filter((value: any) => value && typeof value === "object");
+  const discountCandidates = [
+    raw.discount_percent, raw.discountPercent, raw.discount_percentage, raw.discountPercentage,
+    raw.tutor_discount_percent, raw.tutorDiscountPercent, raw.discount, raw.offer_percent,
+    raw.offerPercent, raw.offer_percentage, raw.offerPercentage, raw.promo_percent,
+    raw.promoPercent, raw.promotion_percent, raw.promotionPercent, raw.sale_percent,
+    raw.salePercent, raw.discount_rate, raw.discountRate,
+    ...nested.flatMap((value: any) => [value.discount_percent, value.discountPercent, value.discount_percentage, value.discountPercentage, value.percent, value.percentage]),
+  ];
+  const discounts = discountCandidates.map((value: unknown) => {
+    if (typeof value === "string") {
+      const match = value.trim().match(/^([0-9]+(?:\\.[0-9]+)?)\\s*%?$/);
+      return match ? Number(match[1]) : Number.NaN;
+    }
+    return Number(value);
+  }).filter((value: number) => Number.isFinite(value) && value >= 0 && value <= 100);
+  const discount = discounts.find((value: number) => value > 0) ?? discounts[0] ?? 0;
+  const priceCandidates = [raw.proposed_price_pi, raw.ratePi, raw.rate_pi, raw.price_pi].map(Number).filter((value: number) => Number.isFinite(value) && value >= 0);
+  const price = priceCandidates.find((value: number) => value > 0) ?? priceCandidates[0] ?? 0;
+  return { ...application, proposed_price_pi: price, discount_percent: discount };
+};
+export const getMyTeacherApplication = async () => normalizeTeacherApplication((await axiosClient.get<{ application: TeacherApplication | null }>("/education/teacher-applications/me")).data.application);
+export const saveTeacherApplication = async (data: Record<string, unknown>) => normalizeTeacherApplication((await axiosClient.post<{ application: TeacherApplication }>("/education/teacher-applications", data)).data.application)!;
 const fileToDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Could not read this file.")); reader.readAsDataURL(file); });
 export const uploadTeacherEvidence = async (file: File, onProgress?: (percentage: number) => void) => { if (file.type !== "application/pdf") throw new Error("Upload a PDF document."); const document = await fileToDataUrl(file); const { data } = await axiosClient.post<{ url: string }>("/uploads/document", { document, name: file.name, purpose: "education-teacher-evidence" }, { onUploadProgress: event => { if (event.total) onProgress?.(Math.min(100, Math.round((event.loaded * 100) / event.total))); } }); return { name: file.name, url: data.url }; };
 export type TutorSummary = { id: string; userId?: string; name: string; avatar_url?: string; headline: string; biography?: string; subjects: string[]; languages: string[]; location: string; experience_years: number; education?: string; certifications?: string; ratePi: number; discountPercent: number; proposed_price_pi?: number; rate_pi?: number; discount_percent?: number; discount?: number; offer_percent?: number; offerPercent?: number; rating?: number; review_count?: number; verified: boolean };
