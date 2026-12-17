@@ -13,7 +13,10 @@ import "../../components/education/courses.css";
 import "../../components/education/education-filter-sheet.css";
 import { getVerifiedTutors, type TutorSummary } from "../../lib/educationApi";
 
-const TUTOR_DISCOUNT_PERCENT = 10;\nconst discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));\n\nconst TutorsPage = () => {
+const TUTOR_DISCOUNT_PERCENT = 10;
+const discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));
+
+const TutorsPage = () => {
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");
   const [language, setLanguage] = useState("");
