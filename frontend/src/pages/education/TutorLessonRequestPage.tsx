@@ -7,7 +7,10 @@ import EducationBackBar from "../../components/education/EducationBackBar";
 import { getVerifiedTutor, requestTutorLesson, type TutorSummary } from "../../lib/educationApi";
 import "../../components/education/courses.css";
 
-const TUTOR_DISCOUNT_PERCENT = 10;\nconst discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));\n\nconst TutorLessonRequestPage = () => {
+const TUTOR_DISCOUNT_PERCENT = 10;
+const discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));
+
+const TutorLessonRequestPage = () => {
   const { id = "" } = useParams();
   const [tutor, setTutor] = useState<TutorSummary | null>(null);
   const [loading, setLoading] = useState(true);
