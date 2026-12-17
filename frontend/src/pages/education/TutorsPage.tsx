@@ -75,7 +75,7 @@ const TutorsPage = () => {
                 </div>
                 <div className="tutor-card-tags">{tutor.subjects.slice(0, 4).map(value => <span key={value}>{value}</span>)}</div>
                 <div className="tutor-card-meta"><span><b>Languages</b>{tutor.languages.join(", ")}</span><span><b>Location</b>{tutor.location}</span><span><b>Experience</b>{tutor.experience_years} {tutor.experience_years === 1 ? "year" : "years"}</span></div>
-                <footer className="tutor-card-footer"><strong>{tutor.ratePi === 0 ? "Free introduction" : <span className="tutor-card-price"><b>{Math.max(0, tutor.ratePi * (1 - (tutor.discountPercent || 0) / 100)).toFixed(2)} Pi</b>{tutor.discountPercent > 0 && <><s>{tutor.ratePi.toFixed(2)} Pi</s><span className="tutor-card-off">{tutor.discountPercent}% OFF</span></>}<small>/ lesson</small></span>}</strong><Link className="course-primary-btn" to={`/services/education/tutors/${tutor.id}`}>View Profile</Link></footer>
+                <footer className="tutor-card-footer"><strong>{tutor.ratePi === 0 || tutor.discountPercent === 100 ? "Free introduction" : <span className="tutor-card-price"><b>{Math.max(0, tutor.ratePi * (1 - (tutor.discountPercent || 0) / 100)).toFixed(2)} Pi</b>{tutor.discountPercent > 0 && <><s>{tutor.ratePi.toFixed(2)} Pi</s><span className="tutor-card-off">{tutor.discountPercent}% OFF</span></>}<small>/ lesson</small></span>}</strong><Link className="course-primary-btn" to={`/services/education/tutors/${tutor.id}`}>View Profile</Link></footer>
               </article>
             ))}
           </section>
