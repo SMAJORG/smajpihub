@@ -32,9 +32,32 @@ const TeachOnSmajPage = () => {
   useEffect(() => { void getMyTeacherApplication().then(saved => {
     setApplication(saved);
     if (saved) {
-      setDocuments(saved.evidence_documents || []);
-      setCertificationDocuments((saved as any).certification_documents || []);
-      setForm({ ...initial, ...saved, subjects: saved.subjects.join(", "), languages: saved.languages.join(", "), experience_years: String(saved.experience_years), proposed_price_pi: String(saved.proposed_price_pi), discount_percent: String(saved.discount_percent ?? 0) });
+      let draftForm: Record<string, any> = {};
+      let draftDocuments: Array<{ name: string; url: string }> = [];
+      let draftCertifications: Array<{ name: string; url: string }> = [];
+      try {
+        const rawDraft = window.localStorage.getItem(draftKey);
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft);
+          if (draft?.form && typeof draft.form === "object") draftForm = draft.form;
+          if (Array.isArray(draft?.documents)) draftDocuments = draft.documents;
+          if (Array.isArray(draft?.certificationDocuments)) draftCertifications = draft.certificationDocuments;
+        }
+      } catch { /* Ignore unavailable or invalid local drafts. */ }
+      const savedFields = Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0)));
+      const restored = { ...draftForm, ...savedFields } as any;
+      const restoredDiscount = restored.discount_percent ?? restored.discountPercent ?? restored.discount_percentage ?? restored.discountPercentage ?? restored.tutor_discount_percent ?? restored.tutorDiscountPercent ?? restored.discount ?? restored.offer_percent ?? restored.offerPercent ?? restored.offer_percentage ?? restored.offerPercentage ?? 0;
+      setDocuments(saved.evidence_documents?.length ? saved.evidence_documents : draftDocuments);
+      setCertificationDocuments((saved as any).certification_documents?.length ? (saved as any).certification_documents : draftCertifications);
+      setForm({
+        ...initial,
+        ...restored,
+        subjects: Array.isArray(restored.subjects) ? restored.subjects.join(", ") : String(restored.subjects || ""),
+        languages: Array.isArray(restored.languages) ? restored.languages.join(", ") : String(restored.languages || ""),
+        experience_years: String(restored.experience_years ?? 0),
+        proposed_price_pi: String(restored.proposed_price_pi ?? restored.ratePi ?? restored.rate_pi ?? 0),
+        discount_percent: String(restoredDiscount),
+      });
     } else {
       setForm(current => ({ ...current, full_name: user?.displayName || user?.piUsername || user?.username || "", country: user?.country || "", avatar_url: user?.avatar || "", phone: user?.contactPhone || "", pi_username: user?.piUsername || user?.username || "" }));
       try {
