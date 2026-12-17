@@ -16,3 +16,17 @@
 .tutor-profile-book-button span{margin-left:.35rem;font-size:1rem}
 .tutor-profile-secure-note{margin:.5rem 0 .8rem;font-size:.62rem}
 @media(max-width:760px){.tutor-profile-booking{padding:1rem}.tutor-profile-book-button{min-height:36px;padding:.5rem .8rem;font-size:.78rem}}
+
+
+/* Tutor profile theme surfaces follow the active application theme. */
+.tutor-profile-page{background:var(--bg);color:var(--text)}
+.tutor-profile-topbar{color:var(--muted)}
+.tutor-profile-topbar a{color:var(--primary)}
+.tutor-profile-card,.tutor-profile-booking{border-color:var(--border);background:var(--surface);box-shadow:0 9px 28px var(--shadow-soft)}
+.tutor-profile-section-heading h2,.tutor-profile-price,.tutor-profile-verified-note strong{color:var(--text)}
+.tutor-profile-about p,.tutor-profile-details strong{color:var(--muted)}
+.tutor-profile-details>div{background:var(--soft-bg)}
+.tutor-profile-details svg,.tutor-profile-section-heading>svg{color:var(--primary)}
+.tutor-profile-tags span{border-color:var(--border);background:var(--soft-bg);color:var(--primary)}
+.tutor-profile-price-label,.tutor-profile-price small,.tutor-profile-price-was,.tutor-profile-price-regular,.tutor-profile-secure-note,.tutor-profile-verified-note small{color:var(--muted)}
+.tutor-profile-price-was span,.tutor-profile-free-price{color:var(--primary)}

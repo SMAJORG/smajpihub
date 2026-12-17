@@ -1146,3 +1146,74 @@
 
 /* Tutor offer pricing: keep free lessons clear and compact. */
 .tutor-card-price b.tutor-card-free{color:var(--primary);font-size:.98rem;font-weight:950}
+
+
+/* SMAJ tutor marketplace refresh: compact teacher cards, clear hierarchy and responsive pagination. */
+.tutors-marketplace-page{background:var(--bg);color:var(--text);padding-bottom:2.5rem;min-width:0}
+.tutors-marketplace-hero{background:linear-gradient(115deg,var(--surface),var(--soft-bg));color:var(--text);border-bottom:1px solid var(--border);padding:clamp(1.25rem,3vw,2.25rem) max(1rem,calc((100% - 70rem)/2))}
+.tutors-marketplace-hero .courses-kicker{color:var(--primary)}
+.tutors-marketplace-hero h1{max-width:42rem;font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.15;color:var(--text)}
+.tutors-marketplace-hero p{max-width:42rem;color:var(--muted);line-height:1.55}
+.tutors-marketplace-search{display:grid;gap:.9rem;max-width:70rem;margin:1rem auto;padding:1rem;background:var(--surface);border-color:var(--border);box-shadow:0 .5rem 1.5rem var(--shadow-soft)}
+.tutors-marketplace-searchbar{display:flex;align-items:center;gap:.65rem;min-width:0}
+.tutors-marketplace-query{display:flex;align-items:center;gap:.55rem;flex:1;min-width:0;min-height:2.9rem;padding:0 .85rem;border:1px solid var(--border);border-radius:.7rem;background:var(--bg);color:var(--muted)}
+.tutors-marketplace-query:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.tutors-marketplace-query svg{flex:0 0 auto;font-size:1.15rem}
+.tutors-marketplace-query input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:.88rem}
+.tutors-marketplace-query input::placeholder{color:var(--muted)}
+.tutors-marketplace-filter-button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.9rem;padding:.55rem .9rem;border:1px solid var(--border);border-radius:.7rem;background:var(--surface);color:var(--text);font:inherit;font-size:.82rem;font-weight:750;cursor:pointer}
+.tutors-marketplace-filter-button span{display:grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 .2rem;border-radius:999px;background:var(--primary);color:var(--surface);font-size:.68rem}
+.tutors-marketplace-summary{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.tutors-marketplace-summary>div{display:grid;gap:.15rem;min-width:0}
+.tutors-marketplace-summary strong{font-size:.9rem;color:var(--text)}
+.tutors-marketplace-summary span{color:var(--muted);font-size:.75rem}
+.tutors-marketplace-summary button{border:0;background:transparent;color:var(--primary);font:inherit;font-size:.75rem;font-weight:800;cursor:pointer}
+.tutors-filter-sheet{background:var(--surface);border-color:var(--border);color:var(--text)}
+.tutors-filter-sheet .courses-filter-heading p{margin:.3rem 0 0;color:var(--muted);font-size:.78rem;font-weight:400}
+.tutors-filter-sheet label{color:var(--text)}
+.tutors-filter-sheet label select{min-height:2.65rem;border:1px solid var(--border);border-radius:.6rem;background:var(--bg);color:var(--text);font:inherit;padding:.55rem .7rem}
+.tutors-filter-sheet .courses-filter-actions{display:flex;justify-content:flex-end;gap:.55rem;margin-top:.3rem}
+.tutors-filter-sheet .courses-filter-actions button{min-height:2.55rem;padding:.5rem .85rem;border:1px solid var(--border);border-radius:.6rem;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem;font-weight:750;cursor:pointer}
+.tutors-filter-sheet .courses-filter-actions .courses-apply-filters{border-color:var(--primary);background:var(--primary);color:var(--surface)}
+.tutors-marketplace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:.85rem;max-width:70rem;margin:0 auto;padding:0 1rem 1rem}
+.tutors-marketplace-card{display:flex;flex-direction:column;gap:.7rem;min-width:0;padding:.85rem;border:1px solid var(--border);border-radius:.9rem;background:var(--surface);box-shadow:0 .35rem 1.1rem var(--shadow-soft);transition:border-color .18s ease,box-shadow .18s ease}
+.tutors-marketplace-card:hover{border-color:var(--primary);box-shadow:0 .65rem 1.5rem var(--shadow-soft)}
+.tutors-marketplace-card .tutor-card-profile{align-items:center;gap:.7rem;min-width:0}
+.tutors-marketplace-card .tutor-card-avatar{width:3.35rem;height:3.35rem;border:1px solid var(--border);border-radius:.8rem;background:var(--soft-bg);color:var(--primary);font-size:1.1rem}
+.tutors-marketplace-card .tutor-card-identity{min-width:0;overflow:hidden}
+.tutors-marketplace-card .tutor-card-name{display:flex;align-items:center;flex-wrap:nowrap;gap:.25rem;min-width:0;overflow:hidden}
+.tutors-marketplace-card .tutor-card-name h2{display:block;flex:0 1 auto;min-width:0;max-width:100%;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:.91rem;line-height:1.25}
+.tutors-marketplace-card .tutor-card-name .smaj-verified-badge,.tutors-marketplace-card .tutor-card-name>svg{flex:0 0 auto}
+.tutors-marketplace-card .tutor-card-country-flag{flex:0 0 auto;font-size:.95rem;line-height:1}
+.tutors-marketplace-card .tutor-card-identity p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:.22rem 0 0;color:var(--muted);font-size:.72rem;line-height:1.4}
+.tutors-marketplace-card .tutor-card-favorite{display:grid;place-items:center;flex:0 0 auto;width:2rem;height:2rem;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+.tutors-marketplace-card .tutor-card-favorite:hover,.tutors-marketplace-card .tutor-card-favorite[aria-pressed=true]{background:var(--primary-soft);color:var(--primary)}
+.tutors-marketplace-card .tutor-card-favorite svg{font-size:1.2rem}
+.tutors-marketplace-card .tutor-card-trust-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;color:var(--muted);font-size:.68rem;font-weight:750}
+.tutors-marketplace-card .tutor-card-trust-row span{display:inline-flex;align-items:center;gap:.25rem;min-width:0}
+.tutors-marketplace-card .tutor-card-trust-row svg{font-size:.9rem;color:var(--primary)}
+.tutors-marketplace-card .tutor-card-tags{display:flex;flex-wrap:wrap;gap:.3rem}
+.tutors-marketplace-card .tutor-card-tags span{max-width:100%;padding:.25rem .45rem;border:1px solid var(--border);border-radius:999px;background:var(--soft-bg);color:var(--text);font-size:.61rem;line-height:1.25;overflow-wrap:anywhere}
+.tutors-marketplace-card .tutor-card-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.tutors-marketplace-card .tutor-card-meta span{min-width:0;padding:.48rem .55rem;border-radius:.55rem;background:var(--soft-bg);color:var(--text);font-size:.68rem;line-height:1.35;overflow-wrap:anywhere}
+.tutors-marketplace-card .tutor-card-meta span:last-child{grid-column:1/-1}
+.tutors-marketplace-card .tutor-card-meta b{display:block;margin-bottom:.12rem;color:var(--muted);font-size:.55rem;letter-spacing:.06em;text-transform:uppercase}
+.tutors-marketplace-card .tutor-card-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;margin-top:auto;padding-top:.65rem;border-top:1px solid var(--border)}
+.tutors-marketplace-card .tutor-card-price-block{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem;min-width:0}
+.tutors-marketplace-card .tutor-card-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem}
+.tutors-marketplace-card .tutor-card-price b{color:var(--text);font-size:.88rem}
+.tutors-marketplace-card .tutor-card-price b.tutor-card-free{color:var(--primary);font-size:.95rem;font-weight:950}
+.tutors-marketplace-card .tutor-card-price s{color:var(--muted);font-size:.66rem}
+.tutors-marketplace-card .tutor-card-price-block>.tutor-card-off{padding:.13rem .35rem;border-radius:.3rem;background:var(--primary-soft);color:var(--primary);font-size:.59rem;font-weight:900}
+.tutors-marketplace-card .tutor-card-price-block>small{color:var(--muted);font-size:.63rem}
+.tutors-marketplace-card .tutor-card-profile-link{min-height:2.15rem;min-width:7.1rem;padding:.45rem .65rem;border-radius:.55rem;background:var(--primary);color:var(--surface);font-size:.72rem;font-weight:850;white-space:nowrap}
+.tutors-marketplace-card .tutor-card-profile-link:hover{filter:brightness(.96)}
+.tutors-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35rem;max-width:70rem;margin:0 auto 2rem;padding:.5rem 1rem}
+.tutors-pagination button{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:2.35rem;min-height:2.35rem;padding:.35rem .65rem;border:1px solid var(--border);border-radius:.55rem;background:var(--surface);color:var(--text);font:inherit;font-size:.78rem;font-weight:750;cursor:pointer}
+.tutors-pagination button.active{border-color:var(--primary);background:var(--primary);color:var(--surface)}
+.tutors-pagination button:disabled{opacity:.42;cursor:not-allowed}
+.tutors-pagination-slot{display:inline-flex;align-items:center;gap:.3rem}
+.tutors-pagination-ellipsis{padding:0 .15rem;color:var(--muted)}
+.tutor-profile-country-flag{display:inline-flex;align-items:center;margin-left:.2rem;font-size:1rem;vertical-align:middle}
+@media(max-width:760px){.tutors-marketplace-search{margin:.75rem;padding:.8rem}.tutors-marketplace-grid{grid-template-columns:minmax(0,1fr);padding:0 .75rem 1rem;gap:.7rem}.tutors-marketplace-card{padding:.8rem}.tutors-pagination{gap:.25rem}.tutors-pagination button{min-width:2.1rem;min-height:2.1rem;padding:.3rem .5rem}}
+@media(max-width:420px){.tutors-marketplace-searchbar{align-items:stretch;flex-direction:column}.tutors-marketplace-filter-button{justify-content:center}.tutors-marketplace-card .tutor-card-footer{align-items:center}.tutors-marketplace-card .tutor-card-profile-link{min-width:6.5rem}.tutors-marketplace-card .tutor-card-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}

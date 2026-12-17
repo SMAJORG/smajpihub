@@ -9,6 +9,7 @@ import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOu
 import AppLayout from "../../layouts/AppLayout";
 import { getVerifiedTutor, type TutorSummary } from "../../lib/educationApi";
 import { getTutorPricing } from "../../utils/tutorPricing";
+import { formatTutorName, getTutorCountryFlag } from "../../utils/tutorDisplay";
 import "../../components/education/courses.css";
 import "./TeachOnSmajPage.css";
 import "./TutorProfilePage.css";
@@ -19,6 +20,8 @@ const TutorProfilePage = () => {
   const [loading, setLoading] = useState(true);
   useEffect(() => { void getVerifiedTutor(id).then(setTutor).catch(() => setTutor(null)).finally(() => setLoading(false)); }, [id]);
   const pricing = getTutorPricing(tutor?.ratePi ?? 0, tutor?.discountPercent ?? 0);
+  const displayName = tutor ? formatTutorName(tutor.name) : "";
+  const countryFlag = tutor ? getTutorCountryFlag(tutor.location) : "";
   const { originalRate, discountPercent, offerRate, hasDiscount, isFree } = pricing;
   return <AppLayout showHeader={false} showFooter={false}>
     <main className="tutor-profile-page">
@@ -27,10 +30,10 @@ const TutorProfilePage = () => {
         <section className="tutor-profile-hero">
           <div className="tutor-profile-hero-glow" />
           <div className="tutor-profile-identity">
-            <div className="tutor-profile-avatar">{tutor.avatar_url ? <img src={tutor.avatar_url} alt={tutor.name} /> : <span>{tutor.name.slice(0,1).toUpperCase()}</span>}</div>
+            <div className="tutor-profile-avatar">{tutor.avatar_url ? <img src={tutor.avatar_url} alt={displayName} /> : <span>{tutor.name.slice(0,1).toUpperCase()}</span>}</div>
             <div className="tutor-profile-heading">
               <span className="tutor-profile-eyebrow">VERIFIED SMAJ TUTOR</span>
-              <h1>{tutor.name}<SmajVerifiedBadge userId={tutor.userId} /></h1>
+              <h1>{displayName}<SmajVerifiedBadge userId={tutor.userId} />{countryFlag && <span className="tutor-profile-country-flag" role="img" aria-label={tutor.location}>{countryFlag}</span>}</h1>
               <p>{tutor.headline}</p>
               <div className="tutor-profile-trust"><span><VerifiedOutlinedIcon /> Qualifications reviewed</span><span><SchoolOutlinedIcon /> {tutor.experience_years} years experience</span></div>
             </div>
