@@ -34,7 +34,7 @@ const TeachOnSmajPage = () => {
     if (saved) {
       setDocuments(saved.evidence_documents || []);
       setCertificationDocuments((saved as any).certification_documents || []);
-      setForm({ ...initial, ...saved, subjects: saved.subjects.join(", "), languages: saved.languages.join(", "), experience_years: String(saved.experience_years), proposed_price_pi: String(saved.proposed_price_pi) });
+      setForm({ ...initial, ...saved, subjects: saved.subjects.join(", "), languages: saved.languages.join(", "), experience_years: String(saved.experience_years), proposed_price_pi: String(saved.proposed_price_pi), discount_percent: String(saved.discount_percent ?? 0) });
     } else {
       setForm(current => ({ ...current, full_name: user?.displayName || user?.piUsername || user?.username || "", country: user?.country || "", avatar_url: user?.avatar || "", phone: user?.contactPhone || "", pi_username: user?.piUsername || user?.username || "" }));
       try {
