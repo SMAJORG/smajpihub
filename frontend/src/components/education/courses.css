@@ -1145,4 +1145,4 @@
 .lesson-request-price-savings span{color:#16834b;font-weight:850}
 
 /* Tutor offer pricing: keep free lessons clear and compact. */
-.tutor-card-price b.tutor-card-free{color:#16834b;font-size:.98rem;font-weight:950}
+.tutor-card-price b.tutor-card-free{color:var(--primary);font-size:.98rem;font-weight:950}
