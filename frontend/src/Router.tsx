@@ -755,7 +755,7 @@ export const router = createBrowserRouter([
     path: "/cart",
     element: (
       <ProtectedRoute>
-        <PrivateLayout>
+        <PrivateLayout fullScreen>
           <CommerceFlowPage mode="cart" />
         </PrivateLayout>
       </ProtectedRoute>
@@ -765,7 +765,7 @@ export const router = createBrowserRouter([
     path: "/checkout",
     element: (
       <ProtectedRoute>
-        <PrivateLayout>
+        <PrivateLayout fullScreen>
           <CommerceFlowPage mode="checkout" />
         </PrivateLayout>
       </ProtectedRoute>
@@ -775,7 +775,7 @@ export const router = createBrowserRouter([
     path: "/payment-method",
     element: (
       <ProtectedRoute>
-        <PrivateLayout>
+        <PrivateLayout fullScreen>
           <CommerceFlowPage mode="payment-method" />
         </PrivateLayout>
       </ProtectedRoute>
@@ -1353,7 +1353,7 @@ export const router = createBrowserRouter([
     path: "/product/:id",
     element: (
       <ProtectedRoute>
-        <PrivateLayout>
+        <PrivateLayout fullScreen>
           <ProductDetailPage />
         </PrivateLayout>
       </ProtectedRoute>
