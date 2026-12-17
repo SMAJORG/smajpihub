@@ -284,7 +284,7 @@ const normalizeTeacherApplication = (application: TeacherApplication | null): Te
   ];
   const discounts = discountCandidates.map((value: unknown) => {
     if (typeof value === "string") {
-      const match = value.trim().match(/^([0-9]+(?:\\.[0-9]+)?)\\s*%?$/);
+      const match = value.trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*%?$/);
       return match ? Number(match[1]) : Number.NaN;
     }
     return Number(value);
