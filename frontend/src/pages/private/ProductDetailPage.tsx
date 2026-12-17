@@ -158,6 +158,10 @@ const ProductDetailPage = () => {
 
   return (
     <main className="private-page product-detail-page">
+      <button type="button" className="private-route-back" onClick={() => navigate("/store")}>
+        <ChevronLeftRoundedIcon />
+        <span>Back to Store</span>
+      </button>
       {cartToast}
 
       <section className="product-detail">
