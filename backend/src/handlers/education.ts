@@ -40,16 +40,6 @@ const safeNumber = (value: unknown, fallback = 0) => {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
 };
-const tutorPrice = (item: Record<string, any>) => {
-  const candidates = [item.proposed_price_pi, item.ratePi, item.rate_pi, item.price_pi]
-    .map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0);
-  return candidates.find((value) => value > 0) ?? candidates[0] ?? 0;
-};
-const tutorDiscount = (item: Record<string, any>) => {
-  const candidates = [item.discount_percent, item.discountPercent, item.discount, item.offer_percent, item.offerPercent]
-    .map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0 && value <= 100);
-  return candidates.find((value) => value > 0) ?? candidates[0] ?? 0;
-};
 const safeDate = (value: unknown): string => {
   if (!value) return new Date().toISOString();
   return new Date(value as any).toISOString();
@@ -1440,7 +1430,7 @@ export default function mountEducationEndpoints(router: Router) {
 
   router.get("/tutors", async (req, res) => {
     const rows = await req.app.locals.teacherApplicationCollection?.find({ status: "approved", applicant_role: "tutor" }).sort({ reviewed_at: -1 }).toArray() || [];
-    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: tutorPrice(item), discountPercent: tutorDiscount(item), rating: safeNumber(item.rating ?? item.average_rating, 0) || undefined, review_count: safeNumber(item.review_count ?? item.reviewCount ?? item.total_reviews, 0) || undefined, verified: true }));
+    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: item.proposed_price_pi || 0, discountPercent: item.discount_percent || 0, verified: true }));
     return res.status(200).json({ tutors });
   });
 
@@ -1448,7 +1438,7 @@ export default function mountEducationEndpoints(router: Router) {
     if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "Tutor not found" });
     const item = await req.app.locals.teacherApplicationCollection?.findOne({ _id: new ObjectId(req.params.id), status: "approved", applicant_role: "tutor" });
     if (!item) return res.status(404).json({ error: "Tutor not found" });
-    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: tutorPrice(item), discountPercent: tutorDiscount(item), rating: safeNumber(item.rating ?? item.average_rating, 0) || undefined, review_count: safeNumber(item.review_count ?? item.reviewCount ?? item.total_reviews, 0) || undefined, verified: true } });
+    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: item.proposed_price_pi || 0, discountPercent: item.discount_percent || 0, verified: true } });
   });
   router.post("/tutors/:id/lesson-requests", async (req, res) => {
     const user = await requireUser(req, res);
@@ -1468,7 +1458,7 @@ export default function mountEducationEndpoints(router: Router) {
       student_id: user._id.toString(), student_name: user.displayName || user.piUsername || "Student",
       subject, preferred_date, preferred_time, timezone: safeString(body.timezone, "UTC"), delivery_mode,
       duration_minutes: Math.max(30, Math.min(180, Number(body.duration_minutes) || 60)),
-      message: safeString(body.message), rate_pi: Math.max(0, tutorPrice(tutor) * (1 - tutorDiscount(tutor) / 100)), original_rate_pi: tutorPrice(tutor), discount_percent: tutorDiscount(tutor),
+      message: safeString(body.message), rate_pi: Math.max(0, (Number(tutor.proposed_price_pi) || 0) * (1 - (Number(tutor.discount_percent) || 0) / 100)), original_rate_pi: Number(tutor.proposed_price_pi) || 0, discount_percent: Number(tutor.discount_percent) || 0,
       status: "pending", created_at: now, updated_at: now,
     };
     const result = await req.app.locals.tutorLessonRequestCollection.insertOne(request);
