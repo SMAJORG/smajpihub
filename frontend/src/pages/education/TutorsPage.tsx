@@ -13,9 +13,6 @@ import "../../components/education/courses.css";
 import "../../components/education/education-filter-sheet.css";
 import { getVerifiedTutors, type TutorSummary } from "../../lib/educationApi";
 
-const TUTOR_DISCOUNT_PERCENT = 10;
-const discountedRate = (rate: number) => Math.max(0, rate * (1 - TUTOR_DISCOUNT_PERCENT / 100));
-
 const TutorsPage = () => {
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");
@@ -78,7 +75,7 @@ const TutorsPage = () => {
                 </div>
                 <div className="tutor-card-tags">{tutor.subjects.slice(0, 4).map(value => <span key={value}>{value}</span>)}</div>
                 <div className="tutor-card-meta"><span><b>Languages</b>{tutor.languages.join(", ")}</span><span><b>Location</b>{tutor.location}</span><span><b>Experience</b>{tutor.experience_years} {tutor.experience_years === 1 ? "year" : "years"}</span></div>
-                <footer className="tutor-card-footer"><strong>{tutor.ratePi === 0 ? "Free introduction" : <span className="tutor-card-price"><span className="tutor-card-off">10% OFF</span><b>{discountedRate(tutor.ratePi).toFixed(2)} Pi</b><s>{tutor.ratePi.toFixed(2)} Pi</s><small>/ lesson</small></span>}</strong><Link className="course-primary-btn" to={`/services/education/tutors/${tutor.id}`}>View Profile</Link></footer>
+                <footer className="tutor-card-footer"><strong>{tutor.ratePi === 0 ? "Free introduction" : <span className="tutor-card-price"><b>{tutor.ratePi.toFixed(2)} Pi</b><small>/ lesson</small></span>}</strong><Link className="course-primary-btn" to={`/services/education/tutors/${tutor.id}`}>View Profile</Link></footer>
               </article>
             ))}
           </section>
