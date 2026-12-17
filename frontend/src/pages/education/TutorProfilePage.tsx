@@ -9,6 +9,7 @@ import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOu
 import AppLayout from "../../layouts/AppLayout";
 import { getVerifiedTutor, type TutorSummary } from "../../lib/educationApi";
 import { getTutorPricing } from "../../utils/tutorPricing";
+import { formatTutorName, getTutorCountryFlag } from "../../utils/tutorDisplay";
 import "../../components/education/courses.css";
 import "./TeachOnSmajPage.css";
 import "./TutorProfilePage.css";
@@ -17,8 +18,11 @@ const TutorProfilePage = () => {
   const { id = "" } = useParams();
   const [tutor, setTutor] = useState<TutorSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"about" | "subjects" | "qualifications" | "reviews">("about");
   useEffect(() => { void getVerifiedTutor(id).then(setTutor).catch(() => setTutor(null)).finally(() => setLoading(false)); }, [id]);
   const pricing = getTutorPricing(tutor?.ratePi ?? 0, tutor?.discountPercent ?? 0);
+  const displayName = tutor ? formatTutorName(tutor.name) : "";
+  const countryFlag = tutor ? getTutorCountryFlag(tutor.location) : "";
   const { originalRate, discountPercent, offerRate, hasDiscount, isFree } = pricing;
   return <AppLayout showHeader={false} showFooter={false}>
     <main className="tutor-profile-page">
@@ -27,10 +31,10 @@ const TutorProfilePage = () => {
         <section className="tutor-profile-hero">
           <div className="tutor-profile-hero-glow" />
           <div className="tutor-profile-identity">
-            <div className="tutor-profile-avatar">{tutor.avatar_url ? <img src={tutor.avatar_url} alt={tutor.name} /> : <span>{tutor.name.slice(0,1).toUpperCase()}</span>}</div>
+            <div className="tutor-profile-avatar">{tutor.avatar_url ? <img src={tutor.avatar_url} alt={displayName} /> : <span>{tutor.name.slice(0,1).toUpperCase()}</span>}</div>
             <div className="tutor-profile-heading">
               <span className="tutor-profile-eyebrow">VERIFIED SMAJ TUTOR</span>
-              <h1>{tutor.name}<SmajVerifiedBadge userId={tutor.userId} /></h1>
+              <h1>{displayName}<SmajVerifiedBadge userId={tutor.userId} />{countryFlag && <span className="tutor-profile-country-flag" role="img" aria-label={tutor.location}>{countryFlag}</span>}</h1>
               <p>{tutor.headline}</p>
               <div className="tutor-profile-trust"><span><VerifiedOutlinedIcon /> Qualifications reviewed</span><span><SchoolOutlinedIcon /> {tutor.experience_years} years experience</span></div>
             </div>
@@ -43,23 +47,36 @@ const TutorProfilePage = () => {
         </section>
         <div className="tutor-profile-content">
           <div className="tutor-profile-main">
-            <section className="tutor-profile-card tutor-profile-about">
+            <nav className="tutor-profile-tabs" role="tablist" aria-label="Tutor profile sections">
+              {([{ id: "about", label: "About" }, { id: "subjects", label: "Subjects" }, { id: "qualifications", label: "Qualifications" }, { id: "reviews", label: "Reviews" }] as const).map((tab) => (
+                <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? "active" : ""} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>
+              ))}
+            </nav>
+            {activeTab === "about" && <section className="tutor-profile-card tutor-profile-about" role="tabpanel">
               <div className="tutor-profile-section-heading"><div><span>GET TO KNOW YOUR TUTOR</span><h2>About this tutor</h2></div><WorkspacePremiumOutlinedIcon /></div>
               <p>{tutor.biography || "This tutor is ready to help you build your skills with practical, guided lessons."}</p>
-            </section>
-            <section className="tutor-profile-card">
-              <div className="tutor-profile-section-heading"><div><span>LEARNING AREAS</span><h2>Subjects & expertise</h2></div></div>
-              <div className="tutor-profile-tags">{tutor.subjects.map(subject => <span key={subject}>{subject}</span>)}</div>
-            </section>
-            <section className="tutor-profile-card">
-              <div className="tutor-profile-section-heading"><div><span>LESSON INFORMATION</span><h2>Teaching details</h2></div></div>
               <div className="tutor-profile-details">
                 <div><LanguageOutlinedIcon /><span><small>Languages</small><strong>{tutor.languages.join(", ") || "Not specified"}</strong></span></div>
                 <div><PlaceOutlinedIcon /><span><small>Location</small><strong>{tutor.location || "Online"}</strong></span></div>
+              </div>
+            </section>}
+            {activeTab === "subjects" && <section className="tutor-profile-card" role="tabpanel">
+              <div className="tutor-profile-section-heading"><div><span>LEARNING AREAS</span><h2>Subjects & expertise</h2></div></div>
+              {tutor.subjects.length ? <div className="tutor-profile-tags">{tutor.subjects.map(subject => <span key={subject}>{subject}</span>)}</div> : <p className="tutor-profile-empty-copy">Subject details have not been added yet.</p>}
+            </section>}
+            {activeTab === "qualifications" && <section className="tutor-profile-card" role="tabpanel">
+              <div className="tutor-profile-section-heading"><div><span>EDUCATION & EXPERIENCE</span><h2>Qualifications</h2></div><WorkspacePremiumOutlinedIcon /></div>
+              <div className="tutor-profile-details">
+                <div><SchoolOutlinedIcon /><span><small>Experience</small><strong>{tutor.experience_years} {tutor.experience_years === 1 ? "year" : "years"}</strong></span></div>
                 {tutor.education && <div><SchoolOutlinedIcon /><span><small>Education</small><strong>{tutor.education}</strong></span></div>}
                 {tutor.certifications && <div><WorkspacePremiumOutlinedIcon /><span><small>Certifications</small><strong>{tutor.certifications}</strong></span></div>}
               </div>
-            </section>
+              {!tutor.education && !tutor.certifications && <p className="tutor-profile-empty-copy">This tutor's verified qualifications have been reviewed by SMAJ. Additional details have not been published.</p>}
+            </section>}
+            {activeTab === "reviews" && <section className="tutor-profile-card tutor-profile-reviews" role="tabpanel">
+              <div className="tutor-profile-section-heading"><div><span>LEARNER FEEDBACK</span><h2>Student reviews</h2></div></div>
+              {tutor.rating && tutor.review_count ? <div className="tutor-profile-rating-summary"><strong>★ {tutor.rating.toFixed(1)}/5</strong><span>Based on {tutor.review_count} reviews</span></div> : <div className="tutor-profile-empty-reviews"><span aria-hidden="true">☆</span><strong>No student reviews yet</strong><p>Verified feedback will appear here after students complete lessons with this tutor.</p></div>}
+            </section>}
           </div>
           <aside className="tutor-profile-booking">
             <div className="tutor-profile-booking-top">

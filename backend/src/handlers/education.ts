@@ -40,6 +40,16 @@ const safeNumber = (value: unknown, fallback = 0) => {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
 };
+const tutorPrice = (item: Record<string, any>) => {
+  const values = [item.proposed_price_pi, item.ratePi, item.rate_pi, item.price_pi]
+    .map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0);
+  return values.find((value) => value > 0) ?? values[0] ?? 0;
+};
+const tutorDiscount = (item: Record<string, any>) => {
+  const values = [item.discount_percent, item.discountPercent, item.discount, item.offer_percent, item.offerPercent]
+    .map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0 && value <= 100);
+  return values.find((value) => value > 0) ?? values[0] ?? 0;
+};
 const safeDate = (value: unknown): string => {
   if (!value) return new Date().toISOString();
   return new Date(value as any).toISOString();
@@ -1430,7 +1440,7 @@ export default function mountEducationEndpoints(router: Router) {
 
   router.get("/tutors", async (req, res) => {
     const rows = await req.app.locals.teacherApplicationCollection?.find({ status: "approved", applicant_role: "tutor" }).sort({ reviewed_at: -1 }).toArray() || [];
-    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: item.proposed_price_pi || 0, discountPercent: item.discount_percent || 0, verified: true }));
+    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: tutorPrice(item), discountPercent: tutorDiscount(item), rating: safeNumber(item.rating ?? item.average_rating, 0) || undefined, review_count: safeNumber(item.review_count ?? item.reviewCount ?? item.total_reviews, 0) || undefined, verified: true }));
     return res.status(200).json({ tutors });
   });
 
@@ -1458,7 +1468,7 @@ export default function mountEducationEndpoints(router: Router) {
       student_id: user._id.toString(), student_name: user.displayName || user.piUsername || "Student",
       subject, preferred_date, preferred_time, timezone: safeString(body.timezone, "UTC"), delivery_mode,
       duration_minutes: Math.max(30, Math.min(180, Number(body.duration_minutes) || 60)),
-      message: safeString(body.message), rate_pi: Math.max(0, (Number(tutor.proposed_price_pi) || 0) * (1 - (Number(tutor.discount_percent) || 0) / 100)), original_rate_pi: Number(tutor.proposed_price_pi) || 0, discount_percent: Number(tutor.discount_percent) || 0,
+      message: safeString(body.message), rate_pi: Math.max(0, tutorPrice(tutor) * (1 - tutorDiscount(tutor) / 100)), original_rate_pi: tutorPrice(tutor), discount_percent: tutorDiscount(tutor),
       status: "pending", created_at: now, updated_at: now,
     };
     const result = await req.app.locals.tutorLessonRequestCollection.insertOne(request);
@@ -1501,8 +1511,8 @@ export default function mountEducationEndpoints(router: Router) {
       certification_documents: Array.isArray(body.certification_documents) ? body.certification_documents.filter((v: any) => safeString(v?.url)).slice(0, 3).map((v: any) => ({ name: safeString(v.name), url: safeString(v.url) })) : (existing?.certification_documents || []),
       proposed_course_title: safeString(body.proposed_course_title), proposed_category: safeString(body.proposed_category),
       proposed_level: safeString(body.proposed_level), delivery_method: safeString(body.delivery_method),
-      proposed_price_pi: Math.max(0, safeNumber(body.proposed_price_pi)),
-      discount_percent: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].includes(safeNumber(body.discount_percent)) ? safeNumber(body.discount_percent) : 0,
+      proposed_price_pi: Math.max(0, safeNumber(body.proposed_price_pi ?? body.ratePi ?? body.rate_pi, existing?.proposed_price_pi ?? 0)),
+      discount_percent: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].includes(safeNumber(body.discount_percent ?? body.discountPercent ?? body.discount ?? body.offer_percent, existing?.discount_percent ?? 0)) ? safeNumber(body.discount_percent ?? body.discountPercent ?? body.discount ?? body.offer_percent, existing?.discount_percent ?? 0) : 0,
       evidence_documents: Array.isArray(body.evidence_documents) ? body.evidence_documents.filter((v: any) => safeString(v?.url)).slice(0, 8).map((v: any) => ({ name: safeString(v.name), url: safeString(v.url) })) : [],
       sample_lesson_url: safeString(body.sample_lesson_url), pi_username: safeString(body.pi_username || user.piUsername),
       identity_confirmed: Boolean(body.identity_confirmed), quality_agreed: Boolean(body.quality_agreed), terms_agreed: Boolean(body.terms_agreed),
