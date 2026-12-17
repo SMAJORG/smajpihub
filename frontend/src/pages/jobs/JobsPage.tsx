@@ -48,6 +48,7 @@ import {
   respondToJobSalaryPayment,
   sendJobOffer,
   requestCompanyVerification,
+  requestCandidateVerification,
   saveApplicationNotes,
   saveJobsCv,
   scheduleApplicationInterview,
@@ -395,6 +396,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   const [avatarPromptDismissed, setAvatarPromptDismissed] = useState(false);
   const [avatarConfirmationState, setAvatarConfirmationState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [profile, setProfile] = useState<JobsProfile | null>(null);
+  const [candidateVerificationSubmitting, setCandidateVerificationSubmitting] = useState(false);
   const [metrics, setMetrics] = useState<JobsMetrics>({ opportunities: 0, verifiedEmployers: 0, remotePercent: 0 });
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
@@ -689,6 +691,19 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
     }
     setPostAfterWorkspaceSwitch(true);
     setWorkspaceSwitchingTo("employer");
+  };
+  const submitCandidateVerification = async () => {
+    if (candidateVerificationSubmitting || profile?.verificationStatus === "pending" || profile?.verificationStatus === "verified") return;
+    setCandidateVerificationSubmitting(true);
+    setError("");
+    try {
+      const result = await requestCandidateVerification();
+      setProfile(current => current ? { ...current, verificationStatus: result.verificationStatus, verificationRequestedAt: new Date().toISOString(), verificationRejectionReason: undefined } : current);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to request verification review. Please try again.");
+    } finally {
+      setCandidateVerificationSubmitting(false);
+    }
   };
   const renderCandidateAvatar = (application: JobsApiApplication) => {
     const snapshot = application.profileSnapshot;
@@ -4176,6 +4191,22 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                       {profileCompletion}%
                     </progress>
                   </div>
+                  <section className="jobs-profile-verification-card">
+                    <div>
+                      <h3>Professional verification</h3>
+                      <p>Review uses your existing SMAJ Jobs profile. Verification helps employers recognize your professional identity.</p>
+                      {profile?.verificationStatus === "verified" ? <strong>Verified Professional</strong> : null}
+                      {profile?.verificationStatus === "pending" ? <strong>Pending Review</strong> : null}
+                      {profile?.verificationStatus === "rejected" ? <strong>Not Verified</strong> : null}
+                      {profile?.verificationStatus === "rejected" && profile.verificationRejectionReason ? <p>{profile.verificationRejectionReason}</p> : null}
+                      {!profile?.verificationStatus || profile.verificationStatus === "unverified" ? <strong>Not Verified</strong> : null}
+                    </div>
+                    {profile?.verificationStatus !== "verified" && profile?.verificationStatus !== "pending" ? (
+                      <button type="button" onClick={() => void submitCandidateVerification()} disabled={candidateVerificationSubmitting}>
+                        {candidateVerificationSubmitting ? "Submitting…" : "Request verification review"}
+                      </button>
+                    ) : null}
+                  </section>
                   {missingProfileItems ? (
                     <div className="jobs-profile-pending-card">
                       <div>

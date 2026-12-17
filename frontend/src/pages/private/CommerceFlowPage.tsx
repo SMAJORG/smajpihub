@@ -244,6 +244,7 @@ const CommerceFlowPage = ({ mode }: { mode: "cart" | "checkout" | "payment-metho
 
   return (
     <main className="private-page commerce-page">
+      <button type="button" className="private-route-back" onClick={() => navigate(-1)}><ArrowBackIosNewOutlinedIcon /><span>Back</span></button>
       <section className="private-page-head">
         <div>
           <p className="private-kicker">SMAJ STORE</p>
