@@ -268,7 +268,7 @@ export const cancelUniversityPayment = async (paymentId: string): Promise<{ mess
 };
 
 export type TeacherApplication = {
-  id: string; applicant_role: "tutor" | "education_provider"; full_name: string; email: string; phone?: string; country: string; avatar_url?: string; headline: string; biography: string; subjects: string[]; experience_years: number; languages: string[]; education: string; certifications: string; proposed_course_title: string; proposed_category: string; proposed_level: string; delivery_method: string; proposed_price_pi: number; discount_percent: number; evidence_documents: Array<{ name: string; url: string }>; sample_lesson_url?: string; pi_username: string; identity_confirmed: boolean; quality_agreed: boolean; terms_agreed: boolean; status: "draft" | "submitted" | "under_review" | "changes_required" | "approved" | "rejected"; reviewer_notes?: string; submitted_at?: string; created_at: string; updated_at: string;
+  id: string; applicant_role: "tutor" | "education_provider"; full_name: string; email: string; phone?: string; country: string; avatar_url?: string; headline: string; biography: string; subjects: string[]; experience_years: number; languages: string[]; education: string; certifications: string; proposed_course_title: string; proposed_category: string; proposed_level: string; delivery_method: string; proposed_price_pi: number; discount_percent?: number; evidence_documents: Array<{ name: string; url: string }>; sample_lesson_url?: string; pi_username: string; identity_confirmed: boolean; quality_agreed: boolean; terms_agreed: boolean; status: "draft" | "submitted" | "under_review" | "changes_required" | "approved" | "rejected"; reviewer_notes?: string; submitted_at?: string; created_at: string; updated_at: string;
 };
 const normalizeTeacherApplication = (application: TeacherApplication | null): TeacherApplication | null => {
   if (!application) return null;
@@ -289,10 +289,10 @@ const normalizeTeacherApplication = (application: TeacherApplication | null): Te
     }
     return Number(value);
   }).filter((value: number) => Number.isFinite(value) && value >= 0 && value <= 100);
-  const discount = discounts.find((value: number) => value > 0) ?? discounts[0] ?? 0;
+  const discount = discounts.find((value: number) => value > 0) ?? discounts[0];
   const priceCandidates = [raw.proposed_price_pi, raw.ratePi, raw.rate_pi, raw.price_pi].map(Number).filter((value: number) => Number.isFinite(value) && value >= 0);
   const price = priceCandidates.find((value: number) => value > 0) ?? priceCandidates[0] ?? 0;
-  return { ...application, proposed_price_pi: price, discount_percent: discount };
+  const normalized: TeacherApplication = { ...application, proposed_price_pi: price };\n  if (discount !== undefined) normalized.discount_percent = discount;\n  else delete normalized.discount_percent;\n  return normalized;
 };
 export const getMyTeacherApplication = async () => normalizeTeacherApplication((await axiosClient.get<{ application: TeacherApplication | null }>("/education/teacher-applications/me")).data.application);
 export const saveTeacherApplication = async (data: Record<string, unknown>) => normalizeTeacherApplication((await axiosClient.post<{ application: TeacherApplication }>("/education/teacher-applications", data)).data.application)!;
