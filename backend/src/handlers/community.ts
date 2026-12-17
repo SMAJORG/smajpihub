@@ -1239,4 +1239,186 @@ export default function mountCommunityEndpoints(router: Router) {
     await req.app.locals.communityPostCollection.updateOne({ _id: result.post._id, authorId: user.uid }, { $set: { status: "deleted", deletedAt: new Date() } });
     return res.json({ deleted: true });
   });
+
+  const MAX_GROUP_NAME = 60;
+  const MAX_GROUP_DESCRIPTION = 240;
+  const MAX_GROUP_MEMBERS = 50;
+
+  const hydrateCommunityGroups = async (locals: Record<string, any>, groups: Array<Record<string, any>>) => {
+    const allMemberIds = [...new Set(groups.flatMap(group => Array.isArray(group.memberIds) ? group.memberIds.map(String) : []))];
+    const users = allMemberIds.length
+      ? await locals.userCollection.find({ uid: { $in: allMemberIds }, blocked: { $ne: true } }).toArray()
+      : [];
+    const framesByUid = await getEligibleAvatarFramesForUsers(locals, users);
+    const identityByUid = new Map<string, any>(
+      await Promise.all(users.map(async (member: Record<string, any>) => [
+        String(member.uid),
+        await publicIdentity(locals, member, framesByUid.get(String(member.uid))),
+      ] as const)),
+    );
+    return groups.map(group => {
+      const memberIds = (Array.isArray(group.memberIds) ? group.memberIds.map(String) : [])
+        .filter((uid: string) => identityByUid.has(uid));
+      const members = memberIds.map((uid: string) => identityByUid.get(uid)).filter(Boolean);
+      return {
+        _id: String(group._id),
+        name: String(group.name || ""),
+        description: String(group.description || ""),
+        creatorId: String(group.creatorId || ""),
+        memberIds,
+        members,
+        memberCount: members.length,
+        createdAt: group.createdAt instanceof Date ? group.createdAt.toISOString() : String(group.createdAt || ""),
+        updatedAt: group.updatedAt instanceof Date ? group.updatedAt.toISOString() : String(group.updatedAt || ""),
+      };
+    });
+  };
+
+  const resolveExistingGroupMembers = async (locals: Record<string, any>, rawMemberIds: unknown, requiredUid?: string) => {
+    const requested = Array.isArray(rawMemberIds)
+      ? [...new Set(rawMemberIds.map(value => String(value || "").trim()).filter(Boolean))]
+      : [];
+    if (requested.length > MAX_GROUP_MEMBERS) {
+      return { error: { status: 400, code: "too_many_members", message: `A group can have at most ${MAX_GROUP_MEMBERS} members.` } };
+    }
+    const lookupIds = requiredUid && !requested.includes(requiredUid) ? [requiredUid, ...requested] : requested;
+    const existingUsers = lookupIds.length
+      ? await locals.userCollection.find({ uid: { $in: lookupIds }, blocked: { $ne: true } }).toArray()
+      : [];
+    const existingSet = new Set(existingUsers.map((entry: Record<string, any>) => String(entry.uid)));
+    const invalid = requested.filter(uid => !existingSet.has(uid));
+    if (invalid.length) {
+      return { error: { status: 400, code: "invalid_group_members", message: "One or more selected users do not exist." } };
+    }
+    const memberIds = requiredUid
+      ? [requiredUid, ...requested.filter(uid => uid !== requiredUid)]
+      : requested;
+    return { memberIds };
+  };
+
+  router.get("/groups", async (req: Request, res: Response) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
+    const groups = await req.app.locals.communityGroupCollection
+      .find({ memberIds: user.uid, status: { $ne: "deleted" } })
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .limit(50)
+      .toArray();
+    return res.json({ groups: await hydrateCommunityGroups(req.app.locals, groups) });
+  });
+
+  router.post("/groups", async (req: Request, res: Response) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
+    const name = String(req.body?.name ?? "").trim();
+    const description = String(req.body?.description ?? "").trim();
+    if (name.length < 2 || name.length > MAX_GROUP_NAME) {
+      return res.status(400).json({ error: "invalid_group_name", message: `Group name must be between 2 and ${MAX_GROUP_NAME} characters.` });
+    }
+    if (description.length > MAX_GROUP_DESCRIPTION) {
+      return res.status(400).json({ error: "invalid_group_description", message: `Description must be ${MAX_GROUP_DESCRIPTION} characters or fewer.` });
+    }
+    const resolved = await resolveExistingGroupMembers(req.app.locals, req.body?.memberIds, user.uid);
+    if (resolved.error) {
+      return res.status(resolved.error.status).json({ error: resolved.error.code, message: resolved.error.message });
+    }
+    const now = new Date();
+    const doc = {
+      name,
+      description,
+      creatorId: user.uid,
+      memberIds: resolved.memberIds,
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    };
+    const inserted = await req.app.locals.communityGroupCollection.insertOne(doc);
+    const addedOthers = resolved.memberIds.filter(uid => uid !== user.uid);
+    await Promise.all(addedOthers.map(targetUid => createNotification(req.app, {
+      userId: targetUid,
+      actorId: user.uid,
+      type: "community_group",
+      title: "Added to a community group",
+      message: `${displayName(user)} added you to "${name}".`,
+      relatedId: String(inserted.insertedId),
+      actionUrl: "/community?tab=groups",
+    })));
+    const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...doc, _id: inserted.insertedId }]);
+    return res.status(201).json({ group });
+  });
+
+  router.post("/groups/:id/members", async (req: Request, res: Response) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
+    if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "group_not_found" });
+    const groupId = new ObjectId(req.params.id);
+    const existing = await req.app.locals.communityGroupCollection.findOne({ _id: groupId, memberIds: user.uid, status: { $ne: "deleted" } });
+    if (!existing) return res.status(404).json({ error: "group_not_found" });
+    const resolved = await resolveExistingGroupMembers(req.app.locals, req.body?.memberIds);
+    if (resolved.error) {
+      return res.status(resolved.error.status).json({ error: resolved.error.code, message: resolved.error.message });
+    }
+    if (!resolved.memberIds.length) {
+      return res.status(400).json({ error: "invalid_group_members", message: "Select at least one existing user to add." });
+    }
+    const currentSet = new Set((existing.memberIds || []).map(String));
+    const additions = resolved.memberIds.filter(uid => !currentSet.has(uid));
+    const nextMemberIds = [...currentSet, ...additions];
+    if (nextMemberIds.length > MAX_GROUP_MEMBERS) {
+      return res.status(400).json({ error: "too_many_members", message: `A group can have at most ${MAX_GROUP_MEMBERS} members.` });
+    }
+    const updatedAt = new Date();
+    await req.app.locals.communityGroupCollection.updateOne(
+      { _id: groupId },
+      { $set: { memberIds: nextMemberIds, updatedAt } },
+    );
+    await Promise.all(additions.map(targetUid => createNotification(req.app, {
+      userId: targetUid,
+      actorId: user.uid,
+      type: "community_group",
+      title: "Added to a community group",
+      message: `${displayName(user)} added you to "${existing.name}".`,
+      relatedId: String(groupId),
+      actionUrl: "/community?tab=groups",
+    })));
+    const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...existing, memberIds: nextMemberIds, updatedAt }]);
+    return res.json({ group });
+  });
+
+  router.delete("/groups/:id/members/:uid", async (req: Request, res: Response) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
+    if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "group_not_found" });
+    const groupId = new ObjectId(req.params.id);
+    const existing = await req.app.locals.communityGroupCollection.findOne({ _id: groupId, memberIds: user.uid, status: { $ne: "deleted" } });
+    if (!existing) return res.status(404).json({ error: "group_not_found" });
+    const targetUid = String(req.params.uid || "").trim();
+    if (!targetUid || targetUid === existing.creatorId) {
+      return res.status(400).json({ error: "cannot_remove_creator", message: "The group creator cannot be removed." });
+    }
+    if (existing.creatorId !== user.uid && targetUid !== user.uid) {
+      return res.status(403).json({ error: "forbidden", message: "Only the group creator can remove other members." });
+    }
+    const nextMemberIds = (existing.memberIds || []).map(String).filter((uid: string) => uid !== targetUid);
+    const updatedAt = new Date();
+    await req.app.locals.communityGroupCollection.updateOne(
+      { _id: groupId },
+      { $set: { memberIds: nextMemberIds, updatedAt } },
+    );
+    const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...existing, memberIds: nextMemberIds, updatedAt }]);
+    return res.json({ group });
+  });
+
+  router.delete("/groups/:id", async (req: Request, res: Response) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
+    if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "group_not_found" });
+    const groupId = new ObjectId(req.params.id);
+    const result = await req.app.locals.communityGroupCollection.updateOne(
+      { _id: groupId, creatorId: user.uid, status: { $ne: "deleted" } },
+      { $set: { status: "deleted", deletedAt: new Date(), updatedAt: new Date() } },
+    );
+    if (!result.matchedCount) return res.status(404).json({ error: "group_not_found" });
+    return res.json({ deleted: true });
+  });
 }

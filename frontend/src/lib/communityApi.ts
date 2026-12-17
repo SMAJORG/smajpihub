@@ -223,3 +223,26 @@ export const toggleCommunityFollow = async (uid: string) =>
   (await axiosClient.post<{ following: boolean }>(`/community/follow/${encodeURIComponent(uid)}`)).data.following;
 export const setCommunityFollow = async (uid: string, following: boolean) =>
   (await axiosClient.post<{ following: boolean }>(`/community/follow/${encodeURIComponent(uid)}`, { following })).data.following;
+
+export type CommunityGroup = {
+  _id: string;
+  name: string;
+  description: string;
+  creatorId: string;
+  memberIds: string[];
+  members: CommunityIdentity[];
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const getCommunityGroups = async () =>
+  (await axiosClient.get<{ groups: CommunityGroup[] }>("/community/groups")).data.groups || [];
+export const createCommunityGroup = async (input: { name: string; description?: string; memberIds: string[] }) =>
+  (await axiosClient.post<{ group: CommunityGroup }>("/community/groups", input)).data.group;
+export const addCommunityGroupMembers = async (groupId: string, memberIds: string[]) =>
+  (await axiosClient.post<{ group: CommunityGroup }>(`/community/groups/${encodeURIComponent(groupId)}/members`, { memberIds })).data.group;
+export const removeCommunityGroupMember = async (groupId: string, uid: string) =>
+  (await axiosClient.delete<{ group: CommunityGroup }>(`/community/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(uid)}`)).data.group;
+export const deleteCommunityGroup = async (groupId: string) =>
+  axiosClient.delete(`/community/groups/${encodeURIComponent(groupId)}`);

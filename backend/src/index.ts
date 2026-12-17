@@ -491,6 +491,7 @@ const start = async () => {
       app.locals.communityPreferenceCollection = db.collection("community_preferences");
       app.locals.communityGuestRateLimitCollection = db.collection("community_guest_rate_limits");
       app.locals.communityPollVoteCollection = db.collection("community_poll_votes");
+      app.locals.communityGroupCollection = db.collection("community_groups");
       app.locals.favoriteCollection = db.collection("favorites");
       app.locals.reviewCollection = db.collection("reviews");
       app.locals.conversationCollection = db.collection("conversations");
@@ -615,6 +616,8 @@ const start = async () => {
         app.locals.communityGuestRateLimitCollection.createIndex({ ipHash: 1, action: 1, windowStart: 1 }, { unique: true }),
         app.locals.communityGuestRateLimitCollection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         app.locals.communityPollVoteCollection.createIndex({ postId: 1, userId: 1 }, { unique: true }),
+        app.locals.communityGroupCollection.createIndex({ memberIds: 1, updatedAt: -1 }),
+        app.locals.communityGroupCollection.createIndex({ creatorId: 1, createdAt: -1 }),
         app.locals.reportCollection.createIndex(
           { targetType: 1, targetId: 1, reportedBy: 1 },
           { unique: true, partialFilterExpression: { targetType: "community_post" } },
