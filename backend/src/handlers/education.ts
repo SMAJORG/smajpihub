@@ -46,8 +46,25 @@ const tutorPrice = (item: Record<string, any>) => {
   return values.find((value) => value > 0) ?? values[0] ?? 0;
 };
 const tutorDiscount = (item: Record<string, any>) => {
-  const values = [item.discount_percent, item.discountPercent, item.discount, item.offer_percent, item.offerPercent]
-    .map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0 && value <= 100);
+  const nested = [item.pricing, item.offer, item.promotion].filter((value) => value && typeof value === "object");
+  const candidates = [
+    item.discount_percent, item.discountPercent, item.discount_percentage, item.discountPercentage,
+    item.tutor_discount_percent, item.tutorDiscountPercent, item.discount, item.offer_percent,
+    item.offerPercent, item.offer_percentage, item.offerPercentage, item.promo_percent,
+    item.promoPercent, item.promotion_percent, item.promotionPercent, item.sale_percent,
+    item.salePercent, item.discount_rate, item.discountRate,
+    ...nested.flatMap((value) => [
+      value.discount_percent, value.discountPercent, value.discount_percentage,
+      value.discountPercentage, value.percent, value.percentage,
+    ]),
+  ];
+  const values = candidates.map((value) => {
+    if (typeof value === "string") {
+      const match = value.trim().match(/^([0-9]+(?:\\.[0-9]+)?)\\s*%?$/);
+      return match ? Number(match[1]) : Number.NaN;
+    }
+    return Number(value);
+  }).filter((value) => Number.isFinite(value) && value >= 0 && value <= 100);
   return values.find((value) => value > 0) ?? values[0] ?? 0;
 };
 const safeDate = (value: unknown): string => {
