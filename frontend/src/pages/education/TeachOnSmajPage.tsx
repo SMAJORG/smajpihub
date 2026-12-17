@@ -46,7 +46,11 @@ const TeachOnSmajPage = () => {
       } catch { /* Ignore unavailable or invalid local drafts. */ }
       const savedFields = Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0)));
       const restored = { ...draftForm, ...savedFields } as any;
-      const restoredDiscount = restored.discount_percent ?? restored.discountPercent ?? restored.discount_percentage ?? restored.discountPercentage ?? restored.tutor_discount_percent ?? restored.tutorDiscountPercent ?? restored.discount ?? restored.offer_percent ?? restored.offerPercent ?? restored.offer_percentage ?? restored.offerPercentage ?? 0;
+      const draftDiscount = draftForm.discount_percent ?? draftForm.discountPercent ?? draftForm.discount_percentage ?? draftForm.discountPercentage ?? draftForm.discount ?? draftForm.offer_percent ?? draftForm.offerPercent;
+      const savedDiscount = saved.discount_percent;
+      const restoredDiscount = savedDiscount === undefined || (Number(savedDiscount) === 0 && Number(draftDiscount) > 0)
+        ? (draftDiscount ?? savedDiscount ?? 0)
+        : savedDiscount;
       setDocuments(saved.evidence_documents?.length ? saved.evidence_documents : draftDocuments);
       setCertificationDocuments((saved as any).certification_documents?.length ? (saved as any).certification_documents : draftCertifications);
       setForm({
