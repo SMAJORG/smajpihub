@@ -292,7 +292,10 @@ const normalizeTeacherApplication = (application: TeacherApplication | null): Te
   const discount = discounts.find((value: number) => value > 0) ?? discounts[0];
   const priceCandidates = [raw.proposed_price_pi, raw.ratePi, raw.rate_pi, raw.price_pi].map(Number).filter((value: number) => Number.isFinite(value) && value >= 0);
   const price = priceCandidates.find((value: number) => value > 0) ?? priceCandidates[0] ?? 0;
-  const normalized: TeacherApplication = { ...application, proposed_price_pi: price };\n  if (discount !== undefined) normalized.discount_percent = discount;\n  else delete normalized.discount_percent;\n  return normalized;
+  const normalized: TeacherApplication = { ...application, proposed_price_pi: price };
+  if (discount !== undefined) normalized.discount_percent = discount;
+  else delete normalized.discount_percent;
+  return normalized;
 };
 export const getMyTeacherApplication = async () => normalizeTeacherApplication((await axiosClient.get<{ application: TeacherApplication | null }>("/education/teacher-applications/me")).data.application);
 export const saveTeacherApplication = async (data: Record<string, unknown>) => normalizeTeacherApplication((await axiosClient.post<{ application: TeacherApplication }>("/education/teacher-applications", data)).data.application)!;
