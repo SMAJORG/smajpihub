@@ -6,6 +6,7 @@ import ChatOutlinedIcon from "@mui/icons-material/ChatOutlined";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import { useAuthContext } from "../../contexts/AuthContext";
 import CommunityFeedPostCard from "../../components/CommunityFeedPostCard";
+import CommunityGroupsPanel from "../../components/CommunityGroupsPanel";
 import CommunityVideoViewer, { type CommunityVideoItem } from "../../components/CommunityVideoViewer";
 import TrustBadge from "../../components/TrustBadge";
 import UserAvatarFrame from "../../components/UserAvatarFrame";
@@ -41,6 +42,10 @@ const CommunityPage = () => {
   const [params] = useSearchParams();
   const incomingPublishedPost = (location.state as { communityPublishedPost?: CommunityPost } | null)?.communityPublishedPost;
   const [scope, setScope] = useState<FeedScope>("all");
+  const [sectionTab, setSectionTab] = useState<"feed" | "groups">(() => (params.get("tab") === "groups" ? "groups" : "feed"));
+  useEffect(() => {
+    if (params.get("tab") === "groups" && user?.uid) setSectionTab("groups");
+  }, [params, user?.uid]);
   const [searchText, setSearchText] = useState("");
   const [peopleResults, setPeopleResults] = useState<CommunityPersonSearchResult[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -400,10 +405,12 @@ const CommunityPage = () => {
           </Link> : null}
         </header>
         <nav className="community-feed-tabs" aria-label="Community feed">
-          <button type="button" className={scope === "all" ? "active" : ""} onClick={() => setScope("all")}>For you</button>
-          <button type="button" className={scope === "following" ? "active" : ""} disabled={!user?.uid} onClick={() => setScope("following")}>Following</button>
+          <button type="button" className={sectionTab === "feed" && scope === "all" ? "active" : ""} onClick={() => { setSectionTab("feed"); setScope("all"); }}>For you</button>
+          <button type="button" className={sectionTab === "feed" && scope === "following" ? "active" : ""} disabled={!user?.uid} onClick={() => { setSectionTab("feed"); setScope("following"); }}>Following</button>
+          <button type="button" className={sectionTab === "groups" ? "active" : ""} disabled={!user?.uid} onClick={() => setSectionTab("groups")}>Groups</button>
         </nav>
       </div>
+      {sectionTab === "groups" && user?.uid ? <CommunityGroupsPanel viewerId={user.uid} /> : <>
       <section className="community-feed" aria-label="Community posts" aria-busy={loading}>
         {!activeFeed.loaded && !filteredPosts.length && !error ? <p className="community-feed-loading" role="status">Loading community posts…</p> : null}
         {!error && !filteredPosts.length && activeFeed.loaded ? (
@@ -425,6 +432,7 @@ const CommunityPage = () => {
       </section>
       {hasMore ? <button className="community-load-more" type="button" disabled={loading} onClick={() => void load(page + 1, true)}>{loading ? "Loading…" : "Load more"}</button> : null}
       {!loading && error ? <button className="community-load-more" type="button" onClick={() => void load()}>Retry</button> : null}
+      </>}
       {videoViewerIndex !== null ? <CommunityVideoViewer
         items={videoItems}
         index={videoViewerIndex}
