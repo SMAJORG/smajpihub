@@ -120,18 +120,36 @@ const NotificationsPage = () => {
     }
     setItems((all) => all.map((entry) => (entry._id === item._id ? { ...entry, read: true } : entry)));
     refreshNotificationBadge();
+    // Resolve a useful in-app destination for every notification family.
+    // Explicit, same-origin actionUrl values remain authoritative below.
+    const id = item.relatedId ? encodeURIComponent(item.relatedId) : "";
+    const type = String(item.type || "").toLowerCase();
     const fallbackTarget =
-      item.relatedId === "messages" || item.type.includes("message")
-        ? "/messages"
-        : item.relatedId && (item.type.includes("order") || item.type.includes("payment"))
-          ? `/orders/${item.relatedId}/track`
-        : item.type.includes("product") && item.relatedId
-          ? `/product/${item.relatedId}`
-        : item.relatedId === "settings" || item.type.includes("security")
+      type.includes("message")
+        ? (id ? `/messages?conversation=${id}` : "/messages")
+        : (type.includes("order") || type.includes("payment") || type.includes("refund") || type.includes("dispute"))
+          ? (id ? `/orders/${id}/track` : "/orders")
+        : type.includes("product")
+          ? (id ? `/product/${id}` : "/store")
+        : type.startsWith("community_")
+          ? (type === "community_follow" && item.actor?.uid
+              ? `/people/${encodeURIComponent(item.actor.uid)}`
+              : `/community/feed${id ? `?post=${id}` : ""}`)
+        : type.startsWith("jobs_")
+          ? (type.includes("new_application") || type.includes("offer_response") || type.includes("salary_confirmed") || type.includes("salary_disputed")
+              ? "/services/jobs/employer"
+              : type.includes("salary") ? "/services/jobs/my-earnings" : "/services/jobs/applications")
+        : type.startsWith("education_")
+          ? (type.includes("lesson_request") ? "/services/education/profile?tab=lesson-requests"
+              : type.includes("teacher_application") ? "/services/education/teach"
+              : "/services/education/applications")
+        : type.startsWith("stream_")
+          ? "/stream/notifications"
+        : type.includes("security") || item.relatedId === "settings"
           ? "/settings"
-          : item.relatedId === "dashboard"
-            ? "/dashboard"
-            : "/orders";
+        : item.relatedId === "dashboard"
+          ? "/dashboard"
+        : "/notifications";
     let target = fallbackTarget;
     if (item.actionUrl && item.actionUrl.startsWith("/") && !item.actionUrl.startsWith("//")) {
       try {
