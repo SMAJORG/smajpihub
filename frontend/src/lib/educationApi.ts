@@ -333,5 +333,24 @@ export const getVerifiedTutors = async () => {
 };
 export type TutorLessonRequestInput = { subject: string; preferred_date: string; preferred_time: string; timezone: string; delivery_mode: "video" | "audio" | "chat" | "in_person"; duration_minutes: number; message: string };
 export const requestTutorLesson = async (tutorId: string, input: TutorLessonRequestInput) => (await axiosClient.post<{ request: { id: string }; message: string }>(`/education/tutors/${encodeURIComponent(tutorId)}/lesson-requests`, input)).data;
+export type TutorLessonRequest = {
+  id: string;
+  student_name: string;
+  subject: string;
+  preferred_date: string;
+  preferred_time: string;
+  timezone: string;
+  delivery_mode: "video" | "audio" | "chat" | "in_person";
+  duration_minutes: number;
+  message: string;
+  rate_pi: number;
+  original_rate_pi: number;
+  discount_percent: number;
+  status: "pending" | "accepted" | "confirmed" | "completed" | "declined" | "cancelled" | string;
+  created_at: string;
+};
+export const getMyTutorLessonRequests = async () =>
+  (await axiosClient.get<{ requests: TutorLessonRequest[] }>("/education/tutors/me/lesson-requests")).data.requests;
+
 export const getVerifiedTutor = async (id: string) => normalizeTutorSummary((await axiosClient.get<{ tutor: TutorSummary }>(`/education/tutors/${encodeURIComponent(id)}`)).data.tutor);
 export const toggleTutorLike = async (id: string) => (await axiosClient.post<{ like_count: number; enrollment_count: number; liked_by_viewer: boolean }>(`/education/tutors/${encodeURIComponent(id)}/like`)).data;
