@@ -1119,9 +1119,20 @@ export default function mountEducationEndpoints(router: Router) {
         throw new Error("University application collection not available");
       const result = await collection.insertOne(application);
       const created = await collection.findOne({ _id: result.insertedId });
+      if (currentUser.uid) {
+        await createNotification(req.app, {
+          userId: currentUser.uid,
+          type: "education_application_submitted",
+          title: "Education application submitted",
+          message: `Your application to ${university.official_name} was submitted successfully.`,
+          relatedId: application.application_id,
+          actionUrl: "/services/education/applications",
+          dedupeKey: `education:application:${application.application_id}:submitted`,
+        });
+      }
       return res.status(201).json({
         application: serialize(created),
-        message: "Application submitted",
+        message: "Application submitted successfully.",
       });
     } catch (error: any) {
       return res
