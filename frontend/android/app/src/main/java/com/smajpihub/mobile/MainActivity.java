@@ -101,7 +101,7 @@ public class MainActivity extends BridgeActivity {
         // height and places the WebView below it. Never draw the app header beneath
         // the clock/icons or add a second, manual WebView inset.
         WindowCompat.setDecorFitsSystemWindows(window, true);
-        window.setStatusBarColor(Color.WHITE);
+        window.setStatusBarColor(Color.TRANSPARENT);
 
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(window, window.getDecorView());
