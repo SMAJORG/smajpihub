@@ -317,16 +317,32 @@
 
 .community-feed-tabs {
   display: flex;
+  flex-direction: row;
   flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   gap: 8px;
-  overflow-x: auto;
+  overflow-x: scroll;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  white-space: nowrap;
 }
 .community-feed-tabs::-webkit-scrollbar { display: none; }
-.community-feed-tabs button { flex: 0 0 auto; min-width: max-content; padding-inline: 16px; }
+.community-feed-tabs > button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  white-space: nowrap;
+  padding-inline: 16px;
+}
 
 .community-feed-tabs button {
   min-height: 44px;
