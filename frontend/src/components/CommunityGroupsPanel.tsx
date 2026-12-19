@@ -328,7 +328,7 @@ const CommunityGroupsPanel = ({ viewerId }: Props) => {
           const isBusy = busyGroupId === group._id;
           const invitingHere = addingToGroupId === group._id;
           return (
-            <article key={group._id} className="community-group-card" onClick={() => setOpenedGroup(group)} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpenedGroup(group); } }}>
+            <article key={group._id} className="community-group-card" onClick={event => { if ((event.target as HTMLElement).closest("button, a, input, textarea")) return; setOpenedGroup(group); }} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpenedGroup(group); } }}>
               <div className="community-group-card-head">
                 <div>
                   <h3><button type="button" className="community-group-open-link" onClick={event => { event.stopPropagation(); setOpenedGroup(group); }}>{group.name}</button></h3>
