@@ -1543,10 +1543,11 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setApplyOpen(false);
       setApplyNote("");
       setActionMessage("Application submitted successfully.");
-    } catch {
+    } catch (error: any) {
       const remaining = 3000 - (Date.now() - startedAt);
       if (remaining > 0) await new Promise(resolve => window.setTimeout(resolve, remaining));
-      setActionMessage("This application could not be submitted. Check whether you already applied and try again.");
+      const apiMessage = String(error?.response?.data?.message || "").trim();
+      setActionMessage(apiMessage || "Your application could not be submitted. Please check your details and try again.");
     } finally {
       setApplicationSubmitting(false);
     }
