@@ -15,16 +15,30 @@ type NotificationInput = {
   dedupeKey?: string;
 };
 
-const defaultNotificationRoute = (input: NotificationInput) =>
-  input.relatedId === "messages" || input.type.includes("message")
-    ? "/messages"
-    : input.relatedId && (input.type.includes("order") || input.type.includes("payment"))
-      ? `/orders/${input.relatedId}/track`
-      : input.type.includes("product") && input.relatedId
-        ? `/product/${input.relatedId}`
-        : input.relatedId === "settings" || input.type.includes("security")
-          ? "/settings"
-          : "/notifications";
+const defaultNotificationRoute = (input: NotificationInput) => {
+  const id = input.relatedId ? encodeURIComponent(input.relatedId) : "";
+  const type = input.type.toLowerCase();
+  if (type.includes("message")) return id ? `/messages?conversation=${id}` : "/messages";
+  if (type.includes("order") || type.includes("payment") || type.includes("refund") || type.includes("dispute")) return id ? `/orders/${id}/track` : "/orders";
+  if (type.includes("product")) return id ? `/product/${id}` : "/store";
+  if (type.startsWith("community_")) {
+    if (type === "community_follow" && id) return `/people/${id}`;
+    return `/community/feed${id ? `?post=${id}` : ""}`;
+  }
+  if (type.startsWith("jobs_")) {
+    if (type.includes("new_application") || type.includes("offer_response") || type.includes("salary_confirmed") || type.includes("salary_disputed")) return "/services/jobs/employer";
+    if (type.includes("salary")) return "/services/jobs/my-earnings";
+    return "/services/jobs/applications";
+  }
+  if (type.startsWith("education_")) {
+    if (type.includes("lesson_request")) return "/services/education/profile?tab=lesson-requests";
+    if (type.includes("teacher_application")) return "/services/education/teach";
+    return "/services/education/applications";
+  }
+  if (type.startsWith("stream_")) return "/stream/notifications";
+  if (type.includes("security")) return "/settings";
+  return "/notifications";
+};
 
 export const sendPiInAppNotificationToUser = async (
   app: any,
