@@ -7,6 +7,7 @@ import { deleteCreatorContent, editCreatorContent, parseCreatorContentPatch } fr
 import { getStreamPlaybackTotals, recordStreamPlayback } from "../services/streamAnalytics";
 import { enrichProfileAvatars, synchronizeAvatarSnapshots } from "../services/profileAvatars";
 import type { Request, Response, Router } from "express";
+import { createNotification } from "../services/notifications";
 import axios from "axios";
 import { ObjectId } from "mongodb";
 import env from "../environments";
@@ -960,6 +961,18 @@ const mountStreamEndpoints = (router: Router) => {
     if (String(creator._id) === String(user._id)) return res.status(400).json({ error: "self_subscription", message: "You cannot subscribe to your own channel." });
     await req.app.locals.userCollection.updateOne({ _id: user._id }, { $pull: { streamSubscriptions: { handle } } });
     await req.app.locals.userCollection.updateOne({ _id: user._id }, { $addToSet: { streamSubscriptions: { creatorId: String(creator._id), handle, subscribedAt: new Date() } } });
+    if (creator.uid) {
+      await createNotification(req.app, {
+        userId: creator.uid,
+        actorId: user.uid || String(user._id),
+        type: "stream_new_follower",
+        title: "New Stream follower",
+        message: `${user.displayName || user.username || user.piUsername || "Someone"} followed your Stream channel.`,
+        relatedId: String(creator._id),
+        actionUrl: `/stream/creator/${encodeURIComponent(handle)}`,
+        dedupeKey: `stream:follow:${user.uid || String(user._id)}:${handle.toLowerCase()}`,
+      });
+    }
     return res.status(201).json({ subscribed: true });
   });
 
