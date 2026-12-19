@@ -316,10 +316,17 @@
 }
 
 .community-feed-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.community-feed-tabs::-webkit-scrollbar { display: none; }
+.community-feed-tabs button { flex: 0 0 auto; min-width: max-content; padding-inline: 16px; }
 
 .community-feed-tabs button {
   min-height: 44px;
@@ -3121,3 +3128,51 @@
 .community-group-actions button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:10px;background:var(--soft-bg);color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .community-group-actions button.danger{color:var(--muted)}
 .community-groups-invite-box{display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--border)}
+
+/* Focused group view: hides the community shell and app navigation while open. */
+.community-group-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--background, var(--surface));
+  color: var(--text);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.community-group-fullscreen-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.community-group-fullscreen-header > button {
+  display: grid; place-items: center; width: 42px; height: 42px;
+  border: 1px solid var(--border); border-radius: 13px;
+  color: var(--text); background: var(--soft-bg); cursor: pointer;
+}
+.community-group-fullscreen-header > div { display: grid; gap: 2px; min-width: 0; }
+.community-group-fullscreen-header strong { color: var(--text); font-size: 16px; }
+.community-group-fullscreen-header small { color: var(--muted); font-size: 12px; }
+.community-group-fullscreen-content { width: min(100%, 760px); margin: 0 auto; padding: 22px 18px 40px; box-sizing: border-box; }
+.community-group-fullscreen-intro { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 28px 18px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+.community-group-fullscreen-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; color: var(--primary); background: var(--primary-soft); }
+.community-group-fullscreen-intro h1 { margin: 0; color: var(--text); font-size: clamp(22px, 5vw, 30px); }
+.community-group-fullscreen-intro p { max-width: 520px; margin: 0; color: var(--muted); line-height: 1.55; }
+.community-group-fullscreen-intro > strong { color: var(--primary); font-size: 13px; }
+.community-group-fullscreen-content > h2 { margin: 26px 0 12px; color: var(--text); font-size: 17px; }
+.community-group-fullscreen-members { display: grid; gap: 8px; }
+.community-group-fullscreen-members > a { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); color: var(--text); text-decoration: none; }
+.community-group-fullscreen-members > a > span { display: grid; gap: 3px; min-width: 0; }
+.community-group-fullscreen-members small { color: var(--muted); }
+.community-group-open-link { padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 750; text-align: left; cursor: pointer; }
+.community-groups-create-btn, .community-groups-form-actions button[type="submit"] { background: var(--primary); color: var(--on-primary, #fff); }
+.community-group-card[role="button"] { cursor: pointer; }
+.community-group-card[role="button"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
