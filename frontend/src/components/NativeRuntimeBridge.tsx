@@ -35,8 +35,7 @@ const NativeRuntimeBridge = () => {
     document.documentElement.dataset.nativeApp = Capacitor.getPlatform();
     const showPhoneStatusBar = () => {
       if (document.documentElement.classList.contains("sw-player-is-fullscreen")) return;
-      void StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined);
-      void StatusBar.setBackgroundColor({ color: "#00000000" }).catch(() => undefined);
+      void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
       void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
       void StatusBar.show().catch(() => undefined);
     };
