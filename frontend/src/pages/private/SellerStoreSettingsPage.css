@@ -123,3 +123,49 @@
 .seller-store-domain-note{display:flex;align-items:flex-start;gap:9px;padding:12px;border-radius:11px;background:var(--soft-bg);border:1px solid var(--ss-border);color:var(--ss-muted);font-size:11px;line-height:1.5}
 .seller-store-domain-note svg{flex:0 0 auto;margin-top:1px;color:var(--ss-primary)}
 @media(max-width:620px){.seller-store-domains-card .seller-store-card-heading{align-items:flex-start}.seller-store-coming-soon{font-size:9px;padding:6px 9px}}
+
+
+/* Mobile viewport containment: the workspace is a 100%-wide private page.
+   Include its horizontal padding inside that width so neither edge is clipped. */
+.seller-store-workspace {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 1040px;
+}
+.seller-store-workspace > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.seller-store-heading > div,
+.seller-store-card-heading > div {
+  min-width: 0;
+}
+.seller-store-heading h1,
+.seller-store-heading p,
+.seller-store-card-heading h2,
+.seller-store-card-heading p {
+  overflow-wrap: anywhere;
+}
+.seller-store-preview-strip,
+.seller-store-summary,
+.seller-store-card,
+.seller-store-content,
+.seller-store-form {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 620px) {
+  .seller-store-workspace {
+    padding-inline: 13px;
+  }
+  .seller-store-heading {
+    min-width: 0;
+  }
+  .seller-store-heading > div {
+    flex: 1 1 auto;
+  }
+  .seller-store-heading .seller-store-status {
+    flex: 0 0 auto;
+  }
+}
