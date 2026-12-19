@@ -309,10 +309,18 @@ const tutorNumericValue = (...values: unknown[]): number => {
   }).filter((value) => Number.isFinite(value) && value >= 0);
   return numbers.find((value) => value > 0) ?? numbers[0] ?? 0;
 };
+const tutorDiscountValue = (tutor: TutorSummary): number => {
+  const raw = (tutor as any).discount_percent;
+  if (raw !== undefined && raw !== null && raw !== "") {
+    const parsed = typeof raw === "string" ? Number(raw.trim().replace(/%$/, "")) : Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 100) return parsed;
+  }
+  return Math.min(100, tutorNumericValue((tutor as any).discountPercent, (tutor as any).discount_percentage, (tutor as any).discountPercentage, (tutor as any).tutor_discount_percent, (tutor as any).tutorDiscountPercent, (tutor as any).discount, tutor.offer_percent, tutor.offerPercent));
+};
 export const normalizeTutorSummary = (tutor: TutorSummary): TutorSummary => ({
   ...tutor,
   ratePi: tutorNumericValue(tutor.proposed_price_pi, tutor.rate_pi, tutor.ratePi, (tutor as any).price_pi),
-  discountPercent: Math.min(100, tutorNumericValue((tutor as any).discountPercent, tutor.discount_percent, (tutor as any).discount_percentage, (tutor as any).discountPercentage, (tutor as any).tutor_discount_percent, (tutor as any).tutorDiscountPercent, (tutor as any).discount, tutor.offer_percent, tutor.offerPercent)),
+  discountPercent: tutorDiscountValue(tutor),
   like_count: tutorNumericValue((tutor as any).like_count, (tutor as any).likeCount),
   enrollment_count: tutorNumericValue((tutor as any).enrollment_count, (tutor as any).enrollmentCount),
   liked_by_viewer: Boolean((tutor as any).liked_by_viewer ?? (tutor as any).likedByViewer),
