@@ -134,7 +134,7 @@ const NotificationsPage = () => {
         : type.startsWith("community_")
           ? (type === "community_follow" && item.actor?.uid
               ? `/people/${encodeURIComponent(item.actor.uid)}`
-              : `/community/feed${id ? `?post=${id}` : ""}`)
+              : type === "community_group" ? `/community?tab=groups&group=${id}` : `/community/feed${id ? `?post=${id}` : ""}`)
         : type.startsWith("jobs_")
           ? (type.includes("new_application") || type.includes("offer_response") || type.includes("salary_confirmed") || type.includes("salary_disputed")
               ? "/services/jobs/employer"
@@ -144,7 +144,7 @@ const NotificationsPage = () => {
               : type.includes("teacher_application") ? "/services/education/teach"
               : "/services/education/applications")
         : type.startsWith("stream_")
-          ? "/stream/notifications"
+          ? "/app/services/stream/notifications"
         : type.includes("security") || item.relatedId === "settings"
           ? "/settings"
         : item.relatedId === "dashboard"
