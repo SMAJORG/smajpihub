@@ -1466,9 +1466,25 @@ export default function mountEducationEndpoints(router: Router) {
     }
   });
 
+  const tutorPublicStats = async (req: Request, tutorId: string, studentId?: string) => {
+    const likes = req.app.locals.tutorLikeCollection;
+    const requests = req.app.locals.tutorLessonRequestCollection;
+    const [likeCount, liked, enrolledIds] = await Promise.all([
+      likes ? likes.countDocuments({ tutor_id: tutorId }) : 0,
+      studentId && likes ? likes.findOne({ tutor_id: tutorId, student_id: studentId }) : null,
+      requests ? requests.distinct("student_id", { tutor_id: tutorId, status: { $in: ["accepted", "confirmed", "completed"] } }) : [],
+    ]);
+    return { like_count: likeCount, enrollment_count: enrolledIds.length, liked_by_viewer: Boolean(liked) };
+  };
+
   router.get("/tutors", async (req, res) => {
     const rows = await req.app.locals.teacherApplicationCollection?.find({ status: "approved", applicant_role: "tutor" }).sort({ reviewed_at: -1 }).toArray() || [];
-    const tutors = rows.map((item: any) => ({ id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: tutorPrice(item), discountPercent: tutorDiscount(item), rating: safeNumber(item.rating ?? item.average_rating, 0) || undefined, review_count: safeNumber(item.review_count ?? item.reviewCount ?? item.total_reviews, 0) || undefined, verified: true }));
+    const viewer = await resolveCurrentUser(req);
+    const tutors = await Promise.all(rows.map(async (item: any) => {
+      const discountPercent = tutorDiscount(item);
+      const stats = await tutorPublicStats(req, item._id.toString(), viewer?._id?.toString());
+      return { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, ratePi: tutorPrice(item), discountPercent, discount_percent: discountPercent, ...stats, rating: safeNumber(item.rating ?? item.average_rating, 0) || undefined, review_count: safeNumber(item.review_count ?? item.reviewCount ?? item.total_reviews, 0) || undefined, verified: true };
+    }));
     return res.status(200).json({ tutors });
   });
 
@@ -1476,7 +1492,27 @@ export default function mountEducationEndpoints(router: Router) {
     if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "Tutor not found" });
     const item = await req.app.locals.teacherApplicationCollection?.findOne({ _id: new ObjectId(req.params.id), status: "approved", applicant_role: "tutor" });
     if (!item) return res.status(404).json({ error: "Tutor not found" });
-    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: tutorPrice(item), discountPercent: tutorDiscount(item), verified: true } });
+    const viewer = await resolveCurrentUser(req);
+    const discountPercent = tutorDiscount(item);
+    const stats = await tutorPublicStats(req, item._id.toString(), viewer?._id?.toString());
+    return res.status(200).json({ tutor: { id: item._id.toString(), userId: item.user_id, name: item.full_name, avatar_url: item.avatar_url, headline: item.headline, biography: item.biography, subjects: item.subjects || [], languages: item.languages || [], location: item.country, experience_years: item.experience_years || 0, education: item.education, certifications: item.certifications, ratePi: tutorPrice(item), discountPercent, discount_percent: discountPercent, ...stats, verified: true } });
+  });
+
+  router.post("/tutors/:id/like", async (req, res) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "Tutor not found" });
+    const tutor = await req.app.locals.teacherApplicationCollection?.findOne({ _id: new ObjectId(req.params.id), status: "approved", applicant_role: "tutor" });
+    if (!tutor) return res.status(404).json({ error: "Tutor not found" });
+    const likes = req.app.locals.tutorLikeCollection;
+    if (!likes) return res.status(503).json({ error: "Tutor likes are temporarily unavailable" });
+    const tutorId = tutor._id.toString();
+    const studentId = user._id.toString();
+    const existing = await likes.findOne({ tutor_id: tutorId, student_id: studentId });
+    if (existing) await likes.deleteOne({ _id: existing._id });
+    else await likes.insertOne({ tutor_id: tutorId, student_id: studentId, created_at: new Date().toISOString() });
+    const stats = await tutorPublicStats(req, tutorId, studentId);
+    return res.status(200).json(stats);
   });
   router.post("/tutors/:id/lesson-requests", async (req, res) => {
     const user = await requireUser(req, res);
