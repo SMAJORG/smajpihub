@@ -543,6 +543,7 @@ const start = async () => {
       );
       app.locals.teacherApplicationCollection = db.collection("teacher_applications");
       app.locals.tutorLessonRequestCollection = db.collection("tutor_lesson_requests");
+      app.locals.tutorLikeCollection = db.collection("tutor_likes");
       app.locals.institutionEvidenceCollection = db.collection("institution_evidence");
       app.locals.institutionCollection = db.collection("institutions");
       app.locals.institutionAdminCollection = db.collection("institution_admins");
@@ -874,6 +875,7 @@ const start = async () => {
         app.locals.teacherApplicationCollection.createIndex({ status: 1, submitted_at: -1 }),
         app.locals.tutorLessonRequestCollection.createIndex({ student_id: 1, created_at: -1 }),
         app.locals.tutorLessonRequestCollection.createIndex({ tutor_id: 1, status: 1, created_at: -1 }),
+        app.locals.tutorLikeCollection.createIndex({ tutor_id: 1, student_id: 1 }, { unique: true }),
         app.locals.universityCollection.createIndex(
           { slug: 1 },
           { unique: true },
