@@ -23,6 +23,7 @@ const defaultNotificationRoute = (input: NotificationInput) => {
   if (type.includes("product")) return id ? `/product/${id}` : "/store";
   if (type.startsWith("community_")) {
     if (type === "community_follow" && id) return `/people/${id}`;
+    if (type === "community_group") return `/community?tab=groups&group=${id}`;
     return `/community/feed${id ? `?post=${id}` : ""}`;
   }
   if (type.startsWith("jobs_")) {
@@ -35,7 +36,7 @@ const defaultNotificationRoute = (input: NotificationInput) => {
     if (type.includes("teacher_application")) return "/services/education/teach";
     return "/services/education/applications";
   }
-  if (type.startsWith("stream_")) return "/stream/notifications";
+  if (type.startsWith("stream_")) return "/app/services/stream/notifications";
   if (type.includes("security")) return "/settings";
   return "/notifications";
 };
