@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
@@ -24,6 +25,7 @@ type Props = {
 
 const CommunityGroupsPanel = ({ viewerId }: Props) => {
   const [groups, setGroups] = useState<CommunityGroup[]>([]);
+  const [openedGroup, setOpenedGroup] = useState<CommunityGroup | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
@@ -326,10 +328,10 @@ const CommunityGroupsPanel = ({ viewerId }: Props) => {
           const isBusy = busyGroupId === group._id;
           const invitingHere = addingToGroupId === group._id;
           return (
-            <article key={group._id} className="community-group-card">
+            <article key={group._id} className="community-group-card" onClick={() => setOpenedGroup(group)} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpenedGroup(group); } }}>
               <div className="community-group-card-head">
                 <div>
-                  <h3>{group.name}</h3>
+                  <h3><button type="button" className="community-group-open-link" onClick={event => { event.stopPropagation(); setOpenedGroup(group); }}>{group.name}</button></h3>
                   {group.description ? <p>{group.description}</p> : null}
                 </div>
                 <span className="community-group-count">{group.memberCount} {group.memberCount === 1 ? "member" : "members"}</span>
@@ -429,6 +431,31 @@ const CommunityGroupsPanel = ({ viewerId }: Props) => {
           );
         })}
       </div>
+      {openedGroup ? (
+        <div className="community-group-fullscreen" role="dialog" aria-modal="true" aria-label={`${openedGroup.name} group`}>
+          <header className="community-group-fullscreen-header">
+            <button type="button" aria-label="Back to groups" onClick={() => setOpenedGroup(null)}><ArrowBackRoundedIcon /></button>
+            <div><strong>{openedGroup.name}</strong><small>{openedGroup.memberCount} members</small></div>
+          </header>
+          <main className="community-group-fullscreen-content">
+            <div className="community-group-fullscreen-intro">
+              <span className="community-group-fullscreen-icon"><GroupsOutlinedIcon /></span>
+              <h1>{openedGroup.name}</h1>
+              <p>{openedGroup.description || "Welcome to your community group."}</p>
+              <strong>{openedGroup.memberCount} members</strong>
+            </div>
+            <h2>Group members</h2>
+            <div className="community-group-fullscreen-members">
+              {openedGroup.members.map(member => (
+                <Link key={member.uid} to={`/people/${encodeURIComponent(member.uid)}`}>
+                  <UserAvatarFrame name={member.displayName} image={member.avatar} frame={member.activeAvatarFrame} size={44} />
+                  <span><strong>{member.displayName}</strong><small>{member.uid === openedGroup.creatorId ? "Group creator" : "Member"}</small></span>
+                </Link>
+              ))}
+            </div>
+          </main>
+        </div>
+      ) : null}
     </section>
   );
 };
