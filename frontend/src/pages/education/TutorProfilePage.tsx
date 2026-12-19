@@ -44,6 +44,10 @@ const TutorProfilePage = () => {
             <div><strong>{tutor.languages.length}</strong><span>Languages</span></div>
             <div><strong>{tutor.subjects.length}</strong><span>Subjects</span></div>
           </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "10px" }} aria-label="Tutor community statistics">
+            <div style={{ display: "flex", alignItems: "center", gap: "7px", minWidth: 0, padding: "9px 12px", border: "1px solid #ffffff30", borderRadius: "12px", background: "#ffffff12" }}><strong>{tutor.like_count}</strong><span style={{ color: "#d7e6f2", fontSize: ".76rem" }}>Likes</span></div>
+            <div style={{ display: "flex", alignItems: "center", gap: "7px", minWidth: 0, padding: "9px 12px", border: "1px solid #ffffff30", borderRadius: "12px", background: "#ffffff12" }}><strong>{tutor.enrollment_count}</strong><span style={{ color: "#d7e6f2", fontSize: ".76rem" }}>Enrolled students</span></div>
+          </div>
         </section>
         <div className="tutor-profile-content">
           <div className="tutor-profile-main">
