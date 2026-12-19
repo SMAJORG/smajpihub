@@ -13,7 +13,7 @@ import EducationBackBar from "../../components/education/EducationBackBar";
 import "../../pages/EducationPage.css";
 import "../../components/education/courses.css";
 import "../../components/education/education-filter-sheet.css";
-import { getVerifiedTutors, type TutorSummary } from "../../lib/educationApi";
+import { getVerifiedTutors, toggleTutorLike, type TutorSummary } from "../../lib/educationApi";
 import { getTutorPricing } from "../../utils/tutorPricing";
 import { formatTutorName, getTutorCountryFlag } from "../../utils/tutorDisplay";
 
@@ -25,7 +25,7 @@ const TutorsPage = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [verifiedTutors, setVerifiedTutors] = useState<TutorSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [likeBusy, setLikeBusy] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -49,6 +49,18 @@ const TutorsPage = () => {
   const pageCount = Math.max(1, Math.ceil(tutors.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visibleTutors = tutors.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const toggleLike = async (tutor: TutorSummary) => {
+    if (likeBusy.includes(tutor.id)) return;
+    setLikeBusy(items => [...items, tutor.id]);
+    try {
+      const stats = await toggleTutorLike(tutor.id);
+      setVerifiedTutors(items => items.map(item => item.id === tutor.id ? { ...item, ...stats } : item));
+    } catch {
+      // Keep the existing state if the like could not be saved.
+    } finally {
+      setLikeBusy(items => items.filter(id => id !== tutor.id));
+    }
+  };
   const clearFilters = () => { setQuery(""); setSubject(""); setLanguage(""); setPage(1); };
   const changePage = (next: number) => { setPage(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
@@ -81,7 +93,7 @@ const TutorsPage = () => {
               const pricing = getTutorPricing(tutor.ratePi, tutor.discountPercent);
               const displayName = formatTutorName(tutor.name);
               const flag = getTutorCountryFlag(tutor.location);
-              const saved = favorites.includes(tutor.id);
+              const saved = tutor.liked_by_viewer;
               return <article className="tutor-card tutors-marketplace-card" key={tutor.id}>
                 <div className="tutor-card-profile">
                   <div className="tutor-card-avatar">{tutor.avatar_url ? <img src={tutor.avatar_url} alt={`${displayName} profile`} loading="lazy" /> : <span>{displayName.slice(0, 1).toUpperCase()}</span>}</div>
@@ -89,9 +101,10 @@ const TutorsPage = () => {
                     <div className="tutor-card-name"><h2 title={displayName}>{displayName}</h2><SmajVerifiedBadge userId={tutor.userId} />{flag && <span className="tutor-card-country-flag" role="img" aria-label={tutor.location}>{flag}</span>}</div>
                     <p title={tutor.headline}>{tutor.headline}</p>
                   </div>
-                  <button className="tutor-card-favorite" type="button" aria-label={saved ? `Remove ${displayName} from saved tutors` : `Save ${displayName}`} aria-pressed={saved} onClick={() => setFavorites((items) => saved ? items.filter((id) => id !== tutor.id) : [...items, tutor.id])}>{saved ? <FavoriteOutlinedIcon /> : <FavoriteBorderOutlinedIcon />}</button>
+                  <button className="tutor-card-favorite" type="button" disabled={likeBusy.includes(tutor.id)} aria-label={saved ? `Unlike ${displayName}; ${tutor.like_count} likes` : `Like ${displayName}; ${tutor.like_count} likes`} aria-pressed={saved} onClick={() => void toggleLike(tutor)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", whiteSpace: "nowrap" }}>{saved ? <FavoriteOutlinedIcon /> : <FavoriteBorderOutlinedIcon />}<small style={{ fontSize: ".72rem", fontWeight: 800 }}>{tutor.like_count}</small></button>
                 </div>
                 <div className="tutor-card-trust-row"><span><VerifiedOutlinedIcon /> Tutor approved</span><span><SchoolOutlinedIcon /> Professional</span></div>
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 14px", minWidth: 0, marginTop: "8px", color: "var(--text-muted, #718096)", fontSize: ".75rem", fontWeight: 700 }}><span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}><SchoolOutlinedIcon fontSize="small" /> {tutor.enrollment_count} enrolled</span></div>
                 <div className="tutor-card-tags">{tutor.subjects.slice(0, 4).map((value) => <span key={value}>{value}</span>)}</div>
                 <div className="tutor-card-meta"><span><b>Languages</b>{tutor.languages.join(", ") || "Not specified"}</span><span><b>Location</b>{tutor.location || "Online"}</span><span><b>Experience</b>{tutor.experience_years} {tutor.experience_years === 1 ? "year" : "years"}</span></div>
                 <footer className="tutor-card-footer">
