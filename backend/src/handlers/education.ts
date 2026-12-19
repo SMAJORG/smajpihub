@@ -1493,7 +1493,7 @@ export default function mountEducationEndpoints(router: Router) {
     const application = await req.app.locals.teacherApplicationCollection?.findOne({
       user_id: accountId,
     });
-    const ownership = [{ tutor_user_id: accountId }];
+    const ownership: Record<string, string>[] = [{ tutor_user_id: accountId }];
     if (application?._id) ownership.push({ tutor_id: application._id.toString() });
 
     const rows = await requests.find({ $or: ownership })
