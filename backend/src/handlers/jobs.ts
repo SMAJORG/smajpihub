@@ -1050,8 +1050,6 @@ export default function mountJobsEndpoints(router: Router) {
     if (!isEmployerBackedJob(job))
       return res.status(409).json({ error: "sample_listing", message: "Sample listings are for discovery only and do not accept applications." });
     const applicationCompany = await req.app.locals.jobCompanyCollection.findOne({ slug: job.companyId });
-    if (!isVerifiedEmployerCompany(applicationCompany))
-      return res.status(409).json({ error: "unverified_employer", message: "Applications are available only for jobs from verified employers." });
     const key = { candidateId: userId(user), jobId: req.params.jobId };
     if (await req.app.locals.jobApplicationCollection.findOne(key))
       return res
