@@ -1481,6 +1481,30 @@ export default function mountEducationEndpoints(router: Router) {
     return { like_count: likeCount, enrollment_count: enrolledIds.length, liked_by_viewer: Boolean(liked) };
   };
 
+  router.get("/tutors/me/lesson-requests", async (req, res) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const requests = req.app.locals.tutorLessonRequestCollection;
+    if (!requests) return res.status(503).json({ error: "Lesson requests are temporarily unavailable" });
+    const application = await req.app.locals.teacherApplicationCollection?.findOne({
+      user_id: user._id.toString(),
+      status: "approved",
+      applicant_role: "tutor",
+    });
+    if (!application) return res.status(200).json({ requests: [] });
+    const tutorId = application._id.toString();
+    const rows = await requests.find({
+      $or: [
+        { tutor_id: tutorId },
+        { tutor_user_id: user._id.toString() },
+      ],
+    }).sort({ created_at: -1 }).toArray();
+    return res.status(200).json({ requests: rows.map((item: any) => ({
+      ...serialize(item),
+      id: item._id?.toString(),
+    })) });
+  });
+
   router.get("/tutors", async (req, res) => {
     const rows = await req.app.locals.teacherApplicationCollection?.find({ status: "approved", applicant_role: "tutor" }).sort({ reviewed_at: -1 }).toArray() || [];
     const viewer = await resolveCurrentUser(req);
