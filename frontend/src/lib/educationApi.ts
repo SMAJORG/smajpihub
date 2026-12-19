@@ -301,15 +301,21 @@ export const getMyTeacherApplication = async () => normalizeTeacherApplication((
 export const saveTeacherApplication = async (data: Record<string, unknown>) => normalizeTeacherApplication((await axiosClient.post<{ application: TeacherApplication }>("/education/teacher-applications", data)).data.application)!;
 const fileToDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Could not read this file.")); reader.readAsDataURL(file); });
 export const uploadTeacherEvidence = async (file: File, onProgress?: (percentage: number) => void) => { if (file.type !== "application/pdf") throw new Error("Upload a PDF document."); const document = await fileToDataUrl(file); const { data } = await axiosClient.post<{ url: string }>("/uploads/document", { document, name: file.name, purpose: "education-teacher-evidence" }, { onUploadProgress: event => { if (event.total) onProgress?.(Math.min(100, Math.round((event.loaded * 100) / event.total))); } }); return { name: file.name, url: data.url }; };
-export type TutorSummary = { id: string; userId?: string; name: string; avatar_url?: string; headline: string; biography?: string; subjects: string[]; languages: string[]; location: string; experience_years: number; education?: string; certifications?: string; ratePi: number; discountPercent: number; proposed_price_pi?: number; rate_pi?: number; discount_percent?: number; discount?: number; offer_percent?: number; offerPercent?: number; rating?: number; review_count?: number; verified: boolean };
+export type TutorSummary = { id: string; userId?: string; name: string; avatar_url?: string; headline: string; biography?: string; subjects: string[]; languages: string[]; location: string; experience_years: number; education?: string; certifications?: string; ratePi: number; discountPercent: number; proposed_price_pi?: number; rate_pi?: number; discount_percent?: number; discount?: number; offer_percent?: number; offerPercent?: number; like_count: number; enrollment_count: number; liked_by_viewer: boolean; rating?: number; review_count?: number; verified: boolean };
 const tutorNumericValue = (...values: unknown[]): number => {
-  const numbers = values.map((value) => Number(value)).filter((value) => Number.isFinite(value) && value >= 0);
+  const numbers = values.map((value) => {
+    if (typeof value === "string") return Number(value.trim().replace(/%$/, ""));
+    return Number(value);
+  }).filter((value) => Number.isFinite(value) && value >= 0);
   return numbers.find((value) => value > 0) ?? numbers[0] ?? 0;
 };
 export const normalizeTutorSummary = (tutor: TutorSummary): TutorSummary => ({
   ...tutor,
   ratePi: tutorNumericValue(tutor.proposed_price_pi, tutor.rate_pi, tutor.ratePi, (tutor as any).price_pi),
-  discountPercent: Math.min(100, tutorNumericValue(tutor.discount_percent, (tutor as any).discountPercent, (tutor as any).discount, tutor.offer_percent, tutor.offerPercent)),
+  discountPercent: Math.min(100, tutorNumericValue((tutor as any).discountPercent, tutor.discount_percent, (tutor as any).discount_percentage, (tutor as any).discountPercentage, (tutor as any).tutor_discount_percent, (tutor as any).tutorDiscountPercent, (tutor as any).discount, tutor.offer_percent, tutor.offerPercent)),
+  like_count: tutorNumericValue((tutor as any).like_count, (tutor as any).likeCount),
+  enrollment_count: tutorNumericValue((tutor as any).enrollment_count, (tutor as any).enrollmentCount),
+  liked_by_viewer: Boolean((tutor as any).liked_by_viewer ?? (tutor as any).likedByViewer),
   rating: tutorNumericValue((tutor as any).rating, (tutor as any).average_rating) || undefined,
   review_count: tutorNumericValue(tutor.review_count, (tutor as any).reviewCount, (tutor as any).total_reviews) || undefined,
 });
@@ -320,3 +326,4 @@ export const getVerifiedTutors = async () => {
 export type TutorLessonRequestInput = { subject: string; preferred_date: string; preferred_time: string; timezone: string; delivery_mode: "video" | "audio" | "chat" | "in_person"; duration_minutes: number; message: string };
 export const requestTutorLesson = async (tutorId: string, input: TutorLessonRequestInput) => (await axiosClient.post<{ request: { id: string }; message: string }>(`/education/tutors/${encodeURIComponent(tutorId)}/lesson-requests`, input)).data;
 export const getVerifiedTutor = async (id: string) => normalizeTutorSummary((await axiosClient.get<{ tutor: TutorSummary }>(`/education/tutors/${encodeURIComponent(id)}`)).data.tutor);
+export const toggleTutorLike = async (id: string) => (await axiosClient.post<{ like_count: number; enrollment_count: number; liked_by_viewer: boolean }>(`/education/tutors/${encodeURIComponent(id)}/like`)).data;
