@@ -34,7 +34,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SmajGalleryPlugin.class);
         registerPlugin(SmajUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
-        installStatusBarInset();
         showStartupLoader();
         configureTransparentStatusBar();
         bridge.getWebView().setWebChromeClient(new SmajWebChromeClient(bridge));
@@ -73,7 +72,7 @@ public class MainActivity extends BridgeActivity {
                 hideStartupLoader();
                 return;
             }
-            bridge.getWebView().evaluateJavascript("(function(){document.documentElement.classList.add('smaj-native-status-inset');var r=document.getElementById('root');return document.readyState !== 'loading' && !!(r && r.firstElementChild);})()", result -> {
+            bridge.getWebView().evaluateJavascript("(function(){var r=document.getElementById('root');return document.readyState !== 'loading' && !!(r && r.firstElementChild);})()", result -> {
                 if (startupLoader == null) return;
                 if ("true".equals(result)) {
                     bridge.getWebView().postVisualStateCallback(1L, new android.webkit.WebView.VisualStateCallback() {
@@ -93,38 +92,20 @@ public class MainActivity extends BridgeActivity {
             configureTransparentStatusBar();
         }
     }
-    private void installStatusBarInset() {
-        View web = bridge.getWebView();
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(web, (view, insets) -> {
-            int top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
-            int imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
-            android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
-            if (params instanceof android.view.ViewGroup.MarginLayoutParams) {
-                android.view.ViewGroup.MarginLayoutParams margins = (android.view.ViewGroup.MarginLayoutParams) params;
-                int desiredTop = top;
-                int desiredBottom = Math.max(0, imeBottom);
-                if (margins.topMargin != desiredTop || margins.bottomMargin != desiredBottom) {
-                    margins.topMargin = desiredTop;
-                    margins.bottomMargin = desiredBottom;
-                    view.setLayoutParams(margins);
-                }
-            }
-            return insets;
-        });
-        androidx.core.view.ViewCompat.requestApplyInsets(web);
-    }
     private void configureTransparentStatusBar() {
         Window window = getWindow();
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.TRANSPARENT);
-        WindowCompat.setDecorFitsSystemWindows(window, false);
 
-        View decor = window.getDecorView();
-        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        // Use Android's normal status-bar layout: the OS reserves the status-bar
+        // height and places the WebView below it. Never draw the app header beneath
+        // the clock/icons or add a second, manual WebView inset.
+        WindowCompat.setDecorFitsSystemWindows(window, true);
+        window.setStatusBarColor(Color.WHITE);
 
-        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
-        controller.setAppearanceLightStatusBars(startupLoader != null);
+        WindowInsetsControllerCompat controller =
+            WindowCompat.getInsetsController(window, window.getDecorView());
+        controller.setAppearanceLightStatusBars(true);
     }
     @Override public void onResume() {
         super.onResume();
