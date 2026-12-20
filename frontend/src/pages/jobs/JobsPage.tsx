@@ -411,7 +411,6 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   const [payMax, setPayMax] = useState("");
   const [postPayType, setPostPayType] = useState<"range" | "starting" | "maximum" | "exact">("range");
   const [postCompanyId, setPostCompanyId] = useState("");
-  const [postCompanyName, setPostCompanyName] = useState("");
   const [billingPlans, setBillingPlans] = useState<JobsBillingPlan[]>([]);
   const [billingPlanJobId, setBillingPlanJobId] = useState<Record<string, string>>({});
   const [billingSubmittingPlanId, setBillingSubmittingPlanId] = useState("");
@@ -1401,10 +1400,6 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setPostCompanyId(employerCompanies[0].id);
     }
   }, [kind, employerCompanies, postCompanyId]);
-  useEffect(() => {
-    const selectedCompany = employerCompanies.find(company => company.id === postCompanyId);
-    if (selectedCompany) setPostCompanyName(selectedCompany.name);
-  }, [employerCompanies, postCompanyId]);
   const wrapDescriptionSelection = (marker: string) => {
     const textarea = descriptionTextareaRef.current;
     if (!textarea) return;
@@ -3761,7 +3756,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 <footer><button type="button" onClick={() => setPostStep("hires")}>← Back</button><button type="submit" disabled={!isStepValid}>Continue <ArrowForwardRoundedIcon /></button></footer>
               </form>
             ) : kind === "post" && postStep === "type" ? (
-              <form className="jobs-employer-step-form" onSubmit={event => { event.preventDefault(); setPostStep("salary"); }}>
+              <form className="jobs-employer-step-form" onSubmit={event => { event.preventDefault(); setPostStep("category"); }}>
                 <h2>Job type *</h2>
                 <div className="jobs-post-option-stack">
                   {employerJobTypes.map(item => (
