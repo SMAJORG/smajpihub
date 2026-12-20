@@ -5,6 +5,19 @@ const job = cleanJobInput({ title: "  Engineer  ", companyId: "owned-company", l
 assert.equal(job.title, "Engineer");
 assert.equal(job.freelance, true);
 assert.deepEqual(job.skills, ["TypeScript", "Node.js"]);
+const piSalaryJob = cleanJobInput({
+  title: "Pi-native role",
+  companyId: "owned-company",
+  location: "Remote",
+  salary: "π 50–π 70 / hour",
+  compensationMinPi: 50,
+  compensationMaxPi: 70,
+  compensationPeriod: "hour",
+  summary: "A sufficiently detailed opportunity description for validation.",
+});
+assert.equal(piSalaryJob.compensationMinPi, 50);
+assert.equal(piSalaryJob.compensationMaxPi, 70);
+assert.equal(piSalaryJob.compensationMinUsdt, 0);
 assert.ok(new Date(job.expiresAt).getTime() <= Date.now() + 91 * 86_400_000);
 assert.equal(clampPage("-4"), 1);
 assert.equal(clampPageSize("500"), 50);
