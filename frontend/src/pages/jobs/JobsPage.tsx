@@ -532,7 +532,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       case "salary":
         return Number(payMin) > 0;
       case "benefits":
-        return postBenefits.length > 0;
+        return true;
       case "skills":
         return postSkills.trim().length > 0;
       case "description":
