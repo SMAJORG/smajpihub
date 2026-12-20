@@ -107,13 +107,13 @@ const seedCompensation: Record<string, { minimum: number; maximum: number; perio
   "mobile-audit": { minimum: 350, maximum: 350, period: "project" },
 };
 const formatSeedPi = (value: number) =>
-  `π ${piFromUsdt(value).toFixed(5).replace(/\.?0+$/, "")}`;
+  `π ${value.toFixed(5).replace(/\.?0+$/, "")}`;
 const seedJobs = seedJobCatalog.map((job) => {
   const compensation = seedCompensation[job.slug];
   return {
     ...job,
-    compensationMinUsdt: compensation.minimum,
-    compensationMaxUsdt: compensation.maximum,
+    compensationMinPi: compensation.minimum,
+    compensationMaxPi: compensation.maximum,
     compensationPeriod: compensation.period,
     piRateUsed: PI_USDT_RATE,
     salary: `${formatSeedPi(compensation.minimum)}${compensation.maximum > compensation.minimum ? `–${formatSeedPi(compensation.maximum).replace("π ", "")}` : ""} / ${compensation.period}`,
@@ -188,9 +188,10 @@ export const clampPageSize = (value: unknown) =>
     ),
   );
 export const cleanJobInput = (body: any) => {
-  const compensationMinUsdt = Number(body?.compensationMinUsdt);
-  const compensationMaxUsdt =
-    Number(body?.compensationMaxUsdt) || compensationMinUsdt;
+  const compensationMinPi = Number(body?.compensationMinPi);
+  const compensationMaxPi = Number(body?.compensationMaxPi) || compensationMinPi;
+  const compensationMinUsdt = Number(body?.compensationMinUsdt) || 0;
+  const compensationMaxUsdt = Number(body?.compensationMaxUsdt) || compensationMinUsdt;
   const compensationPeriod = [
     "hour",
     "day",
@@ -222,8 +223,8 @@ export const cleanJobInput = (body: any) => {
       .slice(0, 120),
     compensationMinUsdt,
     compensationMaxUsdt,
-    compensationMinPi: piFromUsdt(compensationMinUsdt),
-    compensationMaxPi: piFromUsdt(compensationMaxUsdt),
+    compensationMinPi: compensationMinPi > 0 ? compensationMinPi : piFromUsdt(compensationMinUsdt),
+    compensationMaxPi: compensationMaxPi > 0 ? compensationMaxPi : piFromUsdt(compensationMaxUsdt),
     compensationPeriod,
     piRateUsed: PI_USDT_RATE,
     category: String(body?.category || "Other")
@@ -641,9 +642,9 @@ export default function mountJobsEndpoints(router: Router) {
       !job.title ||
       !job.location ||
       !job.salary ||
-      !Number.isFinite(job.compensationMinUsdt) ||
-      job.compensationMinUsdt <= 0 ||
-      job.compensationMaxUsdt < job.compensationMinUsdt ||
+      !Number.isFinite(job.compensationMinPi) ||
+      job.compensationMinPi <= 0 ||
+      job.compensationMaxPi < job.compensationMinPi ||
       job.summary.length < 30
     )
       return res.status(400).json({
@@ -1875,8 +1876,8 @@ export default function mountJobsEndpoints(router: Router) {
       const minUsdt = Number(job?.compensationMinUsdt || 0);
       const maxUsdt = Number(job?.compensationMaxUsdt || minUsdt || 0);
       const period = String(job?.compensationPeriod || "project");
-      const minPi = minUsdt > 0 && PI_USDT_RATE > 0 ? minUsdt / PI_USDT_RATE : 0;
-      const maxPi = maxUsdt > 0 && PI_USDT_RATE > 0 ? maxUsdt / PI_USDT_RATE : 0;
+      const minPi = Number(job?.compensationMinPi) > 0 ? Number(job.compensationMinPi) : minUsdt > 0 && PI_USDT_RATE > 0 ? minUsdt / PI_USDT_RATE : 0;
+      const maxPi = Number(job?.compensationMaxPi) > 0 ? Number(job.compensationMaxPi) : maxUsdt > 0 && PI_USDT_RATE > 0 ? maxUsdt / PI_USDT_RATE : minPi;
       const agreedPi = maxPi >= minPi && maxPi > 0 ? maxPi : minPi;
       const status = application.status === "hired" ? "hired" : application.status;
       const salaryPayments = paymentsByApplication.get(application._id.toString()) || [];
