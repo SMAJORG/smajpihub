@@ -384,8 +384,8 @@ const ensureSeedData = async (req: Request) => {
         {
           $set: {
             salary: job.salary,
-            compensationMinUsdt: job.compensationMinUsdt,
-            compensationMaxUsdt: job.compensationMaxUsdt,
+            compensationMinPi: job.compensationMinPi,
+            compensationMaxPi: job.compensationMaxPi,
             compensationPeriod: job.compensationPeriod,
             piRateUsed: PI_USDT_RATE,
           },
