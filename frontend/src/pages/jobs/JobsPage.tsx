@@ -3924,11 +3924,11 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 <section>
                   <h3>Job details</h3>
                   {[
-                    ["Company", companies.find(company => company.id === postCompanyId)?.name || "Select company", "details"],
+                    ["Company", employerCompanies.find(company => company.id === postCompanyId)?.name || "Company", "contact"],
                     ["Job title", postJobTitle, "title"],
                     ["Location type", selectedPostLocationType.title, "location"],
                     ["Work mode", selectedPostLocationType.mode, "location"],
-                    ["Country", postCountry || "Set on the next screen", "details"],
+                    ["Country", postCountry || postPostingRegion, "location"],
                     ["Number of hires", String(postHires), "hires"],
                     ["Hiring timeframe", postHiringTimeframe, "timeframe"],
                     ["Job type", postJobType, "type"],
@@ -3937,10 +3937,10 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                     ["Description", postDescription ? `${postDescription.slice(0, 80)}${postDescription.length > 80 ? "…" : ""}` : "Add description", "description"],
                     [
                       "Category",
-                      (postCategory === "Other" ? postCustomCategory : postCategory) || "Set on the next screen",
-                      "details",
+                      (postCategory === "Other" ? postCustomCategory : postCategory) || "Not selected",
+                      "category",
                     ],
-                    ["Skills", postSkills || "Set on the next screen", "details"],
+                    ["Skills", postSkills || "None selected", "skills"],
                     ["Sponsor plan", postSponsorPlan === "none" ? "No sponsor plan" : postSponsorPlan, "sponsor"],
                   ].map(([label, value, step]) => (
                     <div key={label}><small>{label}</small><span>{value}</span><button type="button" onClick={() => setPostStep(step as typeof postStep)}>Edit</button></div>
@@ -3949,7 +3949,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 <footer><button type="button" onClick={() => setPostStep("description")}>← Back</button><button type="submit" disabled={!isStepValid}>Confirm <ArrowForwardRoundedIcon /></button></footer>
               </form>
             ) : kind === "post" && postStep === "sponsor" ? (
-              <form className="jobs-employer-step-form jobs-sponsor-step" onSubmit={event => { event.preventDefault(); setPostStep("details"); }}>
+              <form className="jobs-employer-step-form jobs-sponsor-step" onSubmit={event => { event.preventDefault(); void submitJob(); }}>
                 <h2>Sponsor job</h2>
                 <h3>Choose a plan</h3>
                 <div className="jobs-sponsor-plans">
@@ -3962,174 +3962,15 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 <button className="jobs-show-more" type="button">Switch to a custom budget</button>
                 <label>Plan duration<select defaultValue="continuous"><option value="continuous">Runs continuously</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
                 <p><b>Max budget:</b> $675.00 per week</p>
-                <button type="button" className="jobs-no-thanks" onClick={() => { setPostSponsorPlan("none"); setPostStep("details"); }}>No thanks</button>
-                <footer><button type="button" onClick={() => setPostStep("review")}>← Back</button><button type="submit" disabled={!isStepValid}>Save and continue</button></footer>
+                <button type="button" className="jobs-no-thanks" onClick={() => { setPostSponsorPlan("none"); void submitJob(); }} disabled={postSubmitting}>{postSubmitting ? "Publishing…" : "No thanks — publish without sponsoring"}</button>
+                <footer><button type="button" onClick={() => setPostStep("review")}>← Back</button><button type="submit" disabled={postSubmitting}>{postSubmitting ? "Publishing…" : "Publish job"}</button></footer>
               </form>
             ) : kind === "post" ? (
-              <form className="job-form" onSubmit={event => void submitJob(event)}>
-                <label>
-                  Job title
-                  <input
-                    name="title"
-                    required
-                    placeholder="e.g. Product Designer"
-                    value={postJobTitle}
-                    onChange={event => setPostJobTitle(event.target.value)}
-                  />
-                </label>
-                <input type="hidden" name="companyId" value={postCompanyId} />
-                <label>
-                  Company name
-                  <input
-                    name="companyName"
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    value={postCompanyName}
-                    onChange={event => setPostCompanyName(event.target.value)}
-                    placeholder="Your company name"
-                  />
-                </label>
-                <div>
-                  <label>
-                    Country or work location
-                    <input
-                      name="country"
-                      required
-                      list="job-country-options"
-                      value={postCountry}
-                      onChange={event => setPostCountry(event.target.value)}
-                      placeholder="Search country"
-                      autoComplete="off"
-                    />
-                    <datalist id="job-country-options">
-                      <option value="🌐 Worldwide" />
-                      <option value="🏠 Remote" />
-                      {JOB_COUNTRIES.map(country => (
-                        <option key={country.code} value={country.label} />
-                      ))}
-                    </datalist>
-                  </label>
-                  <label>
-                    Job type
-                    <select name="type" value={postJobType} onChange={event => setPostJobType(event.target.value)}>
-                      {employerJobTypes.map(item => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Work mode
-                    <select name="mode" defaultValue={selectedPostLocationType.mode}>
-                      <option>Remote</option>
-                      <option>Hybrid</option>
-                      <option>On-site</option>
-                    </select>
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    Category
-                    <select name="category" required value={postCategory} onChange={event => setPostCategory(event.target.value)}>
-                      <option value="" disabled>Select a category</option>
-                      {JOB_CATEGORIES.map(item => <option value={item} key={item}>{item}</option>)}
-                    </select>
-                  </label>
-                </div>
-                {postCategory === "Other" ? (
-                  <label>
-                    Custom category
-                    <input
-                      name="customCategory"
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      value={postCustomCategory}
-                      onChange={event => setPostCustomCategory(event.target.value)}
-                      placeholder="Type the job category"
-                    />
-                  </label>
-                ) : null}
-                <label>
-                  Description
-                  <textarea
-                    name="summary"
-                    required
-                    minLength={30}
-                    rows={6}
-                    defaultValue={postDescription}
-                    placeholder="Describe the opportunity, responsibilities and requirements"
-                  />
-                </label>
-                <fieldset className="job-compensation">
-                  <legend>Compensation</legend>
-                  <p>
-                    Enter the salary directly in Pi. The amount you enter is the amount displayed to candidates.
-                  </p>
-                  <div>
-                    <label>
-                      Minimum (Pi)
-                      <input
-                        name="compensationMinPi"
-                        type="number"
-                        min="1"
-                        step="0.01"
-                        required
-                        value={payMin}
-                        onChange={event => setPayMin(event.target.value)}
-                        placeholder="e.g. 50"
-                      />
-                    </label>
-                    <label>
-                      Maximum (Pi)
-                      <input
-                        name="compensationMaxPi"
-                        type="number"
-                        min={payMin || "1"}
-                        step="0.01"
-                        value={payMax}
-                        onChange={event => setPayMax(event.target.value)}
-                        placeholder="e.g. 70"
-                      />
-                    </label>
-                    <label>
-                      Pay period
-                      <select
-                        name="compensationPeriod"
-                        value={postCompensationPeriod}
-                        onChange={event => setPostCompensationPeriod(event.target.value as typeof postCompensationPeriod)}
-                      >
-                        <option value="hour">Per hour</option>
-                        <option value="day">Per day</option>
-                        <option value="week">Per week</option>
-                        <option value="month">Per month</option>
-                        <option value="year">Per year</option>
-                        <option value="project">Fixed project</option>
-                      </select>
-                    </label>
-                  </div>
-                  {Number(payMin) > 0 ? (
-                    <output>
-                      {formatJobsPi(Number(payMin))}
-                      {Number(payMax) > Number(payMin) ? `–${formatJobsPi(Number(payMax))}` : ""}
-                    </output>
-                  ) : null}
-                  <label className="job-pay-confirm">
-                    <input name="compensationConfirmed" type="checkbox" required /> I confirm this compensation is
-                    genuine and can be honored.
-                  </label>
-                </fieldset>
-                <footer>
-                  <button type="button" onClick={() => setPostStep("sponsor")} disabled={postSubmitting}>
-                    ← Back
-                  </button>
-                  <button type="submit" disabled={postSubmitting} aria-busy={postSubmitting}>
-                    {postSubmitting ? <><span className="jobs-submit-spinner" /> Publishing…</> : "Publish job"}
-                  </button>
-                </footer>
-              </form>
+              <div className="jobs-employer-step-form">
+                <h2>Job posting</h2>
+                <p>Return to the review step to publish your completed job post.</p>
+                <button type="button" onClick={() => setPostStep("review")}>Back to review</button>
+              </div>
             ) : kind === "profile" ? (
               <div className="jobs-profile-workspace">
                 <section className="jobs-profile-overview">
