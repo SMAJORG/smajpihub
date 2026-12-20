@@ -56,6 +56,7 @@ import {
   toggleSavedJob,
   uploadJobsCv,
   updateEmployerApplication,
+  updateJobCompany,
   withdrawJobApplication as withdrawJobApplicationRequest,
   type JobsApiApplication,
   type JobsApiCompany,
@@ -1469,17 +1470,16 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
     const data = new FormData(event.currentTarget);
     setPostSubmitting(true);
     try {
-      let companyId = String(data.get("companyId") || postCompanyId);
-      if (companyId === "__add__") {
-        await enrollEmployer();
-        const company = await createJobCompany({
-          name: String(data.get("newCompanyName") || ""),
-          field: String(data.get("newCompanyField") || ""),
-        });
-        setEmployerCompanies(current => [...current, company]);
-        setCompanies(current => [...current, company]);
-        setPostCompanyId(company.id);
-        companyId = company.id;
+      const companyId = String(data.get("companyId") || postCompanyId);
+      const companyName = String(data.get("companyName") || "").trim();
+      const selectedCompany = employerCompanies.find(company => company.id === companyId);
+      if (!companyId || !selectedCompany) {
+        throw new Error("Select a company before publishing this job.");
+      }
+      if (companyName && companyName !== selectedCompany.name) {
+        const updatedCompany = await updateJobCompany(companyId, { name: companyName });
+        setEmployerCompanies(current => current.map(company => company.id === companyId ? updatedCompany : company));
+        setCompanies(current => current.map(company => company.id === companyId ? updatedCompany : company));
       }
       const created = await createJob({
         title: String(data.get("title") || postJobTitle),
@@ -1831,8 +1831,8 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
 
   return (
     <AppLayout showHeader={false} showFooter={false}>
-      <main className="jobs-page">
-        {kind !== "job" && kind !== "job-apply" && kind !== "profile" && kind !== "search" && kind !== "saved" && kind !== "applications" && !(kind === "home" && homeTab === "messages") ? (
+      <main className={`jobs-page${kind === "post" ? " jobs-page-post" : ""}`}>
+        {kind !== "post" && kind !== "job" && kind !== "job-apply" && kind !== "profile" && kind !== "search" && kind !== "saved" && kind !== "applications" && !(kind === "home" && homeTab === "messages") ? (
           <JobsHeader
             query={query}
             onQueryChange={setQuery}
@@ -3969,52 +3969,24 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                     onChange={event => setPostJobTitle(event.target.value)}
                   />
                 </label>
+                <input type="hidden" name="companyId" value={postCompanyId} />
                 <label>
-                  Company
-                  <select
-                    name="companyId"
+                  Company name
+                  <input
+                    name="companyName"
                     required
-                    value={postCompanyId}
-                    onChange={event => setPostCompanyId(event.target.value)}
-                  >
-                    <option value="" disabled>
-                      Select your approved company
-                    </option>
-                    {[...companies]
-                      .sort((left, right) =>
-                        left.name === "SMAJ PI HUB"
-                          ? -1
-                          : right.name === "SMAJ PI HUB"
-                            ? 1
-                            : left.name.localeCompare(right.name)
-                      )
-                      .map(company => (
-                        <option
-                          value={company.id}
-                          key={company.id}
-                          disabled={!employerCompanies.some(owned => owned.id === company.id)}
-                        >
-                          {company.name}
-                        </option>
-                      ))}
-                    <option value="__add__">＋ Add another company</option>
-                  </select>
+                    minLength={2}
+                    maxLength={120}
+                    value={employerCompanies.find(company => company.id === postCompanyId)?.name || ""}
+                    onChange={event => {
+                      const current = employerCompanies.find(company => company.id === postCompanyId);
+                      if (current) {
+                        setEmployerCompanies(items => items.map(company => company.id === current.id ? { ...company, name: event.target.value } : company));
+                      }
+                    }}
+                    placeholder="Your company name"
+                  />
                 </label>
-                {postCompanyId === "__add__" ? (
-                  <div className="job-add-company">
-                    <label>
-                      Company name
-                      <input name="newCompanyName" required minLength={2} maxLength={120} />
-                    </label>
-                    <label>
-                      Industry
-                      <input name="newCompanyField" required maxLength={100} />
-                    </label>
-                    <small>
-                      Your company is saved immediately and added to this dropdown. Jobs remain under moderation.
-                    </small>
-                  </div>
-                ) : null}
                 <div>
                   <label>
                     Country or work location
