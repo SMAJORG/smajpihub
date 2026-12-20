@@ -1483,18 +1483,26 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   };
   const submitJob = async () => {
     if (postSubmitting) return;
+    setActionMessage("");
     setPostSubmitting(true);
     try {
       const companyId = postCompanyId;
       const selectedCompany = employerCompanies.find(company => company.id === companyId);
       if (!companyId || !selectedCompany) throw new Error("Your company profile could not be found. Return to Company Info and save it again.");
+      const title = postJobTitle.trim();
+      const location = (postCountry || postPostingRegion || "").trim() || selectedPostLocationType.title;
+      const jobType = postJobType.trim() || "Full time";
       const minimumPi = Number(payMin);
       const maximumPi = Number(payMax) || minimumPi;
+      const description = postDescription.trim();
+      if (!title || !location || !jobType || !Number.isFinite(minimumPi) || minimumPi <= 0 || maximumPi < minimumPi || description.length < 30) {
+        throw new Error("Please check the job title, location, Pi compensation, and description before publishing.");
+      }
       const created = await createJob({
-        title: postJobTitle.trim(),
+        title,
         companyId,
-        location: postCountry || postPostingRegion || selectedPostLocationType.title,
-        type: postJobType,
+        location,
+        type: jobType,
         mode: selectedPostLocationType.mode || "Remote",
         category: postCategory === "Other" ? postCustomCategory.trim() : (postCategory || "Other"),
         skills: selectedPostSkills,
@@ -1502,7 +1510,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
         compensationMinPi: minimumPi,
         compensationMaxPi: maximumPi,
         compensationPeriod: postCompensationPeriod,
-        summary: postDescription.trim(),
+        summary: description,
       });
       setJobs(current => [created, ...current]);
       setActionMessage(`Job posted at ${formatJobDateTime(created.postedAt || created.createdAt)} and is pending review.`);
