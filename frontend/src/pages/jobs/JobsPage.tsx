@@ -438,6 +438,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
     | "hires"
     | "timeframe"
     | "type"
+    | "category"
     | "salary"
     | "benefits"
     | "skills"
@@ -527,6 +528,8 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
         return postHiringTimeframe.trim().length > 0;
       case "type":
         return postJobType.trim().length > 0;
+      case "category":
+        return Boolean(postCategory && (postCategory !== "Other" || postCustomCategory.trim().length >= 2));
       case "salary":
         return Number(payMin) > 0;
       case "benefits":
@@ -542,7 +545,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       default:
         return true;
     }
-  }, [postStep, postCompanyId, postContactDraft, postJobTitle, postLocationType, postHires, postHiringTimeframe, postJobType, payMin, postBenefits, postSkills, postDescription]);
+  }, [postStep, postCompanyId, postContactDraft, postJobTitle, postLocationType, postHires, postHiringTimeframe, postJobType, postCategory, postCustomCategory, payMin, postBenefits, postSkills, postDescription]);
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [locationSheetOpen, setLocationSheetOpen] = useState(false);
   const [recentJobSearches, setRecentJobSearches] = useState<string[]>(() => {
@@ -1313,7 +1316,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
     try {
       const saved = JSON.parse(window.localStorage.getItem(POST_DRAFT_STORAGE_KEY) || "null");
       if (!saved) return;
-      if (saved.postStep) setPostStep(saved.postStep);
+      if (saved.postStep) setPostStep(saved.postStep === "details" ? "sponsor" : saved.postStep);
       if (saved.postJobTitle) setPostJobTitle(saved.postJobTitle);
       if (saved.postLanguage) setPostLanguage(saved.postLanguage);
       if (saved.postPostingRegion) setPostPostingRegion(saved.postPostingRegion);
@@ -3754,6 +3757,23 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                   ))}
                 </div>
                 <footer><button type="button" onClick={() => setPostStep("timeframe")}>← Back</button><button type="submit" disabled={!isStepValid}>Continue <ArrowForwardRoundedIcon /></button></footer>
+              </form>
+            ) : kind === "post" && postStep === "category" ? (
+              <form className="jobs-employer-step-form" onSubmit={event => { event.preventDefault(); setPostStep("salary"); }}>
+                <h2>Job category *</h2>
+                <label>
+                  Category
+                  <select value={postCategory} onChange={event => { setPostCategory(event.target.value); setPostCustomCategory(""); }} required>
+                    <option value="" disabled>Select a category</option>
+                    {JOB_CATEGORIES.map(item => <option value={item} key={item}>{item}</option>)}
+                  </select>
+                </label>
+                {postCategory === "Other" ? (
+                  <label>Custom category
+                    <input value={postCustomCategory} onChange={event => setPostCustomCategory(event.target.value)} required minLength={2} maxLength={80} placeholder="e.g. Driver" />
+                  </label>
+                ) : null}
+                <footer><button type="button" onClick={() => setPostStep("type")}>← Back</button><button type="submit" disabled={!isStepValid}>Continue <ArrowForwardRoundedIcon /></button></footer>
               </form>
             ) : kind === "post" && postStep === "salary" ? (
               <form className="jobs-employer-step-form jobs-salary-step" onSubmit={event => { event.preventDefault(); setPostStep("benefits"); }}>
