@@ -11,6 +11,8 @@ export type JobsApiJob = {
   salary: string;
   compensationMinUsdt?: number;
   compensationMaxUsdt?: number;
+  compensationMinPi?: number;
+  compensationMaxPi?: number;
   compensationPeriod?: string;
   piRateUsed?: number;
   category: string;
@@ -207,8 +209,8 @@ export const createJob = async (job: {
   salary: string;
   summary: string;
   durationDays?: number;
-  compensationMinUsdt: number;
-  compensationMaxUsdt: number;
+  compensationMinPi: number;
+  compensationMaxPi: number;
   compensationPeriod: string;
 }) => {
   const response = await axiosClient.post<{ job: JobsApiJob }>("/jobs/jobs", job);
