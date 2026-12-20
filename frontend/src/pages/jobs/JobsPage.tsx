@@ -123,21 +123,20 @@ type JobsConversation = {
 type JobsChatMessage = { _id: string; senderId: string; senderName?: string; message: string; createdAt: string };
 
 const formatJobsPi = (value: number) => `π ${value.toFixed(5).replace(/\.?0+$/, "")}`;
-const salaryFromUsdt = (minimum: number, maximum: number, period: string) =>
-  `${formatJobsPi(piFromUsdt(minimum))}${maximum > minimum ? `–${formatJobsPi(piFromUsdt(maximum)).replace("π ", "")}` : ""} / ${period}`;
+const salaryFromPi = (minimum: number, maximum: number, period: string) =>
+  `${formatJobsPi(minimum)}${maximum > minimum ? `–${formatJobsPi(maximum).replace("π ", "")}` : ""} / ${period}`;
 const displayJobSalary = (job: Job) => {
-  if (Number.isFinite(job.compensationMinUsdt) && Number(job.compensationMinUsdt) > 0) {
-    return salaryFromUsdt(
-      Number(job.compensationMinUsdt),
-      Number(job.compensationMaxUsdt) || Number(job.compensationMinUsdt),
-      job.compensationPeriod || "month",
-    );
+  if (Number.isFinite(job.compensationMinPi) && Number(job.compensationMinPi) > 0) {
+    return salaryFromPi(Number(job.compensationMinPi), Number(job.compensationMaxPi) || Number(job.compensationMinPi), job.compensationPeriod || "month");
+  }
+  if (Number.isFinite(job.compensationMinUsdt) && Number(job.compensationMinUsdt) > 0 && PI_USDT_RATE > 0) {
+    return salaryFromPi(piFromUsdt(Number(job.compensationMinUsdt)), piFromUsdt(Number(job.compensationMaxUsdt) || Number(job.compensationMinUsdt)), job.compensationPeriod || "month");
   }
   const legacyPi = job.salary?.trim().match(/^([\d,.]+)(?:[–-]([\d,.]+))?\s*Pi(?:\s*\/\s*([^\s]+)|\s+(fixed))?$/i);
   if (legacyPi) {
     const minimum = Number(legacyPi[1].replace(/,/g, ""));
     const maximum = Number((legacyPi[2] || legacyPi[1]).replace(/,/g, ""));
-    return salaryFromUsdt(minimum, maximum, legacyPi[4] ? "project" : legacyPi[3] || "month");
+    return salaryFromPi(minimum, maximum, legacyPi[4] ? "project" : legacyPi[3] || "month");
   }
   return job.salary?.trim() || "Compensation not specified";
 };
@@ -229,7 +228,7 @@ const fallbackJobs: Job[] = [
     location: "Remote",
     type: "Full time",
     mode: "Remote",
-    salary: salaryFromUsdt(1800, 2400, "mo"),
+    salary: salaryFromPi(1800, 2400, "mo"),
     category: "Design",
     featured: true,
     summary: "Shape trusted marketplace experiences used by a growing global Pi community.",
@@ -242,7 +241,7 @@ const fallbackJobs: Job[] = [
     location: "Lagos, Nigeria",
     type: "Full time",
     mode: "Hybrid",
-    salary: salaryFromUsdt(2200, 3000, "mo"),
+    salary: salaryFromPi(2200, 3000, "mo"),
     category: "Engineering",
     featured: true,
     summary: "Build fast, accessible commerce tools for merchants and customers.",
@@ -255,7 +254,7 @@ const fallbackJobs: Job[] = [
     location: "Accra, Ghana",
     type: "Contract",
     mode: "Remote",
-    salary: salaryFromUsdt(900, 1200, "mo"),
+    salary: salaryFromPi(900, 1200, "mo"),
     category: "Marketing",
     summary: "Grow a welcoming community through partnerships, events and content.",
     skills: ["Community", "Content", "Analytics"],
@@ -267,7 +266,7 @@ const fallbackJobs: Job[] = [
     location: "Remote",
     type: "Project",
     mode: "Remote",
-    salary: salaryFromUsdt(350, 350, "project"),
+    salary: salaryFromPi(350, 350, "project"),
     category: "Design",
     freelance: true,
     summary: "Review an existing health app and deliver an actionable UX report.",
@@ -280,7 +279,7 @@ const fallbackJobs: Job[] = [
     location: "Remote",
     type: "Project",
     mode: "Remote",
-    salary: salaryFromUsdt(600, 600, "project"),
+    salary: salaryFromPi(600, 600, "project"),
     category: "Engineering",
     freelance: true,
     summary: "Connect a marketplace checkout to a documented payment API.",
@@ -293,7 +292,7 @@ const fallbackJobs: Job[] = [
     location: "Dakar, Senegal",
     type: "Part time",
     mode: "Hybrid",
-    salary: salaryFromUsdt(650, 850, "mo"),
+    salary: salaryFromPi(650, 850, "mo"),
     category: "Operations",
     summary: "Help customers and providers complete their service journeys.",
     skills: ["Support", "French", "English"],
@@ -1495,9 +1494,9 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
           .split(",")
           .map(skill => skill.trim())
           .filter(Boolean),
-        salary: `${formatPiAmount(piFromUsdt(Number(data.get("compensationMin") || payMin)))}${Number(data.get("compensationMax") || payMax) > Number(data.get("compensationMin") || payMin) ? `–${formatPiAmount(piFromUsdt(Number(data.get("compensationMax") || payMax)))}` : ""} / ${String(data.get("compensationPeriod") || postCompensationPeriod)}`,
-        compensationMinUsdt: Number(data.get("compensationMin") || payMin),
-        compensationMaxUsdt: Number(data.get("compensationMax") || payMax) || Number(data.get("compensationMin") || payMin),
+        salary: salaryFromPi(Number(data.get("compensationMinPi") || payMin), Number(data.get("compensationMaxPi") || payMax) || Number(data.get("compensationMinPi") || payMin), String(data.get("compensationPeriod") || postCompensationPeriod)),
+        compensationMinPi: Number(data.get("compensationMinPi") || payMin),
+        compensationMaxPi: Number(data.get("compensationMaxPi") || payMax) || Number(data.get("compensationMinPi") || payMin),
         compensationPeriod: String(data.get("compensationPeriod") || postCompensationPeriod),
         summary: String(data.get("summary") || postDescription),
       });
@@ -3790,23 +3789,21 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                   </label>
                   {postPayType === "range" ? (
                     <div className="jobs-salary-inputs">
-                      <label>Minimum<input value={payMin} onChange={event => setPayMin(event.target.value)} placeholder="$ 25.71" inputMode="decimal" /></label>
+                      <label>Minimum (Pi)<input value={payMin} onChange={event => setPayMin(event.target.value)} placeholder="e.g. 50" inputMode="decimal" /></label>
                       <span>to</span>
-                      <label>Maximum<input value={payMax} onChange={event => setPayMax(event.target.value)} placeholder="$ 30.96" inputMode="decimal" /></label>
+                      <label>Maximum (Pi)<input value={payMax} onChange={event => setPayMax(event.target.value)} placeholder="e.g. 70" inputMode="decimal" /></label>
                     </div>
                   ) : postPayType === "starting" ? (
-                    <label>Starting amount<input value={payMin} onChange={event => setPayMin(event.target.value)} placeholder="$ 25.71" inputMode="decimal" /></label>
+                    <label>Starting amount (Pi)<input value={payMin} onChange={event => setPayMin(event.target.value)} placeholder="e.g. 50" inputMode="decimal" /></label>
                   ) : postPayType === "maximum" ? (
-                    <label>Maximum amount<input value={payMax} onChange={event => setPayMax(event.target.value)} placeholder="$ 30.96" inputMode="decimal" /></label>
+                    <label>Maximum amount (Pi)<input value={payMax} onChange={event => setPayMax(event.target.value)} placeholder="e.g. 70" inputMode="decimal" /></label>
                   ) : (
-                    <label>Exact amount<input value={payMin} onChange={event => setPayMin(event.target.value)} placeholder="$ 25.71" inputMode="decimal" /></label>
+                    <label>Exact amount (Pi)<input value={payMin} onChange={event => setPayMin(event.target.value)} placeholder="e.g. 50" inputMode="decimal" /></label>
                   )}
                   {Number(payMin) > 0 ? (
                     <output className="jobs-salary-pi-output">
-                      {formatUsdAmount(Number(payMin))}
-                      {Number(payMax) > Number(payMin) ? `–${formatUsdAmount(Number(payMax))}` : ""} ={" "}
-                      {formatPiAmount(piFromUsdt(Number(payMin)))}
-                      {Number(payMax) > Number(payMin) ? `–${formatPiAmount(piFromUsdt(Number(payMax)))}` : ""}
+                      {formatJobsPi(Number(payMin))}
+                      {Number(payMax) > Number(payMin) ? `–${formatJobsPi(Number(payMax))}` : ""}
                     </output>
                   ) : null}
                   <label>
@@ -3927,8 +3924,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                     ["Number of hires", String(postHires), "hires"],
                     ["Hiring timeframe", postHiringTimeframe, "timeframe"],
                     ["Job type", postJobType, "type"],
-                    ["Salary", `${formatUsdAmount(Number(payMin) || 0)}${Number(payMax) > Number(payMin) ? `–${formatUsdAmount(Number(payMax))}` : ""} / ${postCompensationPeriod}`, "salary"],
-                    ["Pi equivalent", `${formatPiAmount(piFromUsdt(Number(payMin) || 0))}${Number(payMax) > Number(payMin) ? `–${formatPiAmount(piFromUsdt(Number(payMax)))}` : ""}`, "salary"],
+                    ["Salary", `${formatJobsPi(Number(payMin) || 0)}${Number(payMax) > Number(payMin) ? `–${formatJobsPi(Number(payMax))}` : ""} / ${postCompensationPeriod}`, "salary"],
                     ["Benefits", postBenefits.join(", ") || "None selected", "benefits"],
                     ["Description", postDescription ? `${postDescription.slice(0, 80)}${postDescription.length > 80 ? "…" : ""}` : "Add description", "description"],
                     [
@@ -4095,32 +4091,32 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                 <fieldset className="job-compensation">
                   <legend>Compensation</legend>
                   <p>
-                    Enter the genuine real-world amount. Store conversion: 1 Pi = {PI_USDT_RATE.toLocaleString()} USDT.
+                    Enter the salary directly in Pi. The amount you enter is the amount displayed to candidates.
                   </p>
                   <div>
                     <label>
-                      Minimum (USDT)
+                      Minimum (Pi)
                       <input
-                        name="compensationMin"
+                        name="compensationMinPi"
                         type="number"
                         min="1"
                         step="0.01"
                         required
                         value={payMin}
                         onChange={event => setPayMin(event.target.value)}
-                        placeholder="e.g. 25.71"
+                        placeholder="e.g. 50"
                       />
                     </label>
                     <label>
-                      Maximum (USDT)
+                      Maximum (Pi)
                       <input
-                        name="compensationMax"
+                        name="compensationMaxPi"
                         type="number"
                         min={payMin || "1"}
                         step="0.01"
                         value={payMax}
                         onChange={event => setPayMax(event.target.value)}
-                        placeholder="e.g. 30.96"
+                        placeholder="e.g. 70"
                       />
                     </label>
                     <label>
