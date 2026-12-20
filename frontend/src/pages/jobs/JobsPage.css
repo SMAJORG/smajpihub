@@ -5799,3 +5799,24 @@
   .job-application-fullscreen-body { width: calc(100% - 32px); padding-top: 24px; }
   .job-application-fullscreen > header { padding-inline: 14px; }
 }
+
+/* Full-screen employer job-posting flow */
+.jobs-page-post {
+  width: 100%;
+  min-height: 100dvh;
+  padding: 0;
+}
+.jobs-page-post :is(
+  .jobs-employer-contact-form,
+  .jobs-employer-title-form,
+  .jobs-employer-location-form,
+  .jobs-employer-step-form,
+  .job-form
+) {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 28px clamp(18px, 5vw, 64px) 112px;
+  box-sizing: border-box;
+}
