@@ -1442,12 +1442,26 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       phoneNumber: current.phoneNumber || user?.contactPhone || "",
     }));
   }, [user?.displayName, user?.contactPhone]);
+  useEffect(() => {
+    if (kind !== "post" || !employerCompanies.length) return;
+    setPostContactDraft(current => ({
+      ...current,
+      companyName: current.companyName || employerCompanies[0].name,
+    }));
+  }, [kind, employerCompanies]);
   const submitContactStep = async (form: HTMLFormElement) => {
     if (contactSubmitting) return;
     setContactSubmitting(true);
     try {
       if (employerCompanies.length) {
-        setPostCompanyId(employerCompanies[0].id);
+        const existingCompany = employerCompanies[0];
+        const updatedName = postContactDraft.companyName.trim();
+        if (updatedName && updatedName !== existingCompany.name) {
+          const updatedCompany = await updateJobCompany(existingCompany.id, { name: updatedName });
+          setEmployerCompanies(current => current.map(company => company.id === existingCompany.id ? updatedCompany : company));
+          setCompanies(current => current.map(company => company.id === existingCompany.id ? updatedCompany : company));
+        }
+        setPostCompanyId(existingCompany.id);
       } else {
         const data = new FormData(form);
         const name = String(data.get("companyName") || "").trim();
