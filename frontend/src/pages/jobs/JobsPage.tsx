@@ -1469,41 +1469,28 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setContactSubmitting(false);
     }
   };
-  const submitJob = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitJob = async () => {
     if (postSubmitting) return;
-    const data = new FormData(event.currentTarget);
     setPostSubmitting(true);
     try {
-      const companyId = String(data.get("companyId") || postCompanyId);
-      const companyName = String(data.get("companyName") || "").trim();
+      const companyId = postCompanyId;
       const selectedCompany = employerCompanies.find(company => company.id === companyId);
-      if (!companyId || !selectedCompany) {
-        throw new Error("Select a company before publishing this job.");
-      }
-      if (companyName && companyName !== selectedCompany.name) {
-        const updatedCompany = await updateJobCompany(companyId, { name: companyName });
-        setEmployerCompanies(current => current.map(company => company.id === companyId ? updatedCompany : company));
-        setCompanies(current => current.map(company => company.id === companyId ? updatedCompany : company));
-      }
+      if (!companyId || !selectedCompany) throw new Error("Your company profile could not be found. Return to Company Info and save it again.");
+      const minimumPi = Number(payMin);
+      const maximumPi = Number(payMax) || minimumPi;
       const created = await createJob({
-        title: String(data.get("title") || postJobTitle),
+        title: postJobTitle.trim(),
         companyId,
-        location: String(data.get("country") || selectedPostLocationType.title),
-        type: String(data.get("type") || postJobType),
-        mode: String(data.get("mode") || selectedPostLocationType.mode || "Remote"),
-        category: String(
-          data.get("category") === "Other" ? data.get("customCategory") : data.get("category") || postCategory || "Other"
-        ),
-        skills: String(data.get("skills") || "")
-          .split(",")
-          .map(skill => skill.trim())
-          .filter(Boolean),
-        salary: salaryFromPi(Number(data.get("compensationMinPi") || payMin), Number(data.get("compensationMaxPi") || payMax) || Number(data.get("compensationMinPi") || payMin), String(data.get("compensationPeriod") || postCompensationPeriod)),
-        compensationMinPi: Number(data.get("compensationMinPi") || payMin),
-        compensationMaxPi: Number(data.get("compensationMaxPi") || payMax) || Number(data.get("compensationMinPi") || payMin),
-        compensationPeriod: String(data.get("compensationPeriod") || postCompensationPeriod),
-        summary: String(data.get("summary") || postDescription),
+        location: postCountry || postPostingRegion || selectedPostLocationType.title,
+        type: postJobType,
+        mode: selectedPostLocationType.mode || "Remote",
+        category: postCategory === "Other" ? postCustomCategory.trim() : (postCategory || "Other"),
+        skills: selectedPostSkills,
+        salary: salaryFromPi(minimumPi, maximumPi, postCompensationPeriod),
+        compensationMinPi: minimumPi,
+        compensationMaxPi: maximumPi,
+        compensationPeriod: postCompensationPeriod,
+        summary: postDescription.trim(),
       });
       setJobs(current => [created, ...current]);
       setActionMessage(`Job posted at ${formatJobDateTime(created.postedAt || created.createdAt)} and is pending review.`);
@@ -1522,14 +1509,10 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setPayMin("");
       setPayMax("");
       setPostSponsorPlan("none");
-      try {
-        window.localStorage.removeItem(POST_DRAFT_STORAGE_KEY);
-      } catch {
-        // Ignore storage failures.
-      }
-      navigate(`/services/jobs/employer`);
-    } catch {
-      setActionMessage("The job could not be submitted. Confirm your employer account and company ownership.");
+      try { window.localStorage.removeItem(POST_DRAFT_STORAGE_KEY); } catch { /* Ignore storage failures. */ }
+      navigate("/services/jobs/employer");
+    } catch (error: any) {
+      setActionMessage(String(error?.response?.data?.message || error?.message || "The job could not be submitted. Please check your company and job details."));
     } finally {
       setPostSubmitting(false);
     }
