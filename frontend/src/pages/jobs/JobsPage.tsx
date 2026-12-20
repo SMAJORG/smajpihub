@@ -411,6 +411,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
   const [payMax, setPayMax] = useState("");
   const [postPayType, setPostPayType] = useState<"range" | "starting" | "maximum" | "exact">("range");
   const [postCompanyId, setPostCompanyId] = useState("");
+  const [postCompanyName, setPostCompanyName] = useState("");
   const [billingPlans, setBillingPlans] = useState<JobsBillingPlan[]>([]);
   const [billingPlanJobId, setBillingPlanJobId] = useState<Record<string, string>>({});
   const [billingSubmittingPlanId, setBillingSubmittingPlanId] = useState("");
@@ -1397,6 +1398,10 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setPostCompanyId(employerCompanies[0].id);
     }
   }, [kind, employerCompanies, postCompanyId]);
+  useEffect(() => {
+    const selectedCompany = employerCompanies.find(company => company.id === postCompanyId);
+    if (selectedCompany) setPostCompanyName(selectedCompany.name);
+  }, [employerCompanies, postCompanyId]);
   const wrapDescriptionSelection = (marker: string) => {
     const textarea = descriptionTextareaRef.current;
     if (!textarea) return;
@@ -3977,13 +3982,8 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                     required
                     minLength={2}
                     maxLength={120}
-                    value={employerCompanies.find(company => company.id === postCompanyId)?.name || ""}
-                    onChange={event => {
-                      const current = employerCompanies.find(company => company.id === postCompanyId);
-                      if (current) {
-                        setEmployerCompanies(items => items.map(company => company.id === current.id ? { ...company, name: event.target.value } : company));
-                      }
-                    }}
+                    value={postCompanyName}
+                    onChange={event => setPostCompanyName(event.target.value)}
                     placeholder="Your company name"
                   />
                 </label>
