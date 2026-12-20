@@ -4137,10 +4137,8 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                   </div>
                   {Number(payMin) > 0 ? (
                     <output>
-                      {formatUsdAmount(Number(payMin))}
-                      {Number(payMax) > Number(payMin) ? `–${formatUsdAmount(Number(payMax))}` : ""} ={" "}
-                      {formatPiAmount(piFromUsdt(Number(payMin)))}
-                      {Number(payMax) > Number(payMin) ? `–${formatPiAmount(piFromUsdt(Number(payMax)))}` : ""}
+                      {formatJobsPi(Number(payMin))}
+                      {Number(payMax) > Number(payMin) ? `–${formatJobsPi(Number(payMax))}` : ""}
                     </output>
                   ) : null}
                   <label className="job-pay-confirm">
