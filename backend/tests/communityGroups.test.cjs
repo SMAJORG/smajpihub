@@ -8,13 +8,18 @@ function createCollection(seed = []) {
   const docs = [...seed];
   const matches = (doc, query = {}) =>
     Object.entries(query).every(([key, value]) => {
+      if (key === "$and" && Array.isArray(value)) return value.every((sub) => matches(doc, sub));
+      if (key === "$or" && Array.isArray(value)) return value.some((sub) => matches(doc, sub));
       const actual = doc[key];
-      if (value && typeof value === "object" && !Array.isArray(value) && !(value instanceof ObjectId)) {
+      if (value && typeof value === "object" && !Array.isArray(value) && !(value instanceof ObjectId) && !(value instanceof Date)) {
+        if ("$exists" in value) return value.$exists ? actual !== undefined : actual === undefined;
+        if ("$gte" in value) return new Date(actual).getTime() >= new Date(value.$gte).getTime();
         if ("$in" in value) {
           return Array.isArray(actual)
             ? actual.some((item) => value.$in.includes(item))
             : value.$in.includes(actual);
         }
+        if ("$nin" in value) return !value.$nin.includes(actual);
         if ("$ne" in value) return actual !== value.$ne;
       }
       if (Array.isArray(actual)) return actual.includes(value);
@@ -34,6 +39,10 @@ function createCollection(seed = []) {
         sort() {
           return cursor;
         },
+        skip(n) {
+          result = result.slice(n);
+          return cursor;
+        },
         limit(n) {
           result = result.slice(0, n);
           return cursor;
@@ -43,6 +52,9 @@ function createCollection(seed = []) {
         },
       };
       return cursor;
+    },
+    async countDocuments(query = {}) {
+      return docs.filter((doc) => matches(doc, query)).length;
     },
     async findOne(query = {}) {
       const found = docs.find((doc) => matches(doc, query));
@@ -86,6 +98,7 @@ function setupApp() {
   app.locals.communityPreferenceCollection = createCollection([]);
   app.locals.communityGuestRateLimitCollection = createCollection([]);
   app.locals.communityPollVoteCollection = createCollection([]);
+  app.locals.jobProfileCollection = createCollection([]);
   app.locals.userSessionCollection = createCollection([]);
   const router = express.Router();
   mountCommunityEndpoints(router);
@@ -103,7 +116,7 @@ async function withServer(app, fn) {
       headers["x-test-uid"] = user.uid;
     }
     const response = await fetch(`${base}${path}`, {
-      method,
+      method: String(method || "GET").toUpperCase(),
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
@@ -180,5 +193,58 @@ test("community groups enforce auth, existing-user validation, membership, and o
 
     const afterDelete = await call("get", "/groups", { user: alice });
     assert.equal(afterDelete.body.groups.length, 0);
+  });
+});
+
+test("community groups support creator editing and isolated group posts", async () => {
+  const app = setupApp();
+  const [alice, bob, carol] = app.locals.userCollection.docs;
+
+  await withServer(app, async (call) => {
+    const created = await call("post", "/groups", {
+      user: alice,
+      body: { name: "Pi Builders", description: "Initial", memberIds: ["u-bob"] },
+    });
+    assert.equal(created.status, 201);
+    const groupId = created.body.group._id;
+
+    const bobEdit = await call("patch", `/groups/${groupId}`, {
+      user: bob,
+      body: { name: "Hacked", description: "Nope" },
+    });
+    assert.equal(bobEdit.status, 403);
+
+    const aliceEdit = await call("patch", `/groups/${groupId}`, {
+      user: alice,
+      body: { name: "Pi Core Builders", description: "Updated description" },
+    });
+    assert.equal(aliceEdit.status, 200);
+    assert.equal(aliceEdit.body.group.name, "Pi Core Builders");
+    assert.equal(aliceEdit.body.group.description, "Updated description");
+
+    const carolPost = await call("post", "/posts", {
+      user: carol,
+      body: { content: "Sneaky post", groupId },
+    });
+    assert.equal(carolPost.status, 404);
+
+    const bobPost = await call("post", "/posts", {
+      user: bob,
+      body: { content: "Hello Pi Core Builders!", groupId },
+    });
+    assert.equal(bobPost.status, 201);
+    assert.equal(bobPost.body.post.groupId, groupId);
+
+    const groupFeedAlice = await call("get", `/feed?groupId=${groupId}`, { user: alice });
+    assert.equal(groupFeedAlice.status, 200);
+    assert.equal(groupFeedAlice.body.posts.length, 1);
+    assert.equal(groupFeedAlice.body.posts[0].content, "Hello Pi Core Builders!");
+
+    const groupFeedCarol = await call("get", `/feed?groupId=${groupId}`, { user: carol });
+    assert.equal(groupFeedCarol.status, 404);
+
+    const globalFeed = await call("get", "/feed", { user: carol });
+    assert.equal(globalFeed.status, 200);
+    assert.equal(globalFeed.body.posts.length, 0);
   });
 });

@@ -171,6 +171,8 @@ const parsePostInput = (body: Record<string, any>) => {
   const jobId = postType === "job" ? String(body.jobId || "").slice(0, 128) : "";
   const celebration = postType === "celebration" ? String(body.celebration || "").trim().slice(0, 80) : "";
   const brandPartnership = body.brandPartnership === true;
+  const groupId = typeof body.groupId === "string" ? body.groupId.trim() : "";
+  if (groupId && !ObjectId.isValid(groupId)) return null;
   if (!allowedPostTypes.has(postType) || !["everyone", "followers", "only_me"].includes(audience)
     || !["everyone", "followers", "nobody"].includes(commentPolicy) || collaborators.length > 5
     || content.length > MAX_POST_TEXT || !media
@@ -186,6 +188,7 @@ const parsePostInput = (body: Record<string, any>) => {
     commentPolicy: commentPolicy as CommunityCommentPolicy,
     collaboratorIds: collaborators,
     brandPartnership,
+    ...(groupId ? { groupId } : {}),
     ...(poll ? { poll } : {}),
     ...(event ? { event } : {}),
     ...(document ? { document } : {}),
@@ -473,13 +476,35 @@ const listPosts = async (req: Request, res: Response) => {
       .map((follow: Record<string, any>) => follow.followingId)
     : [];
   const followedIds = follows;
-  query.$and = [{
-    $or: [
-      { audience: { $exists: false } },
-      { audience: "everyone" },
-      ...(viewer ? [{ authorId: viewer.uid }, { audience: "followers", authorId: { $in: followedIds } }] : []),
-    ],
-  }];
+  const groupId = typeof req.query.groupId === "string" ? req.query.groupId.trim() : "";
+  if (groupId) {
+    if (!viewer) return res.status(401).json({ error: "unauthorized" });
+    if (!ObjectId.isValid(groupId)) return res.status(404).json({ error: "group_not_found" });
+    const group = await req.app.locals.communityGroupCollection.findOne({
+      _id: new ObjectId(groupId),
+      memberIds: viewer.uid,
+      status: { $ne: "deleted" },
+    });
+    if (!group) return res.status(404).json({ error: "group_not_found" });
+    query.groupId = groupId;
+  } else {
+    query.$and = [
+      {
+        $or: [
+          { audience: { $exists: false } },
+          { audience: "everyone" },
+          ...(viewer ? [{ authorId: viewer.uid }, { audience: "followers", authorId: { $in: followedIds } }] : []),
+        ],
+      },
+      {
+        $or: [
+          { groupId: { $exists: false } },
+          { groupId: null },
+          { groupId: "" },
+        ],
+      },
+    ];
+  }
   const authorId = typeof req.query.authorId === "string" ? req.query.authorId.slice(0, 128) : "";
   if (authorId) {
     const author = await req.app.locals.userCollection.findOne({ uid: authorId, blocked: { $ne: true } });
@@ -778,6 +803,16 @@ export default function mountCommunityEndpoints(router: Router) {
       ? await req.app.locals.userCollection.find({ uid: { $in: fields.collaboratorIds }, blocked: { $ne: true }, publicProfile: { $ne: false }, "settings.publicProfile": { $ne: false } }).toArray()
       : [];
     if (collaborators.length !== fields.collaboratorIds.length) return res.status(400).json({ error: "invalid_collaborators" });
+    if (fields.groupId) {
+      const group = await req.app.locals.communityGroupCollection.findOne({
+        _id: new ObjectId(fields.groupId),
+        memberIds: user.uid,
+        status: { $ne: "deleted" },
+      });
+      if (!group) {
+        return res.status(404).json({ error: "group_not_found", message: "You must be a member of this group to post in it." });
+      }
+    }
     let job = null;
     if (fields.jobId) {
       job = await req.app.locals.jobCollection.findOne({
@@ -834,6 +869,12 @@ export default function mountCommunityEndpoints(router: Router) {
       return res.status(200).json({ post: { ...serialize(previous), author: await publicIdentity(req.app.locals, user), likedByMe: false } });
     }
     if (post.status === "published") {
+      if (fields.groupId) {
+        await req.app.locals.communityGroupCollection.updateOne(
+          { _id: new ObjectId(fields.groupId) },
+          { $set: { updatedAt: now } },
+        );
+      }
       const postId = String(result.insertedId);
       const mentioned = await mentionedUsers(req.app.locals, post.content, user.uid);
       await Promise.all(mentioned.map((target: Record<string, any>) => createNotification(req.app, {
@@ -877,6 +918,16 @@ export default function mountCommunityEndpoints(router: Router) {
         ? await req.app.locals.userCollection.find({ uid: { $in: fields.collaboratorIds }, blocked: { $ne: true }, publicProfile: { $ne: false }, "settings.publicProfile": { $ne: false } }).toArray()
         : [];
       if (collaborators.length !== fields.collaboratorIds.length) return res.status(400).json({ error: "invalid_collaborators" });
+    if (fields.groupId) {
+      const group = await req.app.locals.communityGroupCollection.findOne({
+        _id: new ObjectId(fields.groupId),
+        memberIds: user.uid,
+        status: { $ne: "deleted" },
+      });
+      if (!group) {
+        return res.status(404).json({ error: "group_not_found", message: "You must be a member of this group to post in it." });
+      }
+    }
       if (fields.jobId) {
         job = await req.app.locals.jobCollection.findOne({
           slug: fields.jobId,
@@ -1345,6 +1396,33 @@ export default function mountCommunityEndpoints(router: Router) {
     })));
     const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...doc, _id: inserted.insertedId }]);
     return res.status(201).json({ group });
+  });
+
+  router.patch("/groups/:id", async (req: Request, res: Response) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized" });
+    if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: "group_not_found" });
+    const groupId = new ObjectId(req.params.id);
+    const existing = await req.app.locals.communityGroupCollection.findOne({ _id: groupId, status: { $ne: "deleted" } });
+    if (!existing) return res.status(404).json({ error: "group_not_found" });
+    if (existing.creatorId !== user.uid) {
+      return res.status(403).json({ error: "forbidden", message: "Only the group creator can edit this group." });
+    }
+    const name = String(req.body?.name ?? "").trim();
+    const description = String(req.body?.description ?? "").trim();
+    if (name.length < 2 || name.length > MAX_GROUP_NAME) {
+      return res.status(400).json({ error: "invalid_group_name", message: `Group name must be between 2 and ${MAX_GROUP_NAME} characters.` });
+    }
+    if (description.length > MAX_GROUP_DESCRIPTION) {
+      return res.status(400).json({ error: "invalid_group_description", message: `Description must be ${MAX_GROUP_DESCRIPTION} characters or fewer.` });
+    }
+    const updatedAt = new Date();
+    await req.app.locals.communityGroupCollection.updateOne(
+      { _id: groupId },
+      { $set: { name, description, updatedAt } },
+    );
+    const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...existing, name, description, updatedAt }]);
+    return res.json({ group });
   });
 
   router.post("/groups/:id/members", async (req: Request, res: Response) => {

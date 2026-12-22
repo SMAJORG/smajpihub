@@ -87,6 +87,7 @@ export type CommunityPost = {
   job?: { id: string; title: string; company: string; location: string };
   document?: { name: string; url: string };
   publishAt?: string;
+  groupId?: string;
 };
 export type CommunityPostInput = {
   content: string;
@@ -102,6 +103,7 @@ export type CommunityPostInput = {
   jobId?: string;
   document?: { name: string; url: string };
   publishAt?: string;
+  groupId?: string;
   clientRequestId?: string;
 };
 export type CommunityComment = {
@@ -134,7 +136,7 @@ export type CommunityConnectionsResponse = {
   hasMore: boolean;
 };
 
-export const getCommunityFeed = async (params: { scope?: "all" | "following"; authorId?: string; page?: number } = {}) =>
+export const getCommunityFeed = async (params: { scope?: "all" | "following"; authorId?: string; groupId?: string; page?: number } = {}) =>
   (await axiosClient.get<{ posts: CommunityPost[]; hasMore: boolean }>("/community/feed", { params })).data;
 export const transferGuestCommunitySaves = async () =>
   (await axiosClient.post<{ transferred: number }>("/community/guest/saves/transfer")).data.transferred;
@@ -240,6 +242,8 @@ export const getCommunityGroups = async () =>
   (await axiosClient.get<{ groups: CommunityGroup[] }>("/community/groups")).data.groups || [];
 export const createCommunityGroup = async (input: { name: string; description?: string; memberIds: string[] }) =>
   (await axiosClient.post<{ group: CommunityGroup }>("/community/groups", input)).data.group;
+export const updateCommunityGroup = async (groupId: string, input: { name: string; description?: string }) =>
+  (await axiosClient.patch<{ group: CommunityGroup }>(`/community/groups/${encodeURIComponent(groupId)}`, input)).data.group;
 export const addCommunityGroupMembers = async (groupId: string, memberIds: string[]) =>
   (await axiosClient.post<{ group: CommunityGroup }>(`/community/groups/${encodeURIComponent(groupId)}/members`, { memberIds })).data.group;
 export const removeCommunityGroupMember = async (groupId: string, uid: string) =>
