@@ -3189,6 +3189,18 @@
 .community-group-fullscreen-members > a > span { display: grid; gap: 3px; min-width: 0; }
 .community-group-fullscreen-members small { color: var(--muted); }
 .community-group-open-link { padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 750; text-align: left; cursor: pointer; }
-.community-groups-create-btn, .community-groups-form-actions button[type="submit"] { background: var(--primary); color: var(--on-primary, #fff); }
+.community-groups-panel .community-groups-create-btn, .community-groups-panel .community-groups-create-btn > span, .community-groups-panel .community-groups-form-actions button[type="submit"], .community-groups-panel .community-groups-form-actions button[type="submit"] > span, .community-group-post-form button[type="submit"], .community-group-post-form button[type="submit"] > span { background: var(--primary); color: #fff !important; } /* theme-color-exception: white text on primary action buttons */
 .community-group-card[role="button"] { cursor: pointer; }
 .community-group-card[role="button"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.community-group-edit-toggle { margin-left: auto; display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; width: auto !important; height: 38px !important; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.community-group-post-form { display: grid; gap: 10px; margin-top: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.community-group-post-form textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--soft-bg); color: var(--text); font: inherit; font-size: 14px; resize: vertical; }
+.community-group-post-form button[type="submit"] { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 11px; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; } /* theme-color-exception: white text on primary submit button */
+.community-group-post-form button[type="submit"]:disabled { opacity: 0.55; cursor: not-allowed; }
+.community-group-posts-list { display: grid; gap: 12px; }
+.community-group-post-card { display: grid; gap: 10px; padding: 15px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.community-group-post-author { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+.community-group-post-author > span { display: grid; gap: 2px; }
+.community-group-post-author strong { font-size: 14px; color: var(--text); }
+.community-group-post-author small { font-size: 11px; color: var(--muted); }
+.community-group-post-body { margin: 0; color: var(--text); font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
