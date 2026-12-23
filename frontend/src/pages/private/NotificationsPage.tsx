@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { useNavigate } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
@@ -15,6 +16,13 @@ import { authenticatePiWithTimeout, ensurePiInitialized } from "../../lib/piSdk"
 import "./NotificationsPage.css";
 
 const tabs = ["All", "Unread", "Community", "Jobs", "Orders", "Messages", "Payments", "Security", "Updates", "Account"];
+
+// Pi in-app notification consent is a Pi Browser web capability. Native Android
+// notifications use NativeRuntimeBridge and must never request this Pi SDK scope.
+const isPiBrowserWeb = () =>
+  !Capacitor.isNativePlatform()
+  && typeof navigator !== "undefined"
+  && /PiBrowser|Pi Browser/i.test(navigator.userAgent);
 
 const category = (type: string) =>
   type.startsWith("community_")
@@ -49,6 +57,7 @@ const NotificationsPage = () => {
   const [piNotifications, setPiNotifications] = useState<{ configured: boolean; enabled: boolean } | null>(null);
   const [piNotificationsBusy, setPiNotificationsBusy] = useState(false);
   const [piNotificationsStatusError, setPiNotificationsStatusError] = useState(false);
+  const showPiBrowserNotifications = isPiBrowserWeb();
   const refreshNotificationBadge = () => window.dispatchEvent(new Event("smaj:notifications-refresh"));
   const loadNotifications = useCallback(async (showSkeleton = false) => {
     if (showSkeleton) setLoading(true);
@@ -65,6 +74,7 @@ const NotificationsPage = () => {
   }, []);
 
   useEffect(() => {
+    if (!showPiBrowserNotifications) return;
     let active = true;
     axiosClient.get<{ configured: boolean; enabled: boolean }>("/notifications/pi/status")
       .then(({ data }) => {
@@ -74,7 +84,7 @@ const NotificationsPage = () => {
         if (active) setPiNotificationsStatusError(true);
       });
     return () => { active = false; };
-  }, []);
+  }, [showPiBrowserNotifications]);
 
   useEffect(() => {
     void loadNotifications(true);
@@ -229,7 +239,7 @@ const NotificationsPage = () => {
   };
 
   const togglePiNotifications = async () => {
-    if (!piNotifications || piNotificationsBusy) return;
+    if (!showPiBrowserNotifications || !piNotifications || piNotificationsBusy) return;
     setPiNotificationsBusy(true);
     try {
       if (piNotifications.enabled) {
@@ -279,7 +289,7 @@ const NotificationsPage = () => {
           </div>}
         </div>
       </section>
-      <section className="pi-notification-card" aria-label="Pi App Notification Center">
+      {showPiBrowserNotifications && <section className="pi-notification-card" aria-label="Pi App Notification Center">
         <div>
           <strong>Pi App Notification Center</strong>
         </div>
@@ -292,7 +302,7 @@ const NotificationsPage = () => {
         >
           {piNotificationsBusy ? "Saving..." : piNotifications?.enabled ? "Disable" : "Enable"}
         </button>
-      </section>
+      </section>}
       <div className="notification-toolbar">
         {selectMode ? <label className="notification-select-all"><input type="checkbox" checked={visible.length > 0 && visible.every(item => selected.includes(item._id))} onChange={event => setSelected(event.target.checked ? Array.from(new Set([...selected, ...visible.map(item => item._id)])) : selected.filter(id => !visible.some(item => item._id === id)))} /> Select visible</label> : <span>{items.filter(item => !item.read).length} unread</span>}
         {selectMode ? <button className="notification-text-action" onClick={() => { setSelectMode(false); setSelected([]); }}>Cancel</button> : <select aria-label="Filter notifications" value={tab} onChange={event => setTab(event.target.value)}>{tabs.map(value => <option key={value} value={value}>{value === "All" ? "All notifications" : value}</option>)}</select>}
