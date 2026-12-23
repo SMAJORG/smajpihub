@@ -4,10 +4,6 @@ const apiRoot = (value: string) => value.trim().replace(/\/+$/, "").replace(/\/v
 
 type PiUser = {
   uid?: string;
-  credentials?: {
-    scopes?: string[];
-    valid_until?: { timestamp?: number };
-  };
 };
 
 export type PiInAppNotification = {
@@ -36,7 +32,7 @@ export const piInAppNotificationsConfigured = () =>
 
 export type PiNotificationScopeVerification = {
   verified: boolean;
-  reason: "verified" | "invalid_access_token" | "identity_mismatch" | "token_expired" | "scope_missing";
+  reason: "verified" | "invalid_access_token" | "identity_mismatch";
 };
 
 export const inspectPiInAppNotificationScope = async (
@@ -56,14 +52,10 @@ export const inspectPiInAppNotificationScope = async (
 
   const user = await response.json() as PiUser;
   if (user.uid !== expectedUid) return { verified: false, reason: "identity_mismatch" };
-  const validUntil = Number(user.credentials?.valid_until?.timestamp || 0);
-  if (validUntil !== 0 && validUntil * 1000 <= Date.now()) {
-    return { verified: false, reason: "token_expired" };
-  }
-  if (!Array.isArray(user.credentials?.scopes)
-    || !user.credentials.scopes.includes("in_app_notifications")) {
-    return { verified: false, reason: "scope_missing" };
-  }
+  // Pi's documented /v2/me UserDTO verifies the token and returns the app-local UID;
+  // it does not expose granted scopes or token expiry. Do not infer missing consent
+  // from undocumented credentials fields. The SDK requests in_app_notifications,
+  // and Pi's notification delivery API enforces whether that permission is granted.
   return { verified: true, reason: "verified" };
 };
 
