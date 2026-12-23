@@ -282,15 +282,6 @@ const NotificationsPage = () => {
       <section className="pi-notification-card" aria-label="Pi App Notification Center">
         <div>
           <strong>Pi App Notification Center</strong>
-          <p>
-            {piNotificationsStatusError
-              ? "Pi App notification status could not be loaded. Refresh to try again."
-              : piNotifications?.enabled
-              ? "Important SMAJ PI HUB updates can also appear in your Pi App Notification Center."
-              : piNotifications?.configured
-                ? "Choose whether SMAJ PI HUB may send updates to your Pi App Notification Center."
-                : "Mainnet server setup required: configure PI_MAINNET_API_KEY in the Mainnet backend hosting environment. Never add this key to the app or GitHub source."}
-          </p>
         </div>
         <button
           type="button"
@@ -298,7 +289,7 @@ const NotificationsPage = () => {
           disabled={!piNotifications || piNotificationsStatusError || piNotificationsBusy || (!piNotifications.enabled && !piNotifications.configured)}
           onClick={() => void togglePiNotifications()}
         >
-          {piNotificationsBusy ? "Saving..." : piNotifications?.enabled ? "Disable Pi notifications" : "Enable Pi notifications"}
+          {piNotificationsBusy ? "Saving..." : piNotifications?.enabled ? "Disable" : "Enable"}
         </button>
       </section>
       <div className="notification-toolbar">
