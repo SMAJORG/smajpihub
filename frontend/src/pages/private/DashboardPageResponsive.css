@@ -71,3 +71,131 @@
   font-size: 15px;
   line-height: 1.7;
 }
+
+
+/* Welcome-back resume activity prompt */
+.resume-activity-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 18, 32, .48);
+  backdrop-filter: blur(7px);
+  animation: resume-backdrop-in .22s ease-out both;
+}
+.resume-activity-dialog {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 30px 24px 22px;
+  border: 1px solid var(--private-border, #e7eaf0);
+  border-radius: 24px;
+  background: var(--private-card-bg, #fff);
+  box-shadow: 0 24px 80px rgba(10, 18, 35, .24);
+  text-align: center;
+  animation: resume-dialog-in .32s cubic-bezier(.2,.8,.2,1) both;
+}
+.resume-activity-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f7;
+  color: #596273;
+  font-size: 24px;
+  cursor: pointer;
+}
+.resume-activity-mark {
+  display: inline-grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 17px;
+  background: #f0ecff;
+  color: #6546df;
+}
+.resume-activity-mark svg { font-size: 27px; }
+.resume-activity-eyebrow {
+  margin: 15px 0 5px;
+  color: #765ce0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.resume-activity-dialog h2 {
+  margin: 0;
+  color: var(--private-text, #172033);
+  font-size: 26px;
+  font-weight: 800;
+}
+.resume-activity-intro {
+  margin: 8px 0 20px;
+  color: var(--private-muted, #778196);
+  font-size: 14px;
+}
+.resume-activity-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--private-border, #e7eaf0);
+  border-radius: 16px;
+  background: var(--private-page-bg, #f7f8fb);
+  text-align: left;
+}
+.resume-activity-card-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: #fff;
+  color: #6546df;
+}
+.resume-activity-card > div { min-width: 0; display: grid; gap: 4px; }
+.resume-activity-card strong {
+  overflow: hidden;
+  color: var(--private-text, #172033);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resume-activity-card small { color: var(--private-muted, #778196); font-size: 11px; }
+.resume-activity-continue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 17px;
+  padding: 0 16px;
+  border-radius: 13px;
+  background: #6546df;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform .18s ease, background .18s ease;
+}
+.resume-activity-continue:hover { background: #5235c8; transform: translateY(-1px); }
+.resume-activity-later {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--private-muted, #778196);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+@keyframes resume-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes resume-dialog-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .resume-activity-backdrop, .resume-activity-dialog { animation: none; }
+  .resume-activity-continue { transition: none; }
+}
