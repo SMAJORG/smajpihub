@@ -559,13 +559,32 @@ const DashboardPage = () => {
     }
   }, []);
 
+  const [resumePrompt, setResumePrompt] = useState<RecentItem | null>(null);
+  const [resumePromptOpen, setResumePromptOpen] = useState(false);
+
   useEffect(() => {
-    setRecentItems([
+    const history = [
       ...readRecentItems("smaj_recent_products"),
       ...readRecentItems("smaj_recent_services"),
       ...readRecentItems("smaj_recent_pages"),
-    ].filter((item, index, items) => items.findIndex((candidate) => candidate.to === item.to) === index).slice(0, 6));
-  }, []);
+    ].filter((item, index, items) => items.findIndex((candidate) => candidate.to === item.to) === index)
+      .filter((item) => item.to !== "/dashboard" && item.label.toLowerCase() !== "smaj pi hub");
+    setRecentItems(history.slice(0, 6));
+
+    const latest = history[0];
+    const userKey = user?.uid || "guest";
+    const promptKey = `smaj_resume_prompt_dismissed_${userKey}`;
+    if (latest && window.sessionStorage.getItem(promptKey) !== "1") {
+      setResumePrompt(latest);
+      setResumePromptOpen(true);
+    }
+  }, [user?.uid]);
+
+  const dismissResumePrompt = () => {
+    const userKey = user?.uid || "guest";
+    window.sessionStorage.setItem(`smaj_resume_prompt_dismissed_${userKey}`, "1");
+    setResumePromptOpen(false);
+  };
 
   useEffect(() => {
     const nextTab = discoveryTabs.some(([, tab]) => tab === params.get("tab")) ? params.get("tab") as DiscoveryTab : "for-you";
@@ -631,7 +650,21 @@ const DashboardPage = () => {
 
   if (!dashboardStartupComplete && dashboardLoading) return <main className="dashboard-circle-loading" role="status" aria-live="polite" aria-label="Opening dashboard"><span /></main>;
 
-  return <><main className="dashboard-desktop-coming-soon"><div className="dashboard-coming-soon-card"><span className="dashboard-coming-soon-mark">S</span><p className="dashboard-coming-soon-eyebrow">SMAJ PI HUB</p><h1>Private Dashboard</h1><span className="dashboard-coming-soon-pill">Coming soon</span><p>We are preparing the desktop experience. For now, open your private dashboard on a tablet or mobile device, including iPhone.</p></div></main><main className="private-home"><LanguageSoonButton dashboardPrompt /><PullToRefresh onRefresh={() => loadProducts(false)} /><DesktopFeedHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><MobileHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} recommendedServices={recommendedServices} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><PiDashboardAd /></main></>;
+  return <>{resumePromptOpen && resumePrompt ? <div className="resume-activity-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismissResumePrompt(); }}>
+    <section className="resume-activity-dialog" role="dialog" aria-modal="true" aria-labelledby="resume-activity-title">
+      <button className="resume-activity-close" type="button" aria-label="Close" onClick={dismissResumePrompt}>×</button>
+      <span className="resume-activity-mark"><HistoryOutlinedIcon /></span>
+      <p className="resume-activity-eyebrow">SMAJ PI HUB</p>
+      <h2 id="resume-activity-title">Welcome back!</h2>
+      <p className="resume-activity-intro">Would you like to continue where you left off?</p>
+      <div className="resume-activity-card">
+        <span className="resume-activity-card-icon">{recentItemIcon(resumePrompt.to)}</span>
+        <div><strong>{resumePrompt.label}</strong><small>{resumePrompt.meta || "Your recent activity"}</small></div>
+      </div>
+      <Link className="resume-activity-continue" to={resumePrompt.to} onClick={dismissResumePrompt}>Continue where I left off <ArrowForwardOutlinedIcon /></Link>
+      <button className="resume-activity-later" type="button" onClick={dismissResumePrompt}>Not now</button>
+    </section>
+  </div> : null}<main className="dashboard-desktop-coming-soon"><div className="dashboard-coming-soon-card"><span className="dashboard-coming-soon-mark">S</span><p className="dashboard-coming-soon-eyebrow">SMAJ PI HUB</p><h1>Private Dashboard</h1><span className="dashboard-coming-soon-pill">Coming soon</span><p>We are preparing the desktop experience. For now, open your private dashboard on a tablet or mobile device, including iPhone.</p></div></main><main className="private-home"><LanguageSoonButton dashboardPrompt /><PullToRefresh onRefresh={() => loadProducts(false)} /><DesktopFeedHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><MobileHome activeTab={activeTab} onTabChange={setActiveTab} products={products} productsLoading={productsLoading} productsError={productsError} sellers={sellers} recentItems={recentItems} recommendedServices={recommendedServices} streamRows={streamRows} streamLoading={streamLoading} sportsCatalog={sportsCatalog} sportsLoading={sportsLoading} /><PiDashboardAd /></main></>;
 };
 
 export default DashboardPage;
