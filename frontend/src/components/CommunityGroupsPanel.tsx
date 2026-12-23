@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import ChatOutlinedIcon from "@mui/icons-material/ChatOutlined";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
@@ -15,6 +16,7 @@ import {
   deleteCommunityGroup,
   getCommunityFeed,
   getCommunityGroups,
+  openCommunityGroupChat,
   removeCommunityGroupMember,
   searchCommunityPeople,
   updateCommunityGroup,
@@ -29,6 +31,7 @@ type Props = {
 };
 
 const CommunityGroupsPanel = ({ viewerId }: Props) => {
+  const navigate = useNavigate();
   const [groups, setGroups] = useState<CommunityGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -299,6 +302,18 @@ const CommunityGroupsPanel = ({ viewerId }: Props) => {
     }
   };
 
+  const handleOpenGroupChat = async (groupId: string) => {
+    setBusyGroupId(groupId);
+    try {
+      const conversation = await openCommunityGroupChat(groupId);
+      navigate(`/messages?id=${encodeURIComponent(conversation._id)}`);
+    } catch (failure: any) {
+      showFeedback(failure?.response?.data?.message || "Could not open group chat.", "error");
+    } finally {
+      setBusyGroupId(null);
+    }
+  };
+
   return (
     <section className="community-groups-panel" aria-label="Community groups">
       <div className="community-groups-header">
@@ -459,6 +474,15 @@ const CommunityGroupsPanel = ({ viewerId }: Props) => {
               <div className="community-group-actions">
                 <button
                   type="button"
+                  className="primary"
+                  disabled={isBusy}
+                  onClick={() => void handleOpenGroupChat(group._id)}
+                >
+                  <ChatOutlinedIcon fontSize="small" />
+                  <span>Message group</span>
+                </button>
+                <button
+                  type="button"
                   disabled={isBusy}
                   onClick={() => {
                     setInviteQuery("");
@@ -555,6 +579,15 @@ const CommunityGroupsPanel = ({ viewerId }: Props) => {
               <h1>{openedGroup.name}</h1>
               <p>{openedGroup.description || "Welcome to your community group."}</p>
               <strong>{openedGroup.memberCount} {openedGroup.memberCount === 1 ? "member" : "members"}</strong>
+              <button
+                type="button"
+                className="community-groups-create-btn"
+                disabled={busyGroupId === openedGroup._id}
+                onClick={() => void handleOpenGroupChat(openedGroup._id)}
+              >
+                <ChatOutlinedIcon fontSize="small" />
+                <span>Open group chat</span>
+              </button>
             </div>
 
             {editingGroup && openedGroup.creatorId === viewerId ? (

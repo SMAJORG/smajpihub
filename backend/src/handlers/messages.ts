@@ -41,6 +41,7 @@ const pairKeyFor = (firstId: string, secondId: string) => [firstId, secondId].so
 
 const mergePairConversations = async (req: any, conversations: Array<Record<string, any>>): Promise<Record<string, any> | null> => {
   if (!conversations.length) return null;
+  if (conversations[0]?.contextType === "group") return conversations[0];
   const sorted = [...conversations].sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
   const canonical = sorted.find(item => item.pairKey);
   if (canonical && sorted[0] !== canonical) { sorted.splice(sorted.indexOf(canonical), 1); sorted.unshift(canonical); }
@@ -143,6 +144,31 @@ const enrichConversations = async (req: any, currentUser: Record<string, any>, c
   }));
 
   return Promise.all(conversations.map(async (conversation, index) => {
+    if (conversation.contextType === "group") {
+      const typingBy = conversation.typingBy && typeof conversation.typingBy === "object" ? conversation.typingBy : {};
+      const typing = Object.entries(typingBy).some(([uid, at]) => {
+        if (uid === currentUser.uid) return false;
+        const ms = at ? new Date(at as any).getTime() : 0;
+        return ms > 0 && Date.now() - ms < TYPING_WINDOW_MS;
+      });
+      const memberCount = Array.isArray(conversation.participants) ? conversation.participants.length : 0;
+      return {
+        ...serialize(conversation),
+        unreadCount: unreadCounts[index],
+        participantId: "",
+        participantName: conversation.groupName || "Community Group",
+        profileImage: "",
+        avatarFrame: null,
+        verificationLevel: "basic",
+        verificationStatus: "none",
+        online: false,
+        lastSeenAt: null,
+        presenceExpiresAt: null,
+        memberCount,
+        typing,
+        archived: Array.isArray(conversation.archivedBy) && conversation.archivedBy.includes(currentUser.uid),
+      };
+    }
     const otherUserId = conversation.buyerId === currentUser.uid ? conversation.sellerId : conversation.buyerId;
     const otherUser = usersById.get(otherUserId);
     const presence = otherUser?.settings?.messaging?.onlineStatus === false
@@ -182,6 +208,44 @@ const directConversation = async (req: any, user: any, recipientId: string, crea
     conversation = await req.app.locals.conversationCollection.findOne({ pairKey, participants: user.uid });
   }
   return conversation || { _id: "draft:" + recipientId, buyerId: user.uid, sellerId: recipientId, sellerName: recipient.displayName || recipient.username, participants: [user.uid, recipientId], updatedAt: new Date() };
+};
+
+export const ensureGroupConversation = async (locals: Record<string, any>, group: Record<string, any>) => {
+  if (!locals?.conversationCollection) return null;
+  const groupId = String(group._id);
+  const pairKey = `group:${groupId}`;
+  const participants = Array.isArray(group.memberIds) ? [...new Set(group.memberIds.map(String).filter(Boolean))] : [];
+  const groupName = String(group.name || "Community Group");
+  const existing = await locals.conversationCollection.findOne({ $or: [{ pairKey }, { contextType: "group", groupId }] });
+  if (existing) {
+    await locals.conversationCollection.updateOne(
+      { _id: existing._id },
+      { $set: { pairKey, contextType: "group", groupId, groupName, participants } },
+    );
+    return { ...existing, pairKey, contextType: "group", groupId, groupName, participants };
+  }
+  const now = new Date();
+  const document = {
+    pairKey,
+    contextType: "group",
+    groupId,
+    groupName,
+    buyerId: String(group.creatorId || participants[0] || ""),
+    sellerId: String(group.creatorId || participants[0] || ""),
+    participants,
+    lastMessage: "",
+    unreadBy: [],
+    archivedBy: [],
+    deletedBy: [],
+    createdAt: group.createdAt || now,
+    updatedAt: group.updatedAt || now,
+  };
+  try {
+    await locals.conversationCollection.updateOne({ pairKey }, { $setOnInsert: document }, { upsert: true });
+  } catch (error: any) {
+    if (error?.code !== 11000) throw error;
+  }
+  return locals.conversationCollection.findOne({ pairKey });
 };
 
 export default function mountMessageEndpoints(router: Router) {
@@ -343,7 +407,9 @@ export default function mountMessageEndpoints(router: Router) {
         : conversations;
     const grouped = new Map<string, Array<Record<string, any>>>();
     visibleConversations.forEach((conversation: Record<string, any>) => {
-      const key = conversation.pairKey || pairKeyFor(conversation.buyerId, conversation.sellerId);
+      const key = conversation.contextType === "group"
+        ? `group:${String(conversation.groupId || conversation._id)}`
+        : conversation.pairKey || pairKeyFor(conversation.buyerId, conversation.sellerId);
       grouped.set(key, [...(grouped.get(key) || []), conversation]);
     });
     const merged = (await Promise.all([...grouped.values()].map((items) => mergePairConversations(req, items)))).filter(Boolean) as Array<Record<string, any>>;
@@ -355,6 +421,22 @@ export default function mountMessageEndpoints(router: Router) {
       await Promise.all([worker(), worker(), worker(), worker()]);
     }
     return res.status(200).json({ conversations: await enrichConversations(req, currentUser, merged), ...(req.query.includePreviews === "1" ? { previews } : {}) });
+  });
+
+  router.post("/group/:groupId", async (req, res) => {
+    const user = await resolveCurrentUser(req);
+    if (!user) return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
+    if (!ObjectId.isValid(req.params.groupId)) return res.status(404).json({ error: "group_not_found" });
+    const group = await req.app.locals.communityGroupCollection.findOne({
+      _id: new ObjectId(req.params.groupId),
+      memberIds: user.uid,
+      status: { $ne: "deleted" },
+    });
+    if (!group) return res.status(404).json({ error: "group_not_found", message: "Group not found." });
+    const conversation = await ensureGroupConversation(req.app.locals, group);
+    if (!conversation) return res.status(500).json({ error: "conversation_unavailable" });
+    const [enriched] = await enrichConversations(req, user, [conversation]);
+    return res.status(200).json({ conversation: enriched });
   });
 
   router.post("/start", async (req, res) => {
@@ -513,7 +595,11 @@ export default function mountMessageEndpoints(router: Router) {
     }
     const clientMessageId = String(req.body?.clientMessageId || "");
     if (clientMessageId && !/^[a-zA-Z0-9_-]{8,100}$/.test(clientMessageId)) return res.status(400).json({ message: "Invalid send identifier" });
-    const receiverId = conversation.buyerId === user.uid ? conversation.sellerId : conversation.buyerId;
+    const isGroup = conversation.contextType === "group";
+    const otherParticipantIds = isGroup
+      ? (Array.isArray(conversation.participants) ? conversation.participants.map(String).filter((id: string) => id !== user.uid) : [])
+      : [conversation.buyerId === user.uid ? conversation.sellerId : conversation.buyerId].filter(Boolean);
+    const receiverId = otherParticipantIds[0] || "";
     const imageCaption = messageType === "image" && message ? message.slice(0, 1000) : "";
     const displayMessage = messageType === "voice" ? `Voice message (${Math.floor(audioDurationSeconds / 60)}:${String(audioDurationSeconds % 60).padStart(2, "0")})` : messageType === "image" ? imageCaption || "Photo" : messageType === "document" ? (attachmentMimeType.startsWith("video/") ? message.slice(0, 1000) || "Video" : `Document: ${attachmentName}`) : message;
     // Product context belongs to an explicit enquiry, not every reply in the thread.
@@ -586,7 +672,31 @@ export default function mountMessageEndpoints(router: Router) {
       if (!existing) throw error;
       return res.json({ message: serialize(existing), conversation: (await enrichConversations(req, user, [conversation]))[0] });
     }
-    await req.app.locals.conversationCollection.updateOne({ _id: conversation._id, $or: [{ lastMessageId: { $exists: false } }, { lastMessageId: { $lt: result.insertedId.toString() } }] }, { $set: { lastMessage: document.message, lastMessageId: result.insertedId.toString(), updatedAt: document.createdAt }, $addToSet: { unreadBy: receiverId }, $pull: { deletedBy: { $in: [user.uid, receiverId] } } });
+    await req.app.locals.conversationCollection.updateOne(
+      { _id: conversation._id, $or: [{ lastMessageId: { $exists: false } }, { lastMessageId: { $lt: result.insertedId.toString() } }] },
+      {
+        $set: { lastMessage: document.message, lastMessageId: result.insertedId.toString(), updatedAt: document.createdAt },
+        ...(otherParticipantIds.length ? { $addToSet: { unreadBy: { $each: otherParticipantIds } } } : {}),
+        $pull: { deletedBy: { $in: [user.uid, ...otherParticipantIds] } },
+      },
+    );
+    if (isGroup) {
+      const recipients = otherParticipantIds.length
+        ? await req.app.locals.userCollection.find({ uid: { $in: otherParticipantIds } }).toArray()
+        : [];
+      await Promise.all(recipients.filter((r: any) => r?.settings?.messaging?.notifications !== false).map((r: any) =>
+        createNotification(req.app, {
+          userId: r.uid,
+          type: "new_message",
+          title: conversation.groupName || "Group message",
+          message: `${document.senderName}: ${document.message.slice(0, 100)}`,
+          relatedId: req.params.id,
+          actionUrl: `/messages?id=${encodeURIComponent(req.params.id)}`,
+          image: user.avatar || "",
+        }).catch((error: unknown) => console.error("Group message notification failed", error)),
+      ));
+      return res.status(201).json({ message: serialize({ ...document, _id: result.insertedId }), conversation: (await enrichConversations(req, user, [conversation]))[0] });
+    }
     const recipient = await req.app.locals.userCollection.findOne({ uid: receiverId });
     if (recipient?.settings?.messaging?.notifications !== false) {
       void createNotification(req.app, { userId: receiverId, type: "new_message", title: "New message", message: `${document.senderName}: ${document.message.slice(0, 100)}`, relatedId: req.params.id, image: user.avatar || "" }).catch((error: unknown) => console.error("Message notification failed", error));

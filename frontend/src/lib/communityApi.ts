@@ -250,3 +250,5 @@ export const removeCommunityGroupMember = async (groupId: string, uid: string) =
   (await axiosClient.delete<{ group: CommunityGroup }>(`/community/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(uid)}`)).data.group;
 export const deleteCommunityGroup = async (groupId: string) =>
   axiosClient.delete(`/community/groups/${encodeURIComponent(groupId)}`);
+export const openCommunityGroupChat = async (groupId: string) =>
+  (await axiosClient.post<{ conversation: { _id: string } }>(`/messages/group/${encodeURIComponent(groupId)}`)).data.conversation;

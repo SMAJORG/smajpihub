@@ -45,7 +45,11 @@ type RichConversation = Conversation & {
   avatarFrame?: AvatarFrameId | null;
   online?: boolean;
   displayTime?: string;
-  contextType?: "jobs" | "marketplace";
+  contextType?: "jobs" | "marketplace" | "group";
+  groupId?: string;
+  groupName?: string;
+  memberCount?: number;
+  participants?: string[];
   unreadCount?: number;
 };
 
@@ -1833,6 +1837,9 @@ const MessagesPageContent = () => {
             <span>{item.replyTo.message || "Message"}</span>
           </button>
         ) : null}
+        {active?.contextType === "group" && !isMine && !item.deletedForEveryone ? (
+          <strong className="chat-group-sender-name">{item.senderName || "Member"}</strong>
+        ) : null}
         {item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
           <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={isMine} avatar={isMine ? user?.avatar : active.profileImage} name={isMine ? user?.displayName || "You" : getConversationName(active, user?.uid)} />
         ) : ["image", "document"].includes(item.messageType || "") && (item.mediaAvailable || item.attachmentDataUrl || item.attachmentUrl) ? (
@@ -2150,8 +2157,17 @@ const MessagesPageContent = () => {
                       <i className={isConversationOnline(active) ? "online" : "offline"} />
                     </span>
                     <div>
-                      <strong className="conversation-name">{getConversationName(active, user?.uid)}<TrustBadge userId={active.participantId || (active.buyerId === user?.uid ? active.sellerId : active.buyerId)} /></strong>
-                      <small>{active.typing ? "Typing..." : connectionState === "live" ? formatLastSeen(active) : connectionState === "offline" ? "Offline" : "Connecting..."}</small>
+                      <strong className="conversation-name">
+                        {getConversationName(active, user?.uid)}
+                        {active.contextType === "group" ? null : (
+                          <TrustBadge userId={active.participantId || (active.buyerId === user?.uid ? active.sellerId : active.buyerId)} />
+                        )}
+                      </strong>
+                      <small>
+                        {active.contextType === "group"
+                          ? (active.typing ? "Someone is typing..." : `${active.memberCount || active.participants?.length || 0} members`)
+                          : (active.typing ? "Typing..." : connectionState === "live" ? formatLastSeen(active) : connectionState === "offline" ? "Offline" : "Connecting...")}
+                      </small>
                     </div>
                   </div>
                   {renderChatHeaderActions()}
@@ -2219,8 +2235,17 @@ const MessagesPageContent = () => {
                       <i className={isConversationOnline(active) ? "online" : "offline"} />
                     </span>
                     <div>
-                      <strong className="conversation-name">{getConversationName(active, user?.uid)}<TrustBadge userId={active.participantId || (active.buyerId === user?.uid ? active.sellerId : active.buyerId)} /></strong>
-                      <small>{active.typing ? "Typing..." : connectionState === "live" ? formatLastSeen(active) : connectionState === "offline" ? "Offline" : "Connecting..."}</small>
+                      <strong className="conversation-name">
+                        {getConversationName(active, user?.uid)}
+                        {active.contextType === "group" ? null : (
+                          <TrustBadge userId={active.participantId || (active.buyerId === user?.uid ? active.sellerId : active.buyerId)} />
+                        )}
+                      </strong>
+                      <small>
+                        {active.contextType === "group"
+                          ? (active.typing ? "Someone is typing..." : `${active.memberCount || active.participants?.length || 0} members`)
+                          : (active.typing ? "Typing..." : connectionState === "live" ? formatLastSeen(active) : connectionState === "offline" ? "Offline" : "Connecting...")}
+                      </small>
                     </div>
                   </div>
                   {renderChatHeaderActions()}

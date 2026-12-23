@@ -4,6 +4,7 @@ import { Request, Response, Router } from "express";
 import { resolveCurrentUser } from "../services/auth";
 import { getEligibleAvatarFrames, getEligibleAvatarFramesForUsers, resolveAvatarFrame, type AvatarFrameId } from "../services/avatarFrames";
 import { createNotification } from "../services/notifications";
+import { ensureGroupConversation } from "./messages";
 
 type CommunityMedia = { type: "image" | "video"; url: string; width?: number; height?: number; altText?: string; taggedPeople?: string[]; captionsVtt?: string };
 type CommunityAudience = "everyone" | "followers" | "only_me";
@@ -1384,6 +1385,7 @@ export default function mountCommunityEndpoints(router: Router) {
       updatedAt: now,
     };
     const inserted = await req.app.locals.communityGroupCollection.insertOne(doc);
+    await ensureGroupConversation(req.app.locals, { ...doc, _id: inserted.insertedId });
     const addedOthers = resolved.memberIds.filter(uid => uid !== user.uid);
     await Promise.all(addedOthers.map(targetUid => createNotification(req.app, {
       userId: targetUid,
@@ -1421,6 +1423,7 @@ export default function mountCommunityEndpoints(router: Router) {
       { _id: groupId },
       { $set: { name, description, updatedAt } },
     );
+    await ensureGroupConversation(req.app.locals, { ...existing, name, description, updatedAt });
     const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...existing, name, description, updatedAt }]);
     return res.json({ group });
   });
@@ -1450,6 +1453,7 @@ export default function mountCommunityEndpoints(router: Router) {
       { _id: groupId },
       { $set: { memberIds: nextMemberIds, updatedAt } },
     );
+    await ensureGroupConversation(req.app.locals, { ...existing, memberIds: nextMemberIds, updatedAt });
     await Promise.all(additions.map(targetUid => createNotification(req.app, {
       userId: targetUid,
       actorId: user.uid,
@@ -1483,6 +1487,7 @@ export default function mountCommunityEndpoints(router: Router) {
       { _id: groupId },
       { $set: { memberIds: nextMemberIds, updatedAt } },
     );
+    await ensureGroupConversation(req.app.locals, { ...existing, memberIds: nextMemberIds, updatedAt });
     const [group] = await hydrateCommunityGroups(req.app.locals, [{ ...existing, memberIds: nextMemberIds, updatedAt }]);
     return res.json({ group });
   });
@@ -1497,6 +1502,9 @@ export default function mountCommunityEndpoints(router: Router) {
       { $set: { status: "deleted", deletedAt: new Date(), updatedAt: new Date() } },
     );
     if (!result.matchedCount) return res.status(404).json({ error: "group_not_found" });
+    if (req.app.locals.conversationCollection) {
+      await req.app.locals.conversationCollection.deleteOne({ pairKey: `group:${String(groupId)}` });
+    }
     return res.json({ deleted: true });
   });
 }

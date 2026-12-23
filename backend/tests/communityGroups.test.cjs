@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const express = require("express");
 const { ObjectId } = require("mongodb");
 const mountCommunityEndpoints = require("../build/handlers/community").default;
+const mountMessageEndpoints = require("../build/handlers/messages").default;
 
 function createCollection(seed = []) {
   const docs = [...seed];
@@ -29,6 +30,21 @@ function createCollection(seed = []) {
 
   const applyUpdate = (doc, update) => {
     if (update.$set) Object.assign(doc, update.$set);
+    if (update.$addToSet) {
+      for (const [k, v] of Object.entries(update.$addToSet)) {
+        const arr = Array.isArray(doc[k]) ? [...doc[k]] : [];
+        const items = v && typeof v === "object" && Array.isArray(v.$each) ? v.$each : [v];
+        for (const item of items) if (!arr.includes(item)) arr.push(item);
+        doc[k] = arr;
+      }
+    }
+    if (update.$pull) {
+      for (const [k, v] of Object.entries(update.$pull)) {
+        const arr = Array.isArray(doc[k]) ? doc[k] : [];
+        const blocked = v && typeof v === "object" && Array.isArray(v.$in) ? v.$in : [v];
+        doc[k] = arr.filter((item) => !blocked.includes(item));
+      }
+    }
   };
 
   return {
@@ -65,11 +81,34 @@ function createCollection(seed = []) {
       docs.push({ ...doc, _id });
       return { insertedId: _id };
     },
-    async updateOne(query, update) {
+    async updateOne(query, update, options = {}) {
       const found = docs.find((doc) => matches(doc, query));
-      if (!found) return { matchedCount: 0, modifiedCount: 0 };
+      if (!found) {
+        if (options && options.upsert) {
+          const created = { _id: new ObjectId(), ...(update.$setOnInsert || {}), ...(update.$set || {}) };
+          docs.push(created);
+          return { matchedCount: 0, modifiedCount: 0, upsertedId: created._id };
+        }
+        return { matchedCount: 0, modifiedCount: 0 };
+      }
       applyUpdate(found, update);
       return { matchedCount: 1, modifiedCount: 1 };
+    },
+    async updateMany(query, update) {
+      let modifiedCount = 0;
+      for (const doc of docs) {
+        if (matches(doc, query)) {
+          applyUpdate(doc, update);
+          modifiedCount += 1;
+        }
+      }
+      return { matchedCount: modifiedCount, modifiedCount };
+    },
+    async deleteOne(query) {
+      const index = docs.findIndex((doc) => matches(doc, query));
+      if (index === -1) return { deletedCount: 0 };
+      docs.splice(index, 1);
+      return { deletedCount: 1 };
     },
   };
 }
@@ -100,9 +139,14 @@ function setupApp() {
   app.locals.communityPollVoteCollection = createCollection([]);
   app.locals.jobProfileCollection = createCollection([]);
   app.locals.userSessionCollection = createCollection([]);
+  app.locals.conversationCollection = createCollection([]);
+  app.locals.messageCollection = createCollection([]);
   const router = express.Router();
   mountCommunityEndpoints(router);
   app.use("/community", router);
+  const messagesRouter = express.Router();
+  mountMessageEndpoints(messagesRouter);
+  app.use("/messages", messagesRouter);
   return app;
 }
 
@@ -122,6 +166,7 @@ async function withServer(app, fn) {
     });
     return { status: response.status, body: await response.json() };
   };
+  call.baseMessages = `http://127.0.0.1:${server.address().port}/messages`;
   try {
     await fn(call);
   } finally {
@@ -246,5 +291,51 @@ test("community groups support creator editing and isolated group posts", async 
     const globalFeed = await call("get", "/feed", { user: carol });
     assert.equal(globalFeed.status, 200);
     assert.equal(globalFeed.body.posts.length, 0);
+  });
+});
+
+test("community group chat lets all group members message each other in the messages panel", async () => {
+  const app = setupApp();
+  const [alice, bob, carol] = app.locals.userCollection.docs;
+
+  await withServer(app, async (call) => {
+    const created = await call("post", "/groups", {
+      user: alice,
+      body: { name: "Smaj team", memberIds: ["u-bob"] },
+    });
+    assert.equal(created.status, 201);
+    const groupId = created.body.group._id;
+
+    const carolDenied = await fetch(`${call.baseMessages}/group/${groupId}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-uid": carol.uid },
+    });
+    assert.equal(carolDenied.status, 404);
+
+    const openRes = await fetch(`${call.baseMessages}/group/${groupId}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-uid": bob.uid },
+    });
+    assert.equal(openRes.status, 200);
+    const openJson = await openRes.json();
+    assert.equal(openJson.conversation.contextType, "group");
+    assert.equal(openJson.conversation.participantName, "Smaj team");
+    const conversationId = openJson.conversation._id;
+
+    const bobSend = await fetch(`${call.baseMessages}/${conversationId}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-uid": bob.uid },
+      body: JSON.stringify({ message: "Hi team from Bob!", messageType: "text" }),
+    });
+    assert.equal(bobSend.status, 201);
+
+    const aliceRead = await fetch(`${call.baseMessages}/${conversationId}`, {
+      headers: { "x-test-uid": alice.uid },
+    });
+    assert.equal(aliceRead.status, 200);
+    const aliceReadJson = await aliceRead.json();
+    assert.equal(aliceReadJson.messages.length, 1);
+    assert.equal(aliceReadJson.messages[0].senderName, "Bob");
+    assert.equal(aliceReadJson.messages[0].message, "Hi team from Bob!");
   });
 });
