@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { resolveCurrentUser } from "../services/auth";
+import { resolveLinkedPiAccount } from "../services/piIdentityLinks";
 import { getVapidPublicKey, nativePushConfigured, pushConfigured } from "../services/pushNotifications";
 import { currentDeviceSessionKey } from "../services/deviceSessions";
 import { publishUserNotificationState, subscribeToUserNotifications } from "../services/notificationEvents";
