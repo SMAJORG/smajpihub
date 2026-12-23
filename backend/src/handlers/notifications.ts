@@ -5,7 +5,7 @@ import { resolveLinkedPiAccount } from "../services/piIdentityLinks";
 import { getVapidPublicKey, nativePushConfigured, pushConfigured } from "../services/pushNotifications";
 import { currentDeviceSessionKey } from "../services/deviceSessions";
 import { publishUserNotificationState, subscribeToUserNotifications } from "../services/notificationEvents";
-import { piInAppNotificationsConfigured, verifyPiInAppNotificationScope } from "../services/piInAppNotifications";
+import { inspectPiInAppNotificationScope, piInAppNotificationsConfigured } from "../services/piInAppNotifications";
 
 const serialize = (item: Record<string, any>) => ({ ...item, _id: item._id.toString() });
 
@@ -61,8 +61,12 @@ export default function mountNotificationEndpoints(router: Router) {
           }
         }
 
-        const verified = await verifyPiInAppNotificationScope(accessToken, expectedPiUid);
-        if (!verified) return res.status(403).json({ error: "pi_notification_scope_required" });
+        const verification = await inspectPiInAppNotificationScope(accessToken, expectedPiUid);
+        if (!verification.verified) {
+          // Log only a reason code; never log access tokens or Pi user identifiers.
+          console.warn("[Pi notifications] Consent verification rejected:", verification.reason);
+          return res.status(403).json({ error: "pi_notification_scope_required" });
+        }
       } catch {
         return res.status(502).json({ error: "pi_identity_verification_unavailable" });
       }
