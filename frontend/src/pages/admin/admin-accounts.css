@@ -1,4 +1,4 @@
-﻿/* Account controls stay in panels instead of expanding the account list. */
+/* Account controls stay in panels instead of expanding the account list. */
 .admin-accounts-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--smaj-text-secondary); }
 .admin-accounts-toolbar button,.admin-account-action-trigger { display:inline-flex; align-items:center; gap:8px; min-height:38px; padding:8px 12px; color:var(--smaj-text); background:var(--smaj-card); border:1px solid var(--smaj-border); border-radius:8px; cursor:pointer; font:inherit; font-size:13px; }
 .admin-accounts-page .admin-table { min-width:660px; }
@@ -76,3 +76,13 @@
 .admin-account-grid :is(button,input):focus-visible,.admin-account-filters button:focus-visible { outline:2px solid var(--smaj-text); outline-offset:2px; }
 @media(max-width:900px) { .admin-account-grid { grid-template-columns:1fr; } }
 @media(max-width:600px) { .admin-accounts-heading { align-items:stretch; flex-direction:column; } .admin-accounts-heading .private-primary-button { width:100%; } .admin-account-stats { gap:7px; } .admin-account-stats > div { display:flex; flex-direction:column; text-align:center; padding:12px 5px; gap:6px; } .admin-account-stats strong { font-size:21px; } .admin-account-stats span { font-size:11px; } .admin-account-card { padding:13px; } .admin-account-card .admin-account-action-trigger { padding:8px; font-size:12px; } .admin-account-refresh { padding:0 10px; font-size:0; } .admin-account-refresh svg { flex-shrink:0; } }
+
+/* Admin batch verification controls */
+.admin-account-batch-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.admin-account-batch-actions button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:8px 11px; border:1px solid var(--smaj-border); border-radius:9px; background:var(--smaj-card); color:var(--smaj-text); font:inherit; font-size:12px; cursor:pointer; }
+.admin-account-batch-actions .admin-account-batch-approve { color:#fff; background:#7352d6; border-color:#7352d6; }
+.admin-account-batch-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.admin-account-select { display:flex; align-items:center; gap:5px; flex-shrink:0; color:var(--smaj-text-secondary); font-size:11px; font-weight:600; }
+.admin-account-select input { width:17px; height:17px; accent-color:#7352d6; }
+.admin-account-card.is-selected { border-color:#7352d6; box-shadow:0 0 0 1px #7352d6; }
+@media(max-width:600px) { .admin-accounts-toolbar { align-items:flex-start; flex-direction:column; } .admin-account-batch-actions { width:100%; } .admin-account-batch-actions button { flex:1; } }
