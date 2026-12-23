@@ -157,7 +157,7 @@ const enrichConversations = async (req: any, currentUser: Record<string, any>, c
         unreadCount: unreadCounts[index],
         participantId: "",
         participantName: conversation.groupName || "Community Group",
-        profileImage: "",
+        profileImage: conversation.groupImage || "",
         avatarFrame: null,
         verificationLevel: "basic",
         verificationStatus: "none",
@@ -279,11 +279,14 @@ export default function mountMessageEndpoints(router: Router) {
         : records;
       const grouped = new Map<string, Array<Record<string, any>>>();
       visible.forEach((conversation: Record<string, any>) => {
-        const key = conversation.pairKey || pairKeyFor(conversation.buyerId, conversation.sellerId);
+        const key = conversation.contextType === "group"
+          ? `group:${String(conversation.groupId || conversation._id)}`
+          : conversation.pairKey || pairKeyFor(conversation.buyerId, conversation.sellerId);
         grouped.set(key, [...(grouped.get(key) || []), conversation]);
       });
       const merged = (await Promise.all([...grouped.values()].map(items => mergePairConversations(req, items))))
         .filter(Boolean) as Array<Record<string, any>>;
+      merged.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
       const conversations = await enrichConversations(req, user, merged);
       const cursor = createHash("sha256").update(JSON.stringify(conversations)).digest("hex");
       if (cursor !== req.query.cursor || Date.now() >= deadline) return res.json({ cursor, conversations });
@@ -561,6 +564,20 @@ export default function mountMessageEndpoints(router: Router) {
     if (!conversation && !req.params.recipientId) return res.status(404).json({ error: "not_found", message: "Conversation not found" });
     if (conversation?.contextType === "jobs" && !conversation.lastMessage && conversation.sellerId !== user.uid)
       return res.status(403).json({ error: "employer_message_required", message: "The employer must send the first Jobs message." });
+    if (conversation?.contextType === "group" && conversation.groupId && ObjectId.isValid(conversation.groupId)) {
+      const groupDoc = await req.app.locals.communityGroupCollection.findOne({ _id: new ObjectId(conversation.groupId), status: { $ne: "deleted" } });
+      if (!groupDoc || !(groupDoc.memberIds || []).map(String).includes(user.uid)) {
+        return res.status(403).json({ error: "forbidden", message: "You are not a member of this group." });
+      }
+      if (groupDoc.settings?.onlyAdminsCanSend === true && groupDoc.creatorId !== user.uid) {
+        const memberRecord = req.app.locals.groupMemberCollection
+          ? await req.app.locals.groupMemberCollection.findOne({ groupId: String(groupDoc._id), userId: user.uid, status: "active" })
+          : null;
+        if (memberRecord?.role !== "admin") {
+          return res.status(403).json({ error: "admins_only", message: "Only group admins can send messages in this group." });
+        }
+      }
+    }
     const message = String(req.body?.message || "").trim();
     const requestedType = String(req.body?.messageType || "text");
     const messageType = allowedMessageTypes.has(requestedType) ? requestedType : "text";

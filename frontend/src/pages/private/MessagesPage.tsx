@@ -20,6 +20,7 @@ import MicNoneOutlinedIcon from "@mui/icons-material/MicNoneOutlined";
 import MoreVertOutlinedIcon from "@mui/icons-material/MoreVertOutlined";
 import FullscreenOutlinedIcon from "@mui/icons-material/FullscreenOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import ReplyOutlinedIcon from "@mui/icons-material/ReplyOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
@@ -37,6 +38,8 @@ import ChatAttachmentSheet from "../../components/ChatAttachmentSheet";
 import { VoiceRecordingClock } from "../../lib/voiceRecordingClock";
 import { isFounderWelcomeMessage } from "../../lib/founderWelcome";
 import UserAvatarFrame, { type AvatarFrameId } from "../../components/UserAvatarFrame";
+import NewGroupSheet from "../../components/NewGroupSheet";
+import GroupInfoSheet from "../../components/GroupInfoSheet";
 import "./MessagesInbox.css";
 
 type RichConversation = Conversation & {
@@ -86,7 +89,9 @@ const getConversationName = (conversation: RichConversation, currentUserId?: str
   conversation.participantName || (conversation.sellerId === currentUserId ? conversation.buyerName : conversation.sellerName) || "SMAJ user";
 
 const getConversationRoleLabel = (conversation: RichConversation, currentUserId?: string) =>
-  conversation.sellerId === currentUserId ? "Buyer" : "Seller";
+  conversation.contextType === "group"
+    ? (conversation.memberCount ? `${conversation.memberCount} members` : "Group")
+    : (conversation.sellerId === currentUserId ? "Buyer" : "Seller");
 
 const getConversationMeta = (conversation: RichConversation, currentUserId?: string) =>
   [
@@ -183,6 +188,8 @@ const MessagesPageContent = () => {
   const [inboxFilter, setInboxFilter] = useState<InboxFilter>("all");
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [newGroupOpen, setNewGroupOpen] = useState(false);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   const [composeSearch, setComposeSearch] = useState("");
   const [composeUsers, setComposeUsers] = useState<ComposeUser[]>([]);
   const [composeLoading, setComposeLoading] = useState(false);
@@ -269,10 +276,10 @@ const MessagesPageContent = () => {
   }, [chatFullscreen, selectedId]);
   const filteredConversations = useMemo(() => {
     const query = conversationSearch.trim().toLowerCase();
-    return conversations.filter((item) => {
+    return (Array.isArray(conversations) ? conversations : []).filter((item) => {
       if (inboxFilter === "archived") return item.archived;
       if (item.archived) return false;
-      if (inboxFilter === "store" && item.contextType === "jobs") return false;
+      if (inboxFilter === "store" && (item.contextType === "jobs" || item.contextType === "group")) return false;
       if (inboxFilter === "jobs" && item.contextType !== "jobs") return false;
       if (inboxFilter === "unread" && !item.unreadBy?.includes(user?.uid || "")) return false;
       if (inboxFilter === "drafts" && !readChatCache(user?.uid, "draft-text:" + item._id, "").trim()) return false;
@@ -616,14 +623,17 @@ const MessagesPageContent = () => {
         setConnectionState("live");
         const changed = cursor !== data.cursor;
         cursor = data.cursor;
-        setConversations(data.conversations);
-        writeChatCache(user.uid, "inbox", data.conversations);
-        data.conversations.forEach(item => writeChatCache(user.uid, "conversation:" + item._id, item));
-        if (changed) {
-          const nextVersions = new Map(data.conversations.map(item => [item._id, conversationHistoryVersion(item)]));
-          const currentId = activeIdRef.current;
-          if (currentId && nextVersions.has(currentId) && nextVersions.get(currentId) !== historyVersions.get(currentId)) historyRefresh.current();
-          historyVersions = nextVersions;
+        const nextConversations = Array.isArray(data?.conversations) ? data.conversations : null;
+        if (nextConversations) {
+          setConversations(nextConversations);
+          writeChatCache(user.uid, "inbox", nextConversations);
+          nextConversations.forEach(item => writeChatCache(user.uid, "conversation:" + item._id, item));
+          if (changed) {
+            const nextVersions = new Map(nextConversations.map(item => [item._id, conversationHistoryVersion(item)]));
+            const currentId = activeIdRef.current;
+            if (currentId && nextVersions.has(currentId) && nextVersions.get(currentId) !== historyVersions.get(currentId)) historyRefresh.current();
+            historyVersions = nextVersions;
+          }
         }
         timer = setTimeout(() => void synchronize(run), 50);
       } catch { if (!stopped && run === generation) { setConnectionState(navigator.onLine ? "syncing" : "offline"); timer = setTimeout(() => void synchronize(run), 3000); } }
@@ -1837,10 +1847,12 @@ const MessagesPageContent = () => {
             <span>{item.replyTo.message || "Message"}</span>
           </button>
         ) : null}
-        {active?.contextType === "group" && !isMine && !item.deletedForEveryone ? (
+        {active?.contextType === "group" && !isMine && !item.deletedForEveryone && item.messageType !== "system" ? (
           <strong className="chat-group-sender-name">{item.senderName || "Member"}</strong>
         ) : null}
-        {item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
+        {item.messageType === "system" ? (
+          <p className="chat-system-message">{item.message}</p>
+        ) : item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
           <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={isMine} avatar={isMine ? user?.avatar : active.profileImage} name={isMine ? user?.displayName || "You" : getConversationName(active, user?.uid)} />
         ) : ["image", "document"].includes(item.messageType || "") && (item.mediaAvailable || item.attachmentDataUrl || item.attachmentUrl) ? (
           <ChatMessageAttachment message={item} owner={user?.uid || ""} onImage={url => setImagePreview({ src: url, caption: item.message, message: item })} onLoad={restoreChatViewport} uploadPercent={uploadProgress[item.clientMessageId || ""]} onRetry={() => retryMessage(item)} onCancel={() => cancelMessage(item)} />
@@ -2151,7 +2163,13 @@ const MessagesPageContent = () => {
                   <button className="chat-mobile-back" onClick={() => { saveChatViewport(); flushSync(() => setParams({}, { replace: true })); }} aria-label="Back to messages">
                     <ArrowBackOutlinedIcon />
                   </button>
-                  <div className="chat-person">
+                  <div
+                    className="chat-person"
+                    role={active.contextType === "group" && active.groupId ? "button" : undefined}
+                    tabIndex={active.contextType === "group" && active.groupId ? 0 : undefined}
+                    onClick={() => { if (active.contextType === "group" && active.groupId) setGroupInfoOpen(true); }}
+                    onKeyDown={(event) => { if (active.contextType === "group" && active.groupId && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setGroupInfoOpen(true); } }}
+                  >
                     <span className="conversation-avatar">
                       <UserAvatarFrame name={active.participantName || "Pi user"} image={active.profileImage} frame={active.avatarFrame} size={40} />
                       <i className={isConversationOnline(active) ? "online" : "offline"} />
@@ -2229,7 +2247,13 @@ const MessagesPageContent = () => {
                   <button className="chat-mobile-back" onClick={() => setParams({}, { replace: true })} aria-label="Back to messages">
                     <ArrowBackOutlinedIcon />
                   </button>
-                  <div className="chat-person">
+                  <div
+                    className="chat-person"
+                    role={active.contextType === "group" && active.groupId ? "button" : undefined}
+                    tabIndex={active.contextType === "group" && active.groupId ? 0 : undefined}
+                    onClick={() => { if (active.contextType === "group" && active.groupId) setGroupInfoOpen(true); }}
+                    onKeyDown={(event) => { if (active.contextType === "group" && active.groupId && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setGroupInfoOpen(true); } }}
+                  >
                     <span className="conversation-avatar">
                       <UserAvatarFrame name={active.participantName || "Pi user"} image={active.profileImage} frame={active.avatarFrame} size={40} />
                       <i className={isConversationOnline(active) ? "online" : "offline"} />
@@ -2307,6 +2331,7 @@ const MessagesPageContent = () => {
         <section className="messages-bottom-sheet" role="dialog" aria-modal="true" aria-label="Messages options" onClick={event => event.stopPropagation()}>
           <div className="messages-sheet-grip" />
           <h2>Messages</h2>
+          <button type="button" onClick={() => { setHeaderMenuOpen(false); setNewGroupOpen(true); }}>New group</button>
           <button type="button" onClick={() => { setManageConversations(true); setSelectedConversationIds(new Set()); setHeaderMenuOpen(false); }}>Manage conversations</button>
           <button type="button" onClick={() => { setMessagingSheet("away"); setHeaderMenuOpen(false); }}>Set away message</button>
           <button type="button" onClick={() => { setMessagingSheet("settings"); setHeaderMenuOpen(false); }}>Manage settings</button>
@@ -2317,6 +2342,19 @@ const MessagesPageContent = () => {
         <section className="messages-bottom-sheet messages-compose-sheet" role="dialog" aria-modal="true" aria-label="Compose a message" onClick={event => event.stopPropagation()}>
           <div className="messages-sheet-grip" />
           <h2>New message</h2>
+          <button
+            type="button"
+            className="messages-new-group-entry"
+            onClick={() => { setComposeOpen(false); setNewGroupOpen(true); }}
+          >
+            <span className="messages-new-group-entry-icon" aria-hidden="true">
+              <GroupAddOutlinedIcon fontSize="small" />
+            </span>
+            <span className="messages-new-group-entry-copy">
+              <strong>New group</strong>
+              <small>Create a group chat with SMAJ members</small>
+            </span>
+          </button>
           <label className="conversation-search">
             <SearchOutlinedIcon />
             <input autoFocus value={composeSearch} onChange={event => setComposeSearch(event.target.value)} placeholder="Find someone to message" aria-label="Find someone to message" />
@@ -2334,6 +2372,46 @@ const MessagesPageContent = () => {
           <button type="button" className="messages-sheet-cancel" onClick={() => setComposeOpen(false)}>Cancel</button>
         </section>
       </div> : null}
+      {newGroupOpen ? (
+        <NewGroupSheet
+          viewerId={user?.uid}
+          viewerName={user?.displayName || user?.username || "You"}
+          viewerAvatar={user?.avatar}
+          onClose={() => setNewGroupOpen(false)}
+          onCreated={(conversation) => {
+            const rich: RichConversation = {
+              ...conversation,
+              buyerId: user?.uid || "",
+              sellerId: user?.uid || "",
+              productId: "",
+              productTitle: "",
+              groupId: undefined,
+            };
+            setConversations((current) => [
+              rich,
+              ...(Array.isArray(current) ? current : []).filter((item) => item._id !== conversation._id),
+            ]);
+            setNewGroupOpen(false);
+            navigate(`/messages?id=${encodeURIComponent(conversation._id)}`);
+          }}
+        />
+      ) : null}
+      {groupInfoOpen && active?.contextType === "group" && active.groupId ? (
+        <GroupInfoSheet
+          groupId={active.groupId}
+          viewerId={user?.uid}
+          onClose={() => setGroupInfoOpen(false)}
+          onUpdated={(updated) => {
+            setConversations((current) => (Array.isArray(current) ? current : []).map((item) =>
+              item.groupId === updated._id ? { ...item, participantName: updated.name, groupName: updated.name, profileImage: updated.imageUrl || item.profileImage } : item,
+            ));
+          }}
+          onLeft={() => {
+            setConversations((current) => (Array.isArray(current) ? current : []).filter((item) => item.groupId !== active.groupId));
+            setParams({}, { replace: true });
+          }}
+        />
+      ) : null}
       {messagingSheet ? <div className="messages-sheet-backdrop" role="presentation" onClick={() => setMessagingSheet(null)}>
         <section className="messages-bottom-sheet messages-preferences-sheet" role="dialog" aria-modal="true" aria-label={messagingSheet === "away" ? "Away message" : "Messaging settings"} onClick={event => event.stopPropagation()}>
           <div className="messages-sheet-grip" />
