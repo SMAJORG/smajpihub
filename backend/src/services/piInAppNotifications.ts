@@ -25,7 +25,14 @@ type PiApiOptions = {
 
 const requestTimeout = () => AbortSignal.timeout(8_000);
 
-export const piInAppNotificationsConfigured = () => env.pi_network === "Pi Network" && Boolean(env.pi_mainnet_api_key);
+// Mainnet notifications use the dedicated Mainnet key when configured.
+ // PI_API_KEY is accepted as the existing key name only when the server is
+ // explicitly configured for Pi Network (Mainnet). Never enable this on Testnet.
+const mainnetNotificationApiKey = () =>
+  env.pi_mainnet_api_key || (env.pi_network === "Pi Network" ? env.pi_api_key : "");
+
+export const piInAppNotificationsConfigured = () =>
+  env.pi_network === "Pi Network" && Boolean(mainnetNotificationApiKey());
 
 export const verifyPiInAppNotificationScope = async (
   accessToken: string,
@@ -54,7 +61,7 @@ export const sendPiInAppNotification = async (
   notification: PiInAppNotification,
   options: PiApiOptions = {},
 ) => {
-  const apiKey = options.apiKey ?? env.pi_mainnet_api_key;
+  const apiKey = options.apiKey ?? mainnetNotificationApiKey();
   if (!apiKey) return { configured: false, delivered: false };
 
   const fetcher = options.fetcher || fetch;
