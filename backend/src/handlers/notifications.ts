@@ -36,7 +36,31 @@ export default function mountNotificationEndpoints(router: Router) {
         return res.status(400).json({ error: "invalid_pi_access_token" });
       }
       try {
-        const verified = await verifyPiInAppNotificationScope(accessToken, currentUser.uid);
+        // A session may belong to a verified linked Pi identity while
+        // resolveCurrentUser() returns that identity's canonical account.
+        // Verify the token against the session's original UID only when that
+        // UID is cryptographically linked to the same canonical account.
+        let expectedPiUid = currentUser.uid;
+        const sessionUserId = req.session?.user?.userId;
+        if (typeof sessionUserId === "string" && ObjectId.isValid(sessionUserId)) {
+          const sessionAccount = await req.app.locals.userCollection.findOne({
+            _id: new ObjectId(sessionUserId),
+          });
+          if (typeof sessionAccount?.uid === "string" && sessionAccount.uid) {
+            const resolvedSessionAccount = await resolveLinkedPiAccount(
+              req.app.locals,
+              sessionAccount.uid,
+            );
+            if (
+              resolvedSessionAccount
+              && String(resolvedSessionAccount._id) === String(currentUser._id)
+            ) {
+              expectedPiUid = sessionAccount.uid;
+            }
+          }
+        }
+
+        const verified = await verifyPiInAppNotificationScope(accessToken, expectedPiUid);
         if (!verified) return res.status(403).json({ error: "pi_notification_scope_required" });
       } catch {
         return res.status(502).json({ error: "pi_identity_verification_unavailable" });
