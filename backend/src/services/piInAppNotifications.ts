@@ -25,7 +25,7 @@ type PiApiOptions = {
 
 const requestTimeout = () => AbortSignal.timeout(8_000);
 
-export const piInAppNotificationsConfigured = () => Boolean(env.pi_api_key);
+export const piInAppNotificationsConfigured = () => env.pi_network === "Pi Network" && Boolean(env.pi_mainnet_api_key);
 
 export const verifyPiInAppNotificationScope = async (
   accessToken: string,
@@ -54,7 +54,7 @@ export const sendPiInAppNotification = async (
   notification: PiInAppNotification,
   options: PiApiOptions = {},
 ) => {
-  const apiKey = options.apiKey ?? env.pi_api_key;
+  const apiKey = options.apiKey ?? env.pi_mainnet_api_key;
   if (!apiKey) return { configured: false, delivered: false };
 
   const fetcher = options.fetcher || fetch;
