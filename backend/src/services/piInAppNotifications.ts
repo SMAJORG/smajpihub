@@ -34,28 +34,44 @@ const mainnetNotificationApiKey = () =>
 export const piInAppNotificationsConfigured = () =>
   env.pi_network === "Pi Network" && Boolean(mainnetNotificationApiKey());
 
-export const verifyPiInAppNotificationScope = async (
+export type PiNotificationScopeVerification = {
+  verified: boolean;
+  reason: "verified" | "invalid_access_token" | "identity_mismatch" | "token_expired" | "scope_missing";
+};
+
+export const inspectPiInAppNotificationScope = async (
   accessToken: string,
   expectedUid: string,
   options: Pick<PiApiOptions, "apiUrl" | "fetcher"> = {},
-) => {
+): Promise<PiNotificationScopeVerification> => {
   const fetcher = options.fetcher || fetch;
   const response = await fetcher(`${apiRoot(options.apiUrl || env.platform_api_url)}/v2/me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: requestTimeout(),
   });
-  if (response.status === 401) return false;
+  if (response.status === 401) return { verified: false, reason: "invalid_access_token" };
   if (!response.ok) {
     throw Object.assign(new Error("Pi identity verification failed"), { status: response.status });
   }
 
   const user = await response.json() as PiUser;
+  if (user.uid !== expectedUid) return { verified: false, reason: "identity_mismatch" };
   const validUntil = Number(user.credentials?.valid_until?.timestamp || 0);
-  return user.uid === expectedUid
-    && (validUntil === 0 || validUntil * 1000 > Date.now())
-    && Array.isArray(user.credentials?.scopes)
-    && user.credentials.scopes.includes("in_app_notifications");
+  if (validUntil !== 0 && validUntil * 1000 <= Date.now()) {
+    return { verified: false, reason: "token_expired" };
+  }
+  if (!Array.isArray(user.credentials?.scopes)
+    || !user.credentials.scopes.includes("in_app_notifications")) {
+    return { verified: false, reason: "scope_missing" };
+  }
+  return { verified: true, reason: "verified" };
 };
+
+export const verifyPiInAppNotificationScope = async (
+  accessToken: string,
+  expectedUid: string,
+  options: Pick<PiApiOptions, "apiUrl" | "fetcher"> = {},
+) => (await inspectPiInAppNotificationScope(accessToken, expectedUid, options)).verified;
 
 export const sendPiInAppNotification = async (
   notification: PiInAppNotification,
