@@ -30,9 +30,18 @@
   flex: 0 0 auto;
 }
 
+.pi-notification-card .pi-notification-toggle {
+  min-width: 76px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1;
+}
+
 @media (max-width: 560px) {
   .pi-notification-card {
-    align-items: stretch;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
   }
 }
