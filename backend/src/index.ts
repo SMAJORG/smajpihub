@@ -29,6 +29,7 @@ import mountLiveTransactions from "./handlers/transactions";
 import mountUserEndpoints, { handleSignIn } from "./handlers/users";
 import mountReferralEndpoints from "./handlers/referrals";
 import mountCommunityEndpoints from "./handlers/community";
+import mountGroupEndpoints from "./handlers/groups";
 import { publishDueCommunityPosts } from "./services/communityScheduler";
 
 // We must import typedefs for ts-node-dev to pick them up when they change (even though tsc would supposedly
@@ -297,6 +298,8 @@ const userRouter = express.Router();
 userRouter.post("/testnet/wallet-consent", saveTestnetWalletConsent);
 mountUserEndpoints(userRouter);
 app.use("/user", userRouter);
+app.use("/api/users", userRouter);
+app.use("/users", userRouter);
 
 const referralRouter = express.Router();
 mountReferralEndpoints(referralRouter);
@@ -305,6 +308,11 @@ app.use("/referrals", referralRouter);
 const communityRouter = express.Router();
 mountCommunityEndpoints(communityRouter);
 app.use("/community", communityRouter);
+
+const groupsRouter = express.Router();
+mountGroupEndpoints(groupsRouter);
+app.use("/api/groups", groupsRouter);
+app.use("/groups", groupsRouter);
 
 const marketplaceRouter = express.Router();
 mountMarketplaceEndpoints(marketplaceRouter);
@@ -492,6 +500,9 @@ const start = async () => {
       app.locals.communityGuestRateLimitCollection = db.collection("community_guest_rate_limits");
       app.locals.communityPollVoteCollection = db.collection("community_poll_votes");
       app.locals.communityGroupCollection = db.collection("community_groups");
+      app.locals.groupMemberCollection = db.collection("group_members");
+      app.locals.groupInvitationCollection = db.collection("group_invitations");
+      app.locals.groupAuditLogCollection = db.collection("group_audit_logs");
       app.locals.favoriteCollection = db.collection("favorites");
       app.locals.reviewCollection = db.collection("reviews");
       app.locals.conversationCollection = db.collection("conversations");
@@ -619,6 +630,13 @@ const start = async () => {
         app.locals.communityPollVoteCollection.createIndex({ postId: 1, userId: 1 }, { unique: true }),
         app.locals.communityGroupCollection.createIndex({ memberIds: 1, updatedAt: -1 }),
         app.locals.communityGroupCollection.createIndex({ creatorId: 1, createdAt: -1 }),
+        app.locals.groupMemberCollection.createIndex({ groupId: 1, userId: 1 }, { unique: true }),
+        app.locals.groupMemberCollection.createIndex({ userId: 1, status: 1, joinedAt: -1 }),
+        app.locals.groupMemberCollection.createIndex({ groupId: 1, status: 1, role: 1 }),
+        app.locals.groupInvitationCollection.createIndex({ tokenHash: 1 }, { unique: true }),
+        app.locals.groupInvitationCollection.createIndex({ groupId: 1, revokedAt: 1, createdAt: -1 }),
+        app.locals.groupAuditLogCollection.createIndex({ groupId: 1, createdAt: -1 }),
+        app.locals.conversationCollection.createIndex({ contextType: 1, groupId: 1 }, { sparse: true }),
         app.locals.reportCollection.createIndex(
           { targetType: 1, targetId: 1, reportedBy: 1 },
           { unique: true, partialFilterExpression: { targetType: "community_post" } },

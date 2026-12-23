@@ -250,3 +250,70 @@ export const removeCommunityGroupMember = async (groupId: string, uid: string) =
   (await axiosClient.delete<{ group: CommunityGroup }>(`/community/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(uid)}`)).data.group;
 export const deleteCommunityGroup = async (groupId: string) =>
   axiosClient.delete(`/community/groups/${encodeURIComponent(groupId)}`);
+export const openCommunityGroupChat = async (groupId: string) =>
+  (await axiosClient.post<{ conversation: { _id: string } }>(`/messages/group/${encodeURIComponent(groupId)}`)).data.conversation;
+export const getGroupContacts = async (query = "", signal?: AbortSignal) =>
+  (await axiosClient.get<{ users: CommunityPersonSearchResult[] }>("/api/users/contacts", {
+    params: { ...(query.trim() ? { q: query.trim() } : {}), limit: 30 },
+    signal,
+  })).data.users || [];
+
+export const createWhatsAppGroup = async (input: {
+  name: string;
+  description?: string;
+  imageDataUrl?: string;
+  memberIds: string[];
+}) =>
+  (await axiosClient.post<{
+    group: { _id: string; name: string; description: string; imageUrl?: string; memberIds: string[] };
+    conversation: { _id: string; participantName: string; profileImage?: string; contextType: "group"; memberCount: number; updatedAt: string; lastMessage?: string };
+  }>("/api/groups", input)).data;
+
+export type ManagedGroupSettings = {
+  onlyAdminsCanSend: boolean;
+  onlyAdminsCanEditInfo: boolean;
+  onlyAdminsCanAddMembers: boolean;
+};
+
+export type ManagedGroupDetails = {
+  _id: string;
+  name: string;
+  description: string;
+  imageUrl?: string;
+  creatorId: string;
+  memberIds: string[];
+  memberCount: number;
+  myRole: "admin" | "member";
+  settings: ManagedGroupSettings;
+  conversationId?: string | null;
+  createdAt: string;
+};
+
+export type ManagedGroupMember = {
+  uid: string;
+  displayName: string;
+  username?: string;
+  piUsername?: string;
+  avatar?: string;
+  role: "admin" | "member";
+  isCreator: boolean;
+  joinedAt: string;
+};
+
+export const getManagedGroup = async (groupId: string) =>
+  (await axiosClient.get<{ group: ManagedGroupDetails }>(`/api/groups/${encodeURIComponent(groupId)}`)).data.group;
+export const getManagedGroupMembers = async (groupId: string) =>
+  (await axiosClient.get<{ members: ManagedGroupMember[]; myRole: "admin" | "member" }>(`/api/groups/${encodeURIComponent(groupId)}/members`)).data;
+export const updateManagedGroup = async (
+  groupId: string,
+  input: { name?: string; description?: string; imageDataUrl?: string; imageUrl?: string; settings?: Partial<ManagedGroupSettings> },
+) =>
+  (await axiosClient.patch<{ group: ManagedGroupDetails }>(`/api/groups/${encodeURIComponent(groupId)}`, input)).data.group;
+export const addManagedGroupMembers = async (groupId: string, memberIds: string[]) =>
+  (await axiosClient.post<{ added: string[]; memberIds: string[] }>(`/api/groups/${encodeURIComponent(groupId)}/members`, { memberIds })).data;
+export const removeManagedGroupMember = async (groupId: string, userId: string) =>
+  (await axiosClient.delete<{ removed: string; memberIds: string[] }>(`/api/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(userId)}`)).data;
+export const setManagedGroupMemberRole = async (groupId: string, userId: string, role: "admin" | "member") =>
+  (await axiosClient.patch<{ userId: string; role: "admin" | "member" }>(`/api/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(userId)}`, { role })).data;
+export const leaveManagedGroup = async (groupId: string) =>
+  (await axiosClient.post<{ left: boolean; groupId: string }>(`/api/groups/${encodeURIComponent(groupId)}/leave`)).data;

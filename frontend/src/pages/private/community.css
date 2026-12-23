@@ -3203,4 +3203,6 @@
 .community-group-post-author > span { display: grid; gap: 2px; }
 .community-group-post-author strong { font-size: 14px; color: var(--text); }
 .community-group-post-author small { font-size: 11px; color: var(--muted); }
+.community-group-actions button.primary, .community-group-actions button.primary > span { background: var(--primary); border-color: var(--primary); color: #fff !important; } /* theme-color-exception: white text on primary group chat button */
+.chat-group-sender-name { display: block; margin-bottom: 3px; font-size: 12px; font-weight: 750; color: var(--primary); }
 .community-group-post-body { margin: 0; color: var(--text); font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }

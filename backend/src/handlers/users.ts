@@ -552,6 +552,50 @@ export default function mountUserEndpoints(router: Router) {
     return res.status(200).json({ users: results });
   });
 
+  router.get("/contacts", async (req: Request, res: Response) => {
+    const viewer = await resolveCurrentUser(req);
+    if (!viewer) return res.status(401).json({ error: "unauthorized" });
+    const rawQuery = String(req.query.q || "").trim().slice(0, 80);
+    const query = rawQuery.replace(/^@+/, "").trim();
+    const limit = Math.max(1, Math.min(50, Number.parseInt(String(req.query.limit || "30"), 10) || 30));
+    const filter: Record<string, any> = {
+      uid: { $ne: viewer.uid },
+      blocked: { $ne: true },
+      publicProfile: { $ne: false },
+      "settings.publicProfile": { $ne: false },
+    };
+    if (query) {
+      const regex = { $regex: escapeRegex(query), $options: "i" };
+      filter.$or = [{ displayName: regex }, { username: regex }, { piUsername: regex }, { country: regex }];
+    }
+    const users = await req.app.locals.userCollection
+      .find(filter)
+      .project({ uid: 1, username: 1, piUsername: 1, displayName: 1, country: 1, avatar: 1, role: 1, sellerActive: 1, activeAvatarFrame: 1, allowContact: 1, settings: 1, verificationLevel: 1, verificationStatus: 1 })
+      .sort({ displayName: 1, username: 1 })
+      .limit(Math.min(100, limit * 2))
+      .toArray();
+    const visibleUsers = users.filter((user: any) => user.settings?.publicProfile !== false).slice(0, limit);
+    const eligibleFramesByUser = await getEligibleAvatarFramesForUsers(req.app.locals, visibleUsers);
+    const results = visibleUsers.map((user: any) => {
+      const eligibleFrames = eligibleFramesByUser.get(String(user.uid)) || [];
+      return {
+        uid: user.uid,
+        username: user.username,
+        piUsername: user.piUsername,
+        displayName: user.displayName || user.username || user.piUsername || "Pi user",
+        country: user.country || "",
+        avatar: user.avatar || "",
+        role: user.role || "buyer",
+        sellerActive: Boolean(user.sellerActive || user.role === "seller"),
+        activeAvatarFrame: resolveAvatarFrame(user, eligibleFrames),
+        allowContact: user.allowContact !== false && user.settings?.allowContact !== false,
+        verificationLevel: publicVerificationLevel(user),
+        verificationStatus: verificationStatus(user),
+      };
+    });
+    return res.status(200).json({ users: results });
+  });
+
   router.get("/social-settings", async (req: Request, res: Response) => {
     res.setHeader("Cache-Control", "no-store");
     const user = await resolveCurrentUser(req);
