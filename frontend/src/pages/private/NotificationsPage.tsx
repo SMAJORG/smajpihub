@@ -285,8 +285,9 @@ const NotificationsPage = () => {
         </div>
         <button
           type="button"
-          className="private-secondary-button"
-          disabled={!piNotifications || piNotificationsStatusError || piNotificationsBusy || (!piNotifications.enabled && !piNotifications.configured)}
+          className="private-secondary-button pi-notification-toggle"
+          aria-pressed={Boolean(piNotifications?.enabled)}
+          disabled={!piNotifications || piNotificationsStatusError || piNotificationsBusy}
           onClick={() => void togglePiNotifications()}
         >
           {piNotificationsBusy ? "Saving..." : piNotifications?.enabled ? "Disable" : "Enable"}
