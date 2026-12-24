@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import VideoCallRoundedIcon from "@mui/icons-material/VideoCallRounded";
 import { getPublishedLiveInputs, publishedLivePlaybackPath, type PublishedLiveInput } from "../../lib/streamLive";
 
 const StreamLiveNowPage = () => {
@@ -19,7 +20,7 @@ const StreamLiveNowPage = () => {
       <header>
         <button type="button" onClick={() => navigate(-1)} aria-label="Go back"><ArrowBackRoundedIcon /></button>
         <h1>What's On Now</h1>
-        <i aria-hidden="true" />
+        <Link className="sw-live-now-start" to="/app/services/stream/studio/live" aria-label="Go live"><VideoCallRoundedIcon /><span>LIVE</span></Link>
       </header>
       {items === null ? <div className="sw-live-now-loading"><i/><i/><i/><i/></div> : items.length ? (
         <div className="sw-live-now-grid">
