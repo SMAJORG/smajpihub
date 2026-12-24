@@ -791,7 +791,8 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
       setProfile(current => (current ? { ...current, cv } : current));
       setCvMessage("CV updated successfully.");
     } catch (error: any) {
-      setCvMessage(error?.response?.data?.message || "CV could not be uploaded. Try again.");
+      const message = error?.response?.data?.message || error?.message || "CV could not be uploaded. Try again.";
+      setCvMessage(message);
     } finally {
       setCvSaving(false);
     }
@@ -4144,7 +4145,7 @@ const JobsPage = ({ kind = "home" }: { kind?: JobsPageKind }) => {
                           />
                         </label>
                       )}
-                      {cvMessage ? <small>{cvMessage}</small> : null}
+                      {cvMessage ? <div className="jobs-cv-toast" role="status" aria-live="polite"><span>{cvMessage}</span><button type="button" aria-label="Dismiss notification" onClick={() => setCvMessage("")}>×</button></div> : null}
                     </article>
                   </div>
                 </section>

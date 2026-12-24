@@ -5820,3 +5820,11 @@
   padding: 28px clamp(18px, 5vw, 64px) 112px;
   box-sizing: border-box;
 }
+
+
+/* CV feedback is a single floating notification, never repeated beneath the upload control. */
+.jobs-cv-card{position:relative}
+.jobs-cv-toast{position:fixed;z-index:1200;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));box-sizing:border-box;display:flex;align-items:flex-start;gap:14px;padding:17px 18px 17px 20px;background:#fff;color:#202733;border:1px solid #e2e5eb;border-left:6px solid #d92d3a;border-radius:18px;box-shadow:0 14px 38px rgba(20,28,45,.2);font-size:15px;font-weight:650;line-height:1.5;animation:jobs-cv-toast-in .2s ease-out}
+.jobs-cv-toast span{flex:1;min-width:0}
+.jobs-cv-toast button{flex:0 0 auto;border:0;background:transparent;color:#647084;font-size:26px;line-height:1;padding:0 2px;cursor:pointer}
+@keyframes jobs-cv-toast-in{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}

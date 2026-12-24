@@ -82,9 +82,9 @@ export default function mountUploadEndpoints(router: Router) {
       if (institutionEvidence) await req.app.locals.institutionEvidenceCollection.insertOne({ userId: String(user._id), url: upload.url, createdAt: new Date().toISOString() });
       return res.status(201).json(upload);
     } catch (err: any) {
-      if ([400, 413, 503].includes(err?.statusCode)) return res.status(err.statusCode).json({ error: "document_upload_failed", message: err.message });
+      if ([400, 413, 502, 503, 504].includes(err?.statusCode)) return res.status(err.statusCode).json({ error: "document_upload_failed", message: err.message });
       console.error("Document upload failed:", err);
-      return res.status(500).json({ error: "document_upload_failed", message: "Document upload failed." });
+      return res.status(500).json({ error: "document_upload_failed", message: err?.message || "Document upload failed." });
     }
   });
 }

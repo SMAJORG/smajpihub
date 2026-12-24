@@ -150,11 +150,20 @@ export const uploadPdfToCloudinary = async (document: string, purpose = "documen
     params.set("signature", crypto.createHash("sha1").update(signed + secret).digest("hex"));
     params.set("api_key", key);
   }
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${env.cloudinary_cloud_name}/raw/upload`, {
-    method: "POST",
-    body: params,
-  });
-  if (!response.ok) throw new Error(`Cloudinary PDF upload failed: ${response.status}`);
+  // CV PDFs can take longer on mobile connections; use the shared abortable uploader
+  // so a stalled Cloudinary request returns a clear, retryable timeout instead of hanging.
+  const response = await fetchUpload(`https://api.cloudinary.com/v1_1/${env.cloudinary_cloud_name}/raw/upload`, params, 180_000);
+  if (!response.ok) {
+    let providerMessage = "";
+    try {
+      const providerError = await response.json() as { error?: { message?: string } };
+      providerMessage = String(providerError.error?.message || "").slice(0, 240);
+    } catch { /* Cloudinary may return a non-JSON error response. */ }
+    throw Object.assign(
+      new Error(providerMessage ? `Cloudinary rejected the CV: ${providerMessage}` : `Cloudinary PDF upload failed (HTTP ${response.status}).`),
+      { statusCode: 502 },
+    );
+  }
   const data = (await response.json()) as CloudinaryResponse;
   if (protectedCv && data.type !== "authenticated") throw new Error("CV provider did not confirm authenticated storage");
   if (!data.secure_url?.startsWith("https://res.cloudinary.com/")) throw new Error("Cloudinary did not return a secure PDF URL");
