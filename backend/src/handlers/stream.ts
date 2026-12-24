@@ -708,6 +708,29 @@ const mountStreamEndpoints = (router: Router) => {
       const chatMode = ["enabled", "followers", "disabled"].includes(req.body?.chatMode) ? req.body.chatMode : "enabled";
       if (title.length < 3) return res.status(400).json({ error: "invalid_title", message: "Live stream title must contain at least three characters." });
       const creatorId = String(user._id);
+      const cloudflareBase = "https://api.cloudflare.com/client/v4";
+      // Diagnose the exact credential/account pair before attempting a write.
+      // Never log or return the API token itself.
+      const tokenCheck = await axios.get<{ success?: boolean; result?: { status?: string } }>(
+        `${cloudflareBase}/user/tokens/verify`,
+        { headers: { Authorization: `Bearer ${env.cloudflare_stream_api_token}` }, timeout: 10_000, validateStatus: () => true },
+      );
+      const accountCheck = await axios.get<{ success?: boolean; errors?: Array<{ code?: number; message?: string }> }>(
+        `${cloudflareBase}/accounts/${env.cloudflare_stream_account_id}/stream/live_inputs`,
+        { headers: { Authorization: `Bearer ${env.cloudflare_stream_api_token}` }, timeout: 10_000, validateStatus: () => true, params: { per_page: 1 } },
+      );
+      console.info("Cloudflare Stream credential preflight", {
+        tokenVerifyStatus: tokenCheck.status,
+        tokenActive: tokenCheck.data?.success === true && tokenCheck.data?.result?.status === "active",
+        accountListStatus: accountCheck.status,
+        accountListCode: accountCheck.data?.errors?.[0]?.code ?? null,
+      });
+      if (tokenCheck.status !== 200 || tokenCheck.data?.success !== true || tokenCheck.data?.result?.status !== "active") {
+        return res.status(502).json({ error: "cloudflare_stream_token_invalid", message: "The Cloudflare API token stored in Render is not being accepted as an active token. Re-copy the API token value into CLOUDFLARE_STREAM_API_TOKEN." });
+      }
+      if (accountCheck.status === 403 || accountCheck.status === 404 || accountCheck.data?.success !== true) {
+        return res.status(502).json({ error: "cloudflare_stream_account_access_failed", message: "Cloudflare accepts the token, but it cannot access the Stream account ID configured in Render. Check CLOUDFLARE_STREAM_ACCOUNT_ID against the account that owns the SMAJ Stream token.", providerCode: accountCheck.data?.errors?.[0]?.code ?? null });
+      }
       const response = await axios.post<{ success: boolean; result?: { uid?: string; rtmps?: { url?: string; streamKey?: string }; srt?: { url?: string; streamId?: string }; created?: string }; errors?: Array<{ message?: string }> }>(`https://api.cloudflare.com/client/v4/accounts/${env.cloudflare_stream_account_id}/stream/live_inputs`, {
         defaultCreator: creatorId.slice(0, 64), enabled: true, preferLowLatency: true,
         meta: { name: title, smajCreatorId: creatorId },
