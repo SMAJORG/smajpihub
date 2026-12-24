@@ -720,7 +720,33 @@ const mountStreamEndpoints = (router: Router) => {
       await req.app.locals.streamContentCollection.insertOne(record);
       return res.status(201).json({ live: { ...record, credentials: { rtmpsUrl: remote.rtmps.url, streamKey: remote.rtmps.streamKey, srtUrl: remote.srt?.url || null, srtStreamId: remote.srt?.streamId || null } } });
     } catch (error) {
-      const message = axios.isAxiosError(error) ? String(error.response?.data?.errors?.[0]?.message || error.message) : error instanceof Error ? error.message : "Unable to create live input";
+      if (axios.isAxiosError(error)) {
+        const providerErrors = Array.isArray(error.response?.data?.errors) ? error.response.data.errors : [];
+        const providerMessage = String(providerErrors[0]?.message || error.message || "Cloudflare rejected the request.");
+        const providerCode = providerErrors[0]?.code ?? null;
+        const providerStatus = error.response?.status ?? null;
+        // Never log the bearer token or request headers. Keep the provider's status/code
+        // so an authorization failure can be diagnosed from Render logs safely.
+        console.error("Cloudflare Stream live-input creation failed", {
+          status: providerStatus,
+          code: providerCode,
+          message: providerMessage.slice(0, 300),
+        });
+        if (providerStatus === 401 || providerStatus === 403) {
+          return res.status(502).json({
+            error: "cloudflare_stream_permission_denied",
+            message: "Cloudflare rejected the Stream credentials. The configured token must have Account → Stream → Edit (Stream Write) permission for the same account as CLOUDFLARE_STREAM_ACCOUNT_ID. Check the existing token and Render environment values, then retry.",
+            providerCode,
+          });
+        }
+        return res.status(502).json({
+          error: "live_input_failed",
+          message: providerMessage.slice(0, 300),
+          providerCode,
+        });
+      }
+      const message = error instanceof Error ? error.message : "Unable to create live input";
+      console.error("Cloudflare Stream live-input creation failed", { message: message.slice(0, 300) });
       return res.status(502).json({ error: "live_input_failed", message });
     }
   });
