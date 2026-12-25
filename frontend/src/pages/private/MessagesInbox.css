@@ -1000,6 +1000,7 @@
 .messages-bottom-sheet.messages-group-info-shell { max-height: min(88dvh, 760px); display: flex; flex-direction: column; overflow: hidden; }
 .messages-group-info-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .messages-group-info-shell .new-group-footer { flex-shrink: 0; margin-top: 6px; background: var(--smaj-card); }
+.chat-person[role="button"] { cursor: pointer; }
 .messages-new-group-entry { display: flex !important; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px !important; border: 1px solid var(--smaj-border) !important; border-radius: 16px !important; background: var(--smaj-card) !important; transition: background 0.16s ease, border-color 0.16s ease; }
 .messages-new-group-entry:hover, .messages-new-group-entry:focus-visible { background: var(--smaj-soft) !important; border-color: var(--primary) !important; }
 .messages-new-group-entry-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); flex-shrink: 0; }

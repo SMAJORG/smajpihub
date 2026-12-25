@@ -2473,9 +2473,19 @@ const MessagesPageContent = () => {
           viewerId={user?.uid}
           onClose={() => setGroupInfoOpen(false)}
           onUpdated={(updated) => {
-            setConversations((current) => (Array.isArray(current) ? current : []).map((item) =>
-              item.groupId === updated._id ? { ...item, participantName: updated.name, groupName: updated.name, profileImage: updated.imageUrl || item.profileImage } : item,
-            ));
+            setConversations((current) => (Array.isArray(current) ? current : []).map((item) => {
+              if (item.groupId !== updated._id) return item;
+              const next = {
+                ...item,
+                participantName: updated.name,
+                groupName: updated.name,
+                profileImage: updated.imageUrl ?? "",
+                memberCount: updated.memberCount,
+                participants: updated.memberIds,
+              };
+              writeChatCache(user?.uid, "conversation:" + next._id, next);
+              return next;
+            }));
           }}
           onLeft={() => {
             setConversations((current) => (Array.isArray(current) ? current : []).filter((item) => item.groupId !== active.groupId));
