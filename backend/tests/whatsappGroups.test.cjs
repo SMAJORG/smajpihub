@@ -262,5 +262,74 @@ test("WhatsApp-like group creation, RBAC permissions, invitations, leave, and au
     for (const expected of ["group_created", "settings_updated", "role_changed", "invite_created", "invite_joined", "invite_revoked", "member_left"]) {
       assert.ok(actions.has(expected), `Missing audit log action: ${expected}`);
     }
+
+    // 11. WhatsApp-style group replies, reactions, image/document attachments, and system message guards
+    const systemMsgId = created.body.initialMessage._id;
+    assert.equal((await req("POST", `/messages/${conversationId}/messages/${systemMsgId}/reactions`, { uid: "u-alice", body: { emoji: "👍" } })).status, 400);
+    assert.equal((await req("PATCH", `/messages/${conversationId}/messages/${systemMsgId}`, { uid: "u-alice", body: { message: "Hacked" } })).status, 400);
+    assert.equal((await req("DELETE", `/messages/${conversationId}/messages/${systemMsgId}`, { uid: "u-alice", body: { scope: "everyone" } })).status, 400);
+
+    // Re-open messaging for all members
+    assert.equal((await req("PATCH", `/api/groups/${groupId}`, { uid: "u-alice", body: { settings: { onlyAdminsCanSend: false } } })).status, 200);
+
+    const aliceMsg = await req("POST", `/messages/${conversationId}`, {
+      uid: "u-alice",
+      body: { message: "Check the roadmap!", messageType: "text" },
+    });
+    assert.equal(aliceMsg.status, 201);
+
+    const bobReply = await req("POST", `/messages/${conversationId}`, {
+      uid: "u-bob",
+      body: { message: "On it!", messageType: "text", replyToMessageId: aliceMsg.body.message._id },
+    });
+    assert.equal(bobReply.status, 201);
+    assert.equal(bobReply.body.message.replyTo.senderName, "Alice");
+    assert.equal(bobReply.body.message.replyTo.message, "Check the roadmap!");
+
+    // Reactions: Alice reacts 👍, Bob reacts 👍, Alice toggles off 👍, Carol (non-member) blocked
+    const r1 = await req("POST", `/messages/${conversationId}/messages/${aliceMsg.body.message._id}/reactions`, { uid: "u-alice", body: { emoji: "👍" } });
+    assert.equal(r1.status, 200);
+    assert.equal(r1.body.message.reactions.length, 1);
+
+    const r2 = await req("POST", `/messages/${conversationId}/messages/${aliceMsg.body.message._id}/reactions`, { uid: "u-bob", body: { emoji: "👍" } });
+    assert.equal(r2.status, 200);
+    assert.equal(r2.body.message.reactions.length, 2);
+
+    const r3 = await req("POST", `/messages/${conversationId}/messages/${aliceMsg.body.message._id}/reactions`, { uid: "u-alice", body: { emoji: "👍" } });
+    assert.equal(r3.status, 200);
+    assert.deepEqual(r3.body.message.reactions, [{ emoji: "👍", userId: "u-bob" }]);
+
+    const rBlocked = await req("POST", `/messages/${conversationId}/messages/${aliceMsg.body.message._id}/reactions`, { uid: "u-carol", body: { emoji: "❤️" } });
+    assert.ok(rBlocked.status === 403 || rBlocked.status === 404);
+
+    // Image with caption and PDF document attachment
+    const imgMsg = await req("POST", `/messages/${conversationId}`, {
+      uid: "u-bob",
+      body: {
+        messageType: "image",
+        message: "Design mockup",
+        attachmentDataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        attachmentName: "mockup.png",
+        attachmentMimeType: "image/png",
+        attachmentSize: 68,
+      },
+    });
+    assert.equal(imgMsg.status, 201);
+    assert.equal(imgMsg.body.message.messageType, "image");
+    assert.equal(imgMsg.body.message.message, "Design mockup");
+
+    const docMsg = await req("POST", `/messages/${conversationId}`, {
+      uid: "u-alice",
+      body: {
+        messageType: "document",
+        attachmentDataUrl: "data:application/pdf;base64,JVBERi0xLjQK",
+        attachmentName: "agenda.pdf",
+        attachmentMimeType: "application/pdf",
+        attachmentSize: 9,
+      },
+    });
+    assert.equal(docMsg.status, 201);
+    assert.equal(docMsg.body.message.messageType, "document");
+    assert.equal(docMsg.body.message.attachmentName, "agenda.pdf");
   });
 });
