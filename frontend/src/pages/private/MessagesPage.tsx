@@ -93,6 +93,12 @@ const getConversationRoleLabel = (conversation: RichConversation, currentUserId?
     ? (conversation.memberCount ? `${conversation.memberCount} members` : "Group")
     : (conversation.sellerId === currentUserId ? "Buyer" : "Seller");
 
+const getSenderColorIndex = (senderId: string) => {
+  let hash = 0;
+  for (let i = 0; i < senderId.length; i += 1) hash = (hash * 31 + senderId.charCodeAt(i)) >>> 0;
+  return hash % 6;
+};
+
 const getConversationMeta = (conversation: RichConversation, currentUserId?: string) =>
   [
     getConversationRoleLabel(conversation, currentUserId),
@@ -207,6 +213,7 @@ const MessagesPageContent = () => {
   const [sendingAttachment, setSendingAttachment] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ChatMessage | null>(null);
   const [menuMessageId, setMenuMessageId] = useState<string | null>(null);
+  const [reactionPickerMessageId, setReactionPickerMessageId] = useState<string | null>(null);
   const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
   const [editTarget, setEditTarget] = useState<ChatMessage | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -814,7 +821,7 @@ const MessagesPageContent = () => {
     if (!activeId || !user?.uid) return;
     const id = globalThis.crypto?.randomUUID?.() || "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2);
     const entry: Outgoing = { id, chatId: activeId, payload, ...(activeId.startsWith("draft:") ? { recipient: activeId.slice(6) } : {}) };
-    const optimistic: ChatMessage = { ...payload, _id: id, clientMessageId: id, conversationId: activeId, senderId: user.uid, message: payload.message || (payload.messageType === "voice" ? "Voice message" : "Attachment"), createdAt: new Date().toISOString(), deliveryState: "pending" };
+    const optimistic: ChatMessage = { ...payload, _id: id, clientMessageId: id, conversationId: activeId, senderId: user.uid, senderName: user.displayName || user.username || "You", message: payload.message || (payload.messageType === "voice" ? "Voice message" : "Attachment"), createdAt: new Date().toISOString(), deliveryState: "pending" };
     const next = mergeChatMessages(messageCache.current.get(activeId) || [], [optimistic]);
     messageCache.current.set(activeId, next);
     setMessages(next); setLoadedMessageId(activeId);
@@ -868,6 +875,7 @@ const MessagesPageContent = () => {
     setSelectedMessageIds(new Set());
     setSelectedConversationIds(new Set());
     setMenuMessageId(null);
+    setReactionPickerMessageId(null);
     setReplyTarget(null);
     setEditTarget(null);
   }, [activeId, user?.uid]);
@@ -1011,14 +1019,20 @@ const MessagesPageContent = () => {
     return "Message";
   };
 
+  const getMessageSenderName = (item: Pick<ChatMessage, "senderId" | "senderName">) => {
+    if (item.senderId === user?.uid) return user?.displayName || "You";
+    if (active?.contextType === "group") return item.senderName || "Member";
+    return active ? getConversationName(active, user?.uid) : "User";
+  };
+
   const buildReplyPayload = (activeReply: ChatMessage | null) => {
-    if (!activeReply || activeReply.deliveryState) return {};
+    if (!activeReply || activeReply.deliveryState || activeReply.messageType === "system") return {};
     return {
       replyToMessageId: activeReply._id,
       replyTo: {
         messageId: activeReply._id,
         senderId: activeReply.senderId,
-        senderName: activeReply.senderId === user?.uid ? (user?.displayName || "You") : (active ? getConversationName(active, user?.uid) : "User"),
+        senderName: getMessageSenderName(activeReply),
         message: formatReplyPreview(activeReply),
         messageType: activeReply.messageType || "text",
       },
@@ -1058,6 +1072,8 @@ const MessagesPageContent = () => {
     setMessages(applyUpdate);
     writeChatCache(user.uid, activeId, updatedCache.slice(-100));
     setSelectedMessageIds(new Set());
+    setMenuMessageId(null);
+    setReactionPickerMessageId(null);
     setMoreOpen(false);
     try {
       const { data } = await axiosClient.post<{ message: ChatMessage }>(`/messages/${activeId}/messages/${item._id}/reactions`, { emoji });
@@ -1765,9 +1781,17 @@ const MessagesPageContent = () => {
 
   const renderMessageBubble = (item: ChatMessage) => {
     if (!active) return null;
+    if (item.messageType === "system") {
+      return (
+        <div className="chat-system-message-row" key={item._id} data-message-id={item._id} role="status">
+          <span className="chat-system-message">{item.message}</span>
+        </div>
+      );
+    }
     const isMine = item.senderId === user?.uid;
     const isMenuOpen = menuMessageId === item._id;
     const isReactionTarget = selectedMessages.length === 1 && selectedMessages[0]._id === item._id && !item.deletedForEveryone && !item.deliveryState;
+    const isReactionExpanded = reactionPickerMessageId === item._id;
     const groupedReactions = !item.deletedForEveryone && item.reactions?.length
       ? item.reactions.reduce<Array<{ emoji: string; count: number; mine: boolean }>>((acc, entry) => {
           const existing = acc.find((group) => group.emoji === entry.emoji);
@@ -1828,6 +1852,29 @@ const MessagesPageContent = () => {
                 </button>
               );
             })}
+            <button
+              type="button"
+              className={`chat-reaction-bar-expand${isReactionExpanded ? " active" : ""}`}
+              aria-label="More reactions"
+              aria-expanded={isReactionExpanded}
+              onClick={() => setReactionPickerMessageId((current) => (current === item._id ? null : item._id))}
+            >
+              <AddOutlinedIcon fontSize="small" />
+            </button>
+            {isReactionExpanded ? (
+              <div className="chat-reaction-more-picker" role="dialog" aria-label="Choose a reaction emoji">
+                {CHAT_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`React with ${emoji}`}
+                    onClick={() => void toggleMessageReaction(item, emoji)}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : null}
         {!item.deletedForEveryone && item.productContextExplicit && item.productId && item.productTitle ? <Link className="chat-message-product" to={`/product/${item.productId}`}>
@@ -1843,17 +1890,15 @@ const MessagesPageContent = () => {
               if (item.replyTo?.messageId) scrollToQuotedMessage(item.replyTo.messageId);
             }}
           >
-            <strong>{item.replyTo.senderId === user?.uid ? "You" : item.replyTo.senderName || getConversationName(active, user?.uid)}</strong>
+            <strong>{item.replyTo.senderId === user?.uid ? "You" : item.replyTo.senderName || (active.contextType === "group" ? "Member" : getConversationName(active, user?.uid))}</strong>
             <span>{item.replyTo.message || "Message"}</span>
           </button>
         ) : null}
-        {active?.contextType === "group" && !isMine && !item.deletedForEveryone && item.messageType !== "system" ? (
-          <strong className="chat-group-sender-name">{item.senderName || "Member"}</strong>
+        {active?.contextType === "group" && !isMine && !item.deletedForEveryone ? (
+          <strong className="chat-group-sender-name" data-sender-color={getSenderColorIndex(item.senderId)}>{item.senderName || "Member"}</strong>
         ) : null}
-        {item.messageType === "system" ? (
-          <p className="chat-system-message">{item.message}</p>
-        ) : item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
-          <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={isMine} avatar={isMine ? user?.avatar : active.profileImage} name={isMine ? user?.displayName || "You" : getConversationName(active, user?.uid)} />
+        {item.deletedForEveryone ? <p className="chat-deleted-message">This message was deleted.</p> : item.messageType === "voice" ? (
+          <VoiceMessagePlayer message={item} owner={user?.uid || ""} mine={isMine} avatar={isMine ? user?.avatar : (active.contextType === "group" ? "" : active.profileImage)} name={isMine ? user?.displayName || "You" : (active.contextType === "group" ? (item.senderName || "Member") : getConversationName(active, user?.uid))} />
         ) : ["image", "document"].includes(item.messageType || "") && (item.mediaAvailable || item.attachmentDataUrl || item.attachmentUrl) ? (
           <ChatMessageAttachment message={item} owner={user?.uid || ""} onImage={url => setImagePreview({ src: url, caption: item.message, message: item })} onLoad={restoreChatViewport} uploadPercent={uploadProgress[item.clientMessageId || ""]} onRetry={() => retryMessage(item)} onCancel={() => cancelMessage(item)} />
         ) : (
@@ -1881,6 +1926,24 @@ const MessagesPageContent = () => {
             </button>
             {isMenuOpen ? (
               <div className="chat-message-dropdown" role="menu" aria-label="Message actions">
+                {!item.deliveryState ? (
+                  <div className="chat-message-dropdown-reactions" role="group" aria-label="Quick reactions">
+                    {QUICK_REACTIONS.map((emoji) => {
+                      const activeReaction = item.reactions?.some((entry) => entry.userId === user?.uid && entry.emoji === emoji);
+                      return (
+                        <button
+                          key={emoji}
+                          type="button"
+                          className={activeReaction ? "active" : ""}
+                          aria-label={`React with ${emoji}`}
+                          onClick={() => void toggleMessageReaction(item, emoji)}
+                        >
+                          {emoji}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 {!item.deliveryState ? <button type="button" role="menuitem" onClick={() => startReplyToMessage(item)}>Reply</button> : null}
                 {canCopy ? <button type="button" role="menuitem" onClick={() => void copyMessageText(item)}>Copy</button> : null}
                 <button type="button" role="menuitem" onClick={() => void shareMessageItem(item)}>Share</button>
@@ -2003,8 +2066,14 @@ const MessagesPageContent = () => {
               </>
             ) : (
               <>
-                <Link to={`/seller/${active.participantId || (active.sellerId === user?.uid ? active.buyerId : active.sellerId)}`}>View profile</Link>
-                {active.productId ? <Link to={`/product/${active.productId}`}>View product</Link> : null}
+                {active.contextType === "group" && active.groupId ? (
+                  <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); setGroupInfoOpen(true); }}>Group info</button>
+                ) : (
+                  <>
+                    <Link to={`/seller/${active.participantId || (active.sellerId === user?.uid ? active.buyerId : active.sellerId)}`}>View profile</Link>
+                    {active.productId ? <Link to={`/product/${active.productId}`}>View product</Link> : null}
+                  </>
+                )}
                 <button type="button" onClick={() => void archiveConversation(active._id, !active.archived)}>{active.archived ? "Unarchive" : "Archive conversation"}</button>
               </>
             )}
@@ -2022,7 +2091,7 @@ const MessagesPageContent = () => {
       {replyTarget || editTarget ? (
         <div className="chat-composer-context" role="status" aria-label={editTarget ? "Editing message" : "Replying to message"}>
           <div>
-            <strong>{editTarget ? "Editing message" : `Replying to ${replyTarget?.senderId === user?.uid ? "You" : (active ? getConversationName(active, user?.uid) : "User")}`}</strong>
+            <strong>{editTarget ? "Editing message" : `Replying to ${replyTarget ? getMessageSenderName(replyTarget) : "User"}`}</strong>
             <span>{editTarget ? editTarget.message : replyTarget ? formatReplyPreview(replyTarget) : "Message"}</span>
           </div>
           <button
@@ -2042,7 +2111,7 @@ const MessagesPageContent = () => {
         </div>
       ) : null}
       <form onSubmit={send}>
-        <input ref={documentInputRef} className="chat-file-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => { void sendAttachment(event.target.files?.[0], "document"); event.currentTarget.value = ""; }} />
+        <input ref={documentInputRef} className="chat-file-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,.ppt,.pptx,.zip,.json,application/pdf,text/plain,text/csv,application/json,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(event) => { void sendAttachment(event.target.files?.[0], "document"); event.currentTarget.value = ""; }} />
         <textarea ref={composerInputRef} className="chat-composer-multiline" rows={1} value={text} onChange={(event) => handleTextChange(event.target.value)} maxLength={1000} placeholder={editTarget ? "Edit message..." : "Message..."} aria-label="Message" />
         <div className="chat-composer-controls">
         <button type="button" onClick={() => setEmojiOpen((open) => !open)} aria-label="Emoji">
@@ -2134,12 +2203,12 @@ const MessagesPageContent = () => {
               >
                 <span className="conversation-avatar">
                   <UserAvatarFrame name={item.participantName || "Pi user"} image={item.profileImage} frame={item.avatarFrame} size={40} />
-                  <i className={isConversationOnline(item) ? "online" : "offline"} />
+                  {item.contextType === "group" ? null : <i className={isConversationOnline(item) ? "online" : "offline"} />}
                 </span>
                 <div>
-                  <strong className="conversation-name">{getConversationName(item, user?.uid)}<TrustBadge userId={item.participantId || (item.buyerId === user?.uid ? item.sellerId : item.buyerId)} /></strong>
+                  <strong className="conversation-name">{getConversationName(item, user?.uid)}{item.contextType === "group" ? null : <TrustBadge userId={item.participantId || (item.buyerId === user?.uid ? item.sellerId : item.buyerId)} />}</strong>
                   <p className="conversation-meta-line">{/^Voice (message|note)/.test(item.lastMessage || "") ? <><MicNoneOutlinedIcon aria-hidden="true" />{item.lastMessage}</> : getConversationMeta(item, user?.uid)}</p>
-                  <small>{formatLastSeen(item)}</small>
+                  <small>{item.contextType === "group" ? (item.memberCount ? `${item.memberCount} members` : "Group") : formatLastSeen(item)}</small>
                 </div>
                 {user?.uid && item.unreadBy?.includes(user.uid) ? <b aria-label={`${item.unreadCount || 1} unread messages`}>{(item.unreadCount || 1) > 99 ? "99+" : item.unreadCount || 1}</b> : null}
                 {manageConversations ? <span className={`messages-select-indicator${selectedConversationIds.has(item._id) ? " selected" : ""}`} aria-hidden="true">{selectedConversationIds.has(item._id) ? "✓" : ""}</span> : null}
@@ -2172,7 +2241,7 @@ const MessagesPageContent = () => {
                   >
                     <span className="conversation-avatar">
                       <UserAvatarFrame name={active.participantName || "Pi user"} image={active.profileImage} frame={active.avatarFrame} size={40} />
-                      <i className={isConversationOnline(active) ? "online" : "offline"} />
+                      {active.contextType === "group" ? null : <i className={isConversationOnline(active) ? "online" : "offline"} />}
                     </span>
                     <div>
                       <strong className="conversation-name">
@@ -2256,7 +2325,7 @@ const MessagesPageContent = () => {
                   >
                     <span className="conversation-avatar">
                       <UserAvatarFrame name={active.participantName || "Pi user"} image={active.profileImage} frame={active.avatarFrame} size={40} />
-                      <i className={isConversationOnline(active) ? "online" : "offline"} />
+                      {active.contextType === "group" ? null : <i className={isConversationOnline(active) ? "online" : "offline"} />}
                     </span>
                     <div>
                       <strong className="conversation-name">

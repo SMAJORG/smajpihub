@@ -797,6 +797,7 @@ export default function mountMessageEndpoints(router: Router) {
     const message = await req.app.locals.messageCollection.findOne({ _id: new ObjectId(req.params.messageId), conversationId: req.params.id });
     if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
     if (message.senderId !== user.uid) return res.status(403).json({ error: "forbidden", message: "Only the sender can edit this message." });
+    if (message.messageType === "system") return res.status(400).json({ error: "bad_request", message: "System messages cannot be edited." });
     if (message.deletedForEveryone) return res.status(400).json({ error: "bad_request", message: "Deleted messages cannot be edited." });
     if (message.messageType === "voice") return res.status(400).json({ error: "bad_request", message: "Voice messages cannot be edited." });
     const nextText = String(req.body?.message || "").trim();
@@ -817,8 +818,15 @@ export default function mountMessageEndpoints(router: Router) {
     if (!user) return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
     const conversation = await req.app.locals.conversationCollection.findOne({ _id: new ObjectId(req.params.id), participants: user.uid });
     if (!conversation) return res.status(404).json({ error: "not_found", message: "Conversation not found" });
+    if (conversation.contextType === "group" && conversation.groupId && ObjectId.isValid(conversation.groupId)) {
+      const groupDoc = await req.app.locals.communityGroupCollection.findOne({ _id: new ObjectId(conversation.groupId), status: { $ne: "deleted" } });
+      if (!groupDoc || !(groupDoc.memberIds || []).map(String).includes(user.uid)) {
+        return res.status(403).json({ error: "forbidden", message: "You are not a member of this group." });
+      }
+    }
     const message = await req.app.locals.messageCollection.findOne({ _id: new ObjectId(req.params.messageId), conversationId: req.params.id, hiddenFor: { $ne: user.uid } });
     if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
+    if (message.messageType === "system") return res.status(400).json({ error: "bad_request", message: "System messages cannot be reacted to." });
     if (message.deletedForEveryone) return res.status(400).json({ error: "bad_request", message: "Deleted messages cannot be reacted to." });
     const emoji = String(req.body?.emoji || "").trim();
     if (!emoji || emoji.length > 16) return res.status(400).json({ error: "bad_request", message: "Emoji must be 1-16 characters" });
@@ -842,6 +850,7 @@ export default function mountMessageEndpoints(router: Router) {
     if (!message) return res.status(404).json({ error: "not_found", message: "Message not found" });
     const scope = req.body?.scope === "everyone" ? "everyone" : "me";
     if (scope === "everyone") {
+      if (message.messageType === "system") return res.status(400).json({ error: "bad_request", message: "System messages cannot be deleted." });
       if (message.senderId !== user.uid) return res.status(403).json({ error: "forbidden", message: "Only the sender can delete this message for everyone." });
       if (Date.now() - new Date(message.createdAt).getTime() > 15 * 60 * 1000) return res.status(400).json({ error: "delete_window_expired", message: "Delete for everyone is available for 15 minutes." });
       const deletedMessage = "This message was deleted.";
