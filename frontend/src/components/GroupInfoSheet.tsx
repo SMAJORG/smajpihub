@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import UserAvatarFrame from "./UserAvatarFrame";
@@ -51,6 +52,15 @@ const GroupInfoSheet = ({ groupId, viewerId, onClose, onLeft, onUpdated }: Props
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const creatorName = members.find((m) => m.isCreator)?.displayName || "";
   const isAdmin = group?.myRole === "admin";
   const canEditInfo = Boolean(group && (!group.settings.onlyAdminsCanEditInfo || isAdmin));
 
@@ -134,9 +144,9 @@ const GroupInfoSheet = ({ groupId, viewerId, onClose, onLeft, onUpdated }: Props
     }
   };
 
-  return (
-    <div className="messages-sheet-backdrop" role="presentation" onClick={onClose}>
-      <section className="messages-bottom-sheet messages-new-group-shell" role="dialog" aria-modal="true" aria-label="Group info" onClick={(e) => e.stopPropagation()}>
+  return createPortal(
+    <div className="messages-sheet-backdrop messages-group-sheet-backdrop" role="presentation" onClick={onClose}>
+      <section className="messages-bottom-sheet messages-new-group-shell messages-group-info-shell" role="dialog" aria-modal="true" aria-label="Group info" onClick={(e) => e.stopPropagation()}>
         <div className="messages-sheet-grip" />
         <header className="messages-new-group-header">
           <button type="button" aria-label="Close group info" onClick={onClose}>
@@ -151,7 +161,7 @@ const GroupInfoSheet = ({ groupId, viewerId, onClose, onLeft, onUpdated }: Props
         {loading ? (
           <p className="new-group-state" role="status">Loading group details…</p>
         ) : group ? (
-          <div className="new-group-step">
+          <div className="new-group-step messages-group-info-body">
             <div className="new-group-review-card">
               <span className="new-group-review-avatar">
                 {group.imageUrl ? <img src={group.imageUrl} alt={group.name} /> : <GroupsOutlinedIcon />}
@@ -160,7 +170,7 @@ const GroupInfoSheet = ({ groupId, viewerId, onClose, onLeft, onUpdated }: Props
                 <strong>{group.name}</strong>
                 <p>{group.description || "No description added."}</p>
                 <span className="new-group-review-count">
-                  Created {new Date(group.createdAt).toLocaleDateString()}
+                  {creatorName ? `Created by ${creatorName} · ` : "Created "}{new Date(group.createdAt).toLocaleDateString()}
                 </span>
               </div>
             </div>
@@ -244,7 +254,8 @@ const GroupInfoSheet = ({ groupId, viewerId, onClose, onLeft, onUpdated }: Props
           <p className="new-group-state new-group-error" role="alert">{error || "Group unavailable."}</p>
         )}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

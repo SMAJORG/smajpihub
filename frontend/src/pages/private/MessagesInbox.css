@@ -996,6 +996,10 @@
 .chat-panel .chat-composer-dock.is-expanded > form { flex: 1 1 0 !important; min-height: 0 !important; height: 100% !important; padding: 0 16px max(20px, env(safe-area-inset-bottom, 0px)) !important; }
 .chat-panel .chat-composer-dock.is-expanded > form > textarea.chat-composer-multiline { flex: 1 1 0 !important; height: 0 !important; min-height: 0 !important; padding: 18px 40px 12px 0 !important; font-size: 17px; line-height: 1.55 !important; overflow-y: auto !important; }
 
+.messages-sheet-backdrop.messages-group-sheet-backdrop { z-index: 2147483110; }
+.messages-bottom-sheet.messages-group-info-shell { max-height: min(88dvh, 760px); display: flex; flex-direction: column; overflow: hidden; }
+.messages-group-info-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.messages-group-info-shell .new-group-footer { flex-shrink: 0; margin-top: 6px; background: var(--smaj-card); }
 .messages-new-group-entry { display: flex !important; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px !important; border: 1px solid var(--smaj-border) !important; border-radius: 16px !important; background: var(--smaj-card) !important; transition: background 0.16s ease, border-color 0.16s ease; }
 .messages-new-group-entry:hover, .messages-new-group-entry:focus-visible { background: var(--smaj-soft) !important; border-color: var(--primary) !important; }
 .messages-new-group-entry-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); flex-shrink: 0; }
