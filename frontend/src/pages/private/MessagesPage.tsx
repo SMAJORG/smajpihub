@@ -2454,14 +2454,16 @@ const MessagesPageContent = () => {
               sellerId: user?.uid || "",
               productId: "",
               productTitle: "",
-              groupId: undefined,
+              groupId: conversation.groupId,
+              groupName: conversation.participantName,
             };
+            writeChatCache(user?.uid, "conversation:" + conversation._id, rich);
             setConversations((current) => [
               rich,
               ...(Array.isArray(current) ? current : []).filter((item) => item._id !== conversation._id),
             ]);
             setNewGroupOpen(false);
-            navigate(`/messages?id=${encodeURIComponent(conversation._id)}`);
+            setParams({ conversation: conversation._id }, { replace: true });
           }}
         />
       ) : null}

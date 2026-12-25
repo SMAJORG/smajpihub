@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { createPortal } from "react-dom";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
@@ -18,7 +19,7 @@ type Props = {
   viewerName?: string;
   viewerAvatar?: string;
   onClose: () => void;
-  onCreated?: (conversation: { _id: string; participantName: string; profileImage?: string; contextType: "group"; memberCount: number; updatedAt: string; lastMessage?: string }) => void;
+  onCreated?: (conversation: { _id: string; groupId?: string; participantName: string; profileImage?: string; contextType: "group"; memberCount: number; updatedAt: string; lastMessage?: string }) => void;
 };
 
 const NewGroupSheet = ({ viewerId, viewerName, viewerAvatar, onClose, onCreated }: Props) => {
@@ -131,7 +132,7 @@ const NewGroupSheet = ({ viewerId, viewerName, viewerAvatar, onClose, onCreated 
         ...(groupImagePreview ? { imageDataUrl: groupImagePreview } : {}),
         memberIds: selected.map((person) => person.uid),
       });
-      onCreated?.(result.conversation);
+      onCreated?.({ ...result.conversation, groupId: result.conversation.groupId || result.group._id });
       onClose();
     } catch (failure: any) {
       setCreateError(failure?.response?.data?.message || "Could not create group. Please try again.");
@@ -140,8 +141,8 @@ const NewGroupSheet = ({ viewerId, viewerName, viewerAvatar, onClose, onCreated 
     }
   };
 
-  return (
-    <div className="messages-sheet-backdrop" role="presentation" onClick={onClose}>
+  return createPortal(
+    <div className="messages-sheet-backdrop messages-group-sheet-backdrop" role="presentation" onClick={onClose}>
       <section
         className="messages-bottom-sheet messages-new-group-shell"
         role="dialog"
@@ -412,7 +413,8 @@ const NewGroupSheet = ({ viewerId, viewerName, viewerAvatar, onClose, onCreated 
           </div>
         )}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

@@ -266,7 +266,7 @@ export const createWhatsAppGroup = async (input: {
 }) =>
   (await axiosClient.post<{
     group: { _id: string; name: string; description: string; imageUrl?: string; memberIds: string[] };
-    conversation: { _id: string; participantName: string; profileImage?: string; contextType: "group"; memberCount: number; updatedAt: string; lastMessage?: string };
+    conversation: { _id: string; groupId?: string; participantName: string; profileImage?: string; contextType: "group"; memberCount: number; updatedAt: string; lastMessage?: string };
   }>("/api/groups", input)).data;
 
 export type ManagedGroupSettings = {
