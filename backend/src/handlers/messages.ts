@@ -216,13 +216,14 @@ export const ensureGroupConversation = async (locals: Record<string, any>, group
   const pairKey = `group:${groupId}`;
   const participants = Array.isArray(group.memberIds) ? [...new Set(group.memberIds.map(String).filter(Boolean))] : [];
   const groupName = String(group.name || "Community Group");
+  const groupImage = String(group.imageUrl || "");
   const existing = await locals.conversationCollection.findOne({ $or: [{ pairKey }, { contextType: "group", groupId }] });
   if (existing) {
     await locals.conversationCollection.updateOne(
       { _id: existing._id },
-      { $set: { pairKey, contextType: "group", groupId, groupName, participants } },
+      { $set: { pairKey, contextType: "group", groupId, groupName, ...(groupImage ? { groupImage } : {}), participants } },
     );
-    return { ...existing, pairKey, contextType: "group", groupId, groupName, participants };
+    return { ...existing, pairKey, contextType: "group", groupId, groupName, ...(groupImage ? { groupImage } : {}), participants };
   }
   const now = new Date();
   const document = {
@@ -230,6 +231,7 @@ export const ensureGroupConversation = async (locals: Record<string, any>, group
     contextType: "group",
     groupId,
     groupName,
+    ...(groupImage ? { groupImage } : {}),
     buyerId: String(group.creatorId || participants[0] || ""),
     sellerId: String(group.creatorId || participants[0] || ""),
     participants,
